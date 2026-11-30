@@ -75,7 +75,7 @@ exports.getOrCreateConversationWithUser = async (req, res) => {
     const targetUsername = req.params.username.toLowerCase().trim();
 
     const targetProfile = await Profile.findOne({ username: targetUsername })
-      .select('name username photoUrl profileType category subCategory userId bio')
+      .select('name username photoUrl profileType category subCategory userId bio contactDetails')
       .lean();
 
     if (!targetProfile) {
@@ -128,11 +128,21 @@ exports.getOrCreateConversationWithUser = async (req, res) => {
       await conv.save();
     }
 
+    const safeTargetProfile = {
+      ...targetProfile,
+      contactDetails: {
+        showPhone: Boolean(targetProfile.contactDetails?.showPhone),
+        phone: targetProfile.contactDetails?.showPhone
+          ? targetProfile.contactDetails?.phone || ''
+          : '',
+      },
+    };
+
     res.status(200).json({
       success: true,
       data: {
         conversation: conv,
-        targetProfile,
+        targetProfile: safeTargetProfile,
         messages,
       },
     });

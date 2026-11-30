@@ -299,8 +299,29 @@ const PublicProfilePage = () => {
     ? `intent://p/${encodeURIComponent(profile.username)}#Intent;scheme=myprofile;package=com.sourabh.myprofile;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`
     : playStoreUrl;
 
+  const serviceItems = sections
+    .filter((s) => s.type === 'services' || s.type === 'skills')
+    .flatMap((s) => s.content?.items || [])
+    .map((item) => (typeof item === 'string' ? item : item?.title || item?.name || item?.role || String(item)))
+    .filter(Boolean);
+
+  const avgRating =
+    testimonials.length > 0
+      ? (
+          testimonials.reduce((sum, t) => sum + (Number(t.rating) || 5), 0) /
+          testimonials.length
+        ).toFixed(1)
+      : '4.9';
+
+  const scrollToSection = (id) => {
+    setActiveTab('overview');
+    setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  };
+
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 pb-28 sm:pb-10 space-y-8 profile-page-content">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-28 sm:pb-14 space-y-8 profile-page-content">
       {/* Mobile App Smart Banner (Opens App if installed, Play Store fallback if not) */}
       <div className="sm:hidden flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
         <div className="min-w-0">
@@ -315,65 +336,581 @@ const PublicProfilePage = () => {
         </a>
       </div>
 
-      {/* Profile Card Header with Theme */}
-      <div className={`p-8 sm:p-10 rounded-3xl relative overflow-hidden border backdrop-blur-xl transition-colors duration-500 profile-hero-section ${currentTheme.card}`}>
-        {/* Ambient Top Glow */}
-        <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-28 bg-gradient-to-b ${currentTheme.glow} to-transparent blur-3xl pointer-events-none`} />
-
-        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-6 relative z-10">
+      {/* Website-Style Sticky Mini Site Navigation Bar */}
+      <nav className={`sticky top-3 z-30 rounded-2xl border backdrop-blur-xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4 shadow-xl bg-slate-950/85 ${currentTheme.accentBorder} print-hide`}>
+        <div className="flex items-center space-x-3 min-w-0">
           <img
             src={getProfileAvatar(profile.photoUrl, profile.name)}
             alt={profile.name}
-            className={`w-28 h-28 sm:w-32 sm:h-32 rounded-3xl object-cover ring-4 ${currentTheme.ring}`}
+            className="w-9 h-9 rounded-xl object-cover ring-2 ring-white/10 shrink-0"
           />
-
-          <div className="flex-1">
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1.5">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                {profile.name}
-              </h1>
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${currentTheme.accentText} bg-white/5 border ${currentTheme.accentBorder} flex items-center space-x-1`}>
-                <CheckCircle className="w-3.5 h-3.5" />
-                <span>Verified</span>
-              </span>
+          <div className="min-w-0">
+            <div className="flex items-center space-x-1.5">
+              <span className="text-sm font-extrabold text-white truncate">{profile.name}</span>
+              <CheckCircle className={`w-3.5 h-3.5 shrink-0 ${currentTheme.accentText}`} />
             </div>
-
-            <p className="text-xs sm:text-sm text-slate-400 font-medium mb-3">
-              @{profile.username} • {profile.profileType}
-              {profile.city && (
-                <span className="inline-flex items-center ml-2 text-slate-400">
-                  <MapPin className={`w-3.5 h-3.5 mr-0.5 ${currentTheme.accentText}`} />
-                  {profile.city}
-                </span>
-              )}
+            <p className="text-[11px] text-slate-400 truncate">
+              {profile.subCategory || profile.category || `@${profile.username}`}
             </p>
+          </div>
+        </div>
 
-            {/* Category & Sub-Category Badges */}
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-3">
-              {profile.category && (
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 inline-flex items-center space-x-1 shadow-sm">
-                  <span>{CATEGORY_ICONS[profile.category] || '🏷️'}</span>
-                  <span>{profile.category}</span>
-                </span>
+        <div className="hidden md:flex items-center space-x-1 text-xs font-semibold text-slate-300">
+          <button
+            onClick={() => scrollToSection('site-hero')}
+            className="px-3 py-1.5 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
+          >
+            Home
+          </button>
+          <button
+            onClick={() => scrollToSection('site-sections')}
+            className="px-3 py-1.5 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
+          >
+            Work & Services
+          </button>
+          <button
+            onClick={() => setActiveTab('reels')}
+            className="px-3 py-1.5 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
+          >
+            Reels ({reels.length})
+          </button>
+          <button
+            onClick={() => scrollToSection('site-reviews')}
+            className="px-3 py-1.5 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
+          >
+            Reviews
+          </button>
+          <button
+            onClick={() => scrollToSection('site-contact')}
+            className="px-3 py-1.5 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
+          >
+            Contact
+          </button>
+        </div>
+
+        <div className="flex items-center space-x-2 shrink-0">
+          <Link
+            to={`/messages/${profile.username}`}
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700/70 transition-all"
+          >
+            Chat
+          </Link>
+          <button
+            onClick={() => setBookingModal(true)}
+            className={`px-3.5 py-2 rounded-xl ${currentTheme.accentBg} text-xs font-extrabold shadow-md transition-all`}
+          >
+            Book Now
+          </button>
+        </div>
+      </nav>
+
+      {/* Website Hero Section */}
+      <section
+        id="site-hero"
+        className={`rounded-3xl relative overflow-hidden border backdrop-blur-xl transition-colors duration-500 profile-hero-section ${currentTheme.card}`}
+      >
+        {/* Cover Banner Gradient */}
+        <div className={`h-32 sm:h-40 w-full bg-gradient-to-r ${currentTheme.wrapper} relative overflow-hidden border-b border-white/5`}>
+          <div className={`absolute -top-12 left-1/4 w-96 h-56 bg-gradient-to-b ${currentTheme.glow} to-transparent blur-3xl pointer-events-none`} />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.06),transparent_55%)]" />
+          <div className="absolute top-4 right-4 flex items-center space-x-2 print-hide">
+            <button
+              onClick={handleCopyLink}
+              className="px-3 py-1.5 rounded-xl bg-black/40 backdrop-blur-md hover:bg-black/60 text-slate-200 text-xs font-semibold border border-white/10 flex items-center space-x-1.5 transition-colors"
+              title="Copy Profile URL"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Copy Link</span>
+            </button>
+            <button
+              onClick={handleShare}
+              className="p-2 rounded-xl bg-black/40 backdrop-blur-md hover:bg-black/60 text-slate-200 border border-white/10 transition-colors"
+              title="Share Profile"
+            >
+              <Share2 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setQrModal(true)}
+              className="p-2 rounded-xl bg-black/40 backdrop-blur-md hover:bg-black/60 text-slate-200 border border-white/10 transition-colors"
+              title="View QR Code"
+            >
+              <QrCode className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setReportModal(true)}
+              className="p-2 rounded-xl bg-black/40 backdrop-blur-md text-slate-400 hover:text-rose-400 border border-white/10 transition-colors"
+              title="Report Profile"
+            >
+              <ShieldAlert className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="px-6 sm:px-10 pb-8 sm:pb-10 -mt-14 sm:-mt-16 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Left Column: Brand Identity & Primary CTAs */}
+            <div className="lg:col-span-8 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-5">
+                <img
+                  src={getProfileAvatar(profile.photoUrl, profile.name)}
+                  alt={profile.name}
+                  className={`w-28 h-28 sm:w-32 sm:h-32 rounded-3xl object-cover ring-4 bg-slate-950 shadow-2xl ${currentTheme.ring}`}
+                />
+                <div className="space-y-1.5 pb-1">
+                  <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-[11px] font-bold">
+                    <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400" />
+                    <span>Official Website • Available & Active</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+                      {profile.name}
+                    </h1>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${currentTheme.accentText} bg-white/5 border ${currentTheme.accentBorder} inline-flex items-center space-x-1`}>
+                      <CheckCircle className="w-3.5 h-3.5" />
+                      <span>Verified</span>
+                    </span>
+                  </div>
+                  <p className="text-sm text-slate-400 font-medium flex flex-wrap items-center gap-2">
+                    <span>@{profile.username}</span>
+                    <span>•</span>
+                    <span className="text-slate-300 font-semibold">{profile.profileType}</span>
+                    {profile.city && (
+                      <>
+                        <span>•</span>
+                        <span className="inline-flex items-center text-slate-300">
+                          <MapPin className={`w-3.5 h-3.5 mr-1 ${currentTheme.accentText}`} />
+                          {profile.city}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {/* Category Badges */}
+              <div className="flex flex-wrap items-center gap-2">
+                {profile.category && (
+                  <span className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 inline-flex items-center space-x-1.5">
+                    <span>{CATEGORY_ICONS[profile.category] || '🏷️'}</span>
+                    <span>{profile.category}</span>
+                  </span>
+                )}
+                {profile.subCategory && (
+                  <span className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 text-slate-200 border border-slate-700/70">
+                    {profile.subCategory}
+                  </span>
+                )}
+              </div>
+
+              {/* Bio */}
+              {profile.bio && (
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+                  {profile.bio}
+                </p>
               )}
-              {profile.subCategory && (
-                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-700/60 shadow-sm">
-                  {profile.subCategory}
+
+              {/* Primary Website CTA Buttons */}
+              <div className="flex flex-wrap items-center gap-3 pt-1 print-hide">
+                <button
+                  onClick={() => setBookingModal(true)}
+                  className={`px-5 py-2.5 rounded-xl ${currentTheme.accentBg} font-extrabold text-xs sm:text-sm shadow-lg flex items-center space-x-2 transition-all transform active:scale-95`}
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>Book Appointment</span>
+                </button>
+
+                <Link
+                  to={`/messages/${profile.username}`}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-teal-500/20 flex items-center space-x-2 transition-all transform active:scale-95"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span>Live Chat</span>
+                </Link>
+
+                <button
+                  onClick={() => setInquiryModal(true)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm border border-slate-700/80 flex items-center space-x-2 transition-all"
+                >
+                  <Mail className="w-4 h-4 text-emerald-400" />
+                  <span>Send Inquiry</span>
+                </button>
+
+                <a
+                  href={`/api/v1/profiles/${profile.username}/vcard`}
+                  download={`${profile.username}.vcf`}
+                  onClick={() => {
+                    handleTrackClick('vCard Download', `/api/v1/profiles/${profile.username}/vcard`);
+                    toast.success('Downloading contact card (.vcf)...');
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold text-xs sm:text-sm border border-slate-700/80 flex items-center space-x-2 transition-all"
+                >
+                  <Download className="w-4 h-4 text-emerald-400" />
+                  <span>Save Contact</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Right Column: Website Quick Info Card */}
+            <div className="lg:col-span-4 rounded-2xl bg-slate-950/75 border border-slate-800/90 p-5 space-y-4 shadow-xl">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Business Snapshot
                 </span>
+                <span className="text-xs font-extrabold text-amber-400">
+                  ★ {avgRating} ({testimonials.length || 'Verified'})
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <p className="text-slate-500 text-[11px]">Sections</p>
+                  <p className="text-base font-black text-white mt-0.5">{sections.length}</p>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <p className="text-slate-500 text-[11px]">Video Reels</p>
+                  <p className="text-base font-black text-white mt-0.5">{reels.length}</p>
+                </div>
+              </div>
+
+              {profile.businessDetails?.timing && (
+                <div className="text-xs text-slate-300 flex items-start space-x-2">
+                  <span className="text-emerald-400 font-bold shrink-0">⏰ Hours:</span>
+                  <span>{profile.businessDetails.timing}</span>
+                </div>
+              )}
+
+              {profile.businessDetails?.address && (
+                <div className="text-xs text-slate-300 flex items-start space-x-2">
+                  <span className="text-amber-400 font-bold shrink-0">📍 Location:</span>
+                  <span>
+                    {profile.businessDetails.address}
+                    {profile.businessDetails.googleMapsUrl && (
+                      <a
+                        href={profile.businessDetails.googleMapsUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-emerald-400 hover:underline font-bold ml-1.5"
+                      >
+                        Map ↗
+                      </a>
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {/* Quick Direct Links */}
+              <div className="flex flex-wrap gap-2 pt-1 print-hide">
+                {profile.contactDetails?.phone && (
+                  <a
+                    href={`tel:${profile.contactDetails.phone}`}
+                    onClick={() => handleTrackClick('Phone Call', `tel:${profile.contactDetails.phone}`)}
+                    className="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-bold flex items-center justify-center space-x-1.5"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Call</span>
+                  </a>
+                )}
+                {(profile.contactDetails?.whatsapp || profile.businessDetails?.whatsappNumber) && (
+                  <a
+                    href={`https://wa.me/${(profile.contactDetails?.whatsapp || profile.businessDetails?.whatsappNumber).replace(/[^0-9]/g, '')}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => handleTrackClick('WhatsApp Message', 'https://wa.me')}
+                    className="flex-1 py-2 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center space-x-1.5"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>WhatsApp</span>
+                  </a>
+                )}
+                <button
+                  onClick={() => window.print()}
+                  className="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-semibold flex items-center justify-center space-x-1"
+                  title="Print or Save as PDF Resume"
+                >
+                  <FileText className="w-3.5 h-3.5 text-amber-400" />
+                  <span>PDF</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Tab switcher: Full Website View vs Reels Gallery */}
+          <div className="flex items-center space-x-2 border-t border-slate-800/80 mt-8 pt-4 print-hide">
+            <button
+              onClick={() => setActiveTab('overview')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                activeTab === 'overview'
+                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Website Overview
+            </button>
+            <button
+              onClick={() => setActiveTab('reels')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all ${
+                activeTab === 'reels'
+                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Film className="w-3.5 h-3.5" />
+              <span>Reels & Videos ({reels.length})</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content Area */}
+      {activeTab === 'overview' ? (
+        <div id="site-sections" className="space-y-8">
+          {sections.length === 0 ? (
+            <div className="glass-card p-10 rounded-3xl text-center text-slate-400 text-sm">
+              No additional website sections added yet.
+            </div>
+          ) : (
+            sections.map((section) => (
+              <section
+                key={section._id}
+                className={`p-6 sm:p-8 rounded-3xl border backdrop-blur-xl space-y-5 ${currentTheme.card}`}
+              >
+                <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
+                  <div>
+                    <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
+                      {section.type?.replace('_', ' ') || 'Section'}
+                    </p>
+                    <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                      {section.title}
+                    </h2>
+                  </div>
+                </div>
+
+                {section.type === 'skills' ||
+                section.type === 'services' ||
+                section.type === 'products' ||
+                section.type === 'rate_card' ||
+                section.type === 'menu' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1">
+                    {section.content?.items?.map((item, idx) => {
+                      const label =
+                        typeof item === 'string'
+                          ? item
+                          : item?.title || item?.name || item?.role || String(item);
+                      const desc = typeof item === 'object' ? item?.description : '';
+                      const price = typeof item === 'object' ? item?.price || item?.rate : '';
+                      return (
+                        <div
+                          key={idx}
+                          className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/90 hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-2 group"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                              {label}
+                            </span>
+                            {price && (
+                              <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-extrabold shrink-0">
+                                {price}
+                              </span>
+                            )}
+                          </div>
+                          {desc && <p className="text-xs text-slate-400 leading-relaxed">{desc}</p>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : section.type === 'experience' ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {section.content?.items?.map((exp, idx) => (
+                      <div
+                        key={idx}
+                        className="p-5 rounded-2xl bg-slate-950/70 border border-slate-800/90 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-base font-extrabold text-white">
+                            {typeof exp === 'object' ? exp.role : exp}
+                          </p>
+                          {typeof exp === 'object' && exp.period && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-300 shrink-0">
+                              {exp.period}
+                            </span>
+                          )}
+                        </div>
+                        {typeof exp === 'object' && exp.company && (
+                          <p className={`text-xs font-bold ${currentTheme.accentText}`}>{exp.company}</p>
+                        )}
+                        {typeof exp === 'object' && exp.description && (
+                          <p className="text-xs text-slate-300 leading-relaxed pt-1">{exp.description}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : section.type === 'portfolio' ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                    {section.content?.items?.map((proj, idx) => (
+                      <div
+                        key={idx}
+                        className="p-5 rounded-2xl bg-slate-950/75 border border-slate-800 hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-base font-extrabold text-white">
+                              {typeof proj === 'object' ? proj.title : proj}
+                            </p>
+                            {typeof proj === 'object' && proj.link && (
+                              <a
+                                href={proj.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-xs font-bold text-emerald-400 hover:bg-emerald-500/20 flex items-center space-x-1 shrink-0"
+                              >
+                                <span>Visit</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                          </div>
+                          {typeof proj === 'object' && proj.description && (
+                            <p className="text-xs text-slate-300 leading-relaxed">{proj.description}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
+                    {section.content?.text}
+                  </p>
+                )}
+              </section>
+            ))
+          )}
+
+          {/* Featured Reels Website Preview Strip */}
+          {reels.length > 0 && (
+            <section className={`p-6 sm:p-8 rounded-3xl border backdrop-blur-xl space-y-5 ${currentTheme.card}`}>
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
+                <div>
+                  <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
+                    Media Showcase
+                  </p>
+                  <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                    Featured Reels & Videos
+                  </h2>
+                </div>
+                <button
+                  onClick={() => setActiveTab('reels')}
+                  className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center space-x-1"
+                >
+                  <span>View All ({reels.length})</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {reels.slice(0, 3).map((reel) => (
+                  <div
+                    key={reel._id}
+                    onClick={() => handleOpenReel(reel)}
+                    className="group relative aspect-[9/14] rounded-2xl overflow-hidden cursor-pointer border border-slate-800 hover:border-emerald-500/40 transition-all"
+                  >
+                    <img
+                      src={reel.thumbnailUrl || 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=600&auto=format&fit=crop&q=80'}
+                      alt={reel.caption}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent flex flex-col justify-end p-4">
+                      <div className="w-9 h-9 rounded-full bg-emerald-500/90 text-slate-950 flex items-center justify-center mb-2">
+                        <Play className="w-4 h-4 ml-0.5" />
+                      </div>
+                      <p className="text-xs text-white font-semibold line-clamp-2">{reel.caption}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Client Reviews & Testimonials Website Section */}
+          <section
+            id="site-reviews"
+            className={`p-6 sm:p-8 rounded-3xl border backdrop-blur-xl space-y-5 ${currentTheme.card}`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+              <div>
+                <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
+                  Client Trust
+                </p>
+                <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                  Reviews & Testimonials
+                </h2>
+              </div>
+              <button
+                onClick={() => setReviewModal(true)}
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-emerald-400 text-xs font-bold border border-emerald-500/30 transition-all"
+              >
+                + Write a Review
+              </button>
+            </div>
+
+            {testimonials.length === 0 ? (
+              <p className="text-xs sm:text-sm text-slate-400">
+                No reviews yet. Be the first to leave feedback for {profile.name}!
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {testimonials.map((t, idx) => (
+                  <div
+                    key={t._id || idx}
+                    className="p-5 rounded-2xl bg-slate-950/75 border border-slate-800 space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-bold text-white">{t.name}</p>
+                        {(t.role || t.company) && (
+                          <p className="text-[11px] text-slate-400">
+                            {[t.role, t.company].filter(Boolean).join(' • ')}
+                          </p>
+                        )}
+                      </div>
+                      <span className="text-xs font-extrabold text-amber-400">
+                        {'★'.repeat(Number(t.rating) || 5)}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                      "{t.content}"
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Website Contact & Socials Footer Card */}
+          <footer
+            id="site-contact"
+            className={`p-6 sm:p-8 rounded-3xl border backdrop-blur-xl space-y-5 ${currentTheme.card}`}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+              <div>
+                <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
+                  Connect & Follow
+                </p>
+                <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                  Get in Touch with {profile.name}
+                </h2>
+              </div>
+              {profile.contactDetails?.email && (
+                <a
+                  href={`mailto:${profile.contactDetails.email}`}
+                  onClick={() => handleTrackClick('Send Email', `mailto:${profile.contactDetails.email}`)}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold inline-flex items-center space-x-2"
+                >
+                  <Mail className="w-4 h-4 text-cyan-400" />
+                  <span>{profile.contactDetails.email}</span>
+                </a>
               )}
             </div>
 
-
-            
-            {/* Live Social Proof Activity Pill */}
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-[11px] font-semibold mb-3">
-              <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400" />
-              <span>Active Identity • 4.9 ★ Rating from verified clients • Quick response</span>
-            </div>
-
-            {/* Social Links Strip */}
             {profile.socialLinks && profile.socialLinks.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-4">
+              <div className="flex flex-wrap gap-2.5">
                 {profile.socialLinks.map((link, idx) => {
                   if (!link.url) return null;
                   return (
@@ -382,7 +919,7 @@ const PublicProfilePage = () => {
                       href={link.url.startsWith('http') ? link.url : `https://${link.url}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/60 text-slate-200 hover:text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-all hover:scale-105"
+                      className="px-4 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 text-slate-200 hover:text-white text-xs font-bold flex items-center space-x-2 transition-all hover:scale-105"
                       onClick={() => handleTrackClick(link.platform, link.url)}
                     >
                       {getSocialIcon(link.platform)}
@@ -392,281 +929,7 @@ const PublicProfilePage = () => {
                 })}
               </div>
             )}
-
-            {profile.bio && (
-              <p className="text-sm text-slate-300 leading-relaxed max-w-xl mb-6">
-                {profile.bio}
-              </p>
-            )}
-
-            {/* Quick Contact & Action Buttons */}
-            
-            {/* Business Storefront & Timings Strip */}
-            {(profile.businessDetails?.timing || profile.businessDetails?.address || profile.businessDetails?.whatsappNumber || profile.businessDetails?.bookingUrl) && (
-              <div className="mb-6 p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs text-slate-300 shadow-inner">
-                {profile.businessDetails.timing && (
-                  <div className="flex items-center space-x-1.5">
-                    <span className="text-emerald-400 font-bold">⏰ Hours:</span>
-                    <span>{profile.businessDetails.timing}</span>
-                  </div>
-                )}
-                {profile.businessDetails.address && (
-                  <div className="flex items-center space-x-1.5">
-                    <span className="text-amber-400 font-bold">📍 Store:</span>
-                    <span>{profile.businessDetails.address}</span>
-                    {profile.businessDetails.googleMapsUrl && (
-                      <a
-                        href={profile.businessDetails.googleMapsUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-emerald-400 hover:underline inline-flex items-center ml-1 font-bold"
-                      >
-                        Map ↗
-                      </a>
-                    )}
-                  </div>
-                )}
-                {profile.businessDetails.whatsappNumber && (
-                  <a
-                    href={`https://wa.me/${profile.businessDetails.whatsappNumber.replace(/[^0-9]/g, '')}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold inline-flex items-center space-x-1 shadow-sm transition-all"
-                  >
-                    <span>💬 WhatsApp</span>
-                  </a>
-                )}
-                {profile.businessDetails.bookingUrl && (
-                  <a
-                    href={profile.businessDetails.bookingUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold inline-flex items-center space-x-1 shadow-sm transition-all"
-                  >
-                    <span>📅 Book / Order</span>
-                  </a>
-                )}
-              </div>
-            )}
-
-<div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 print-hide">
-              {/* Direct 1-on-1 Chat */}
-              <Link
-                to={`/messages/${profile.username}`}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-slate-950 font-bold text-xs shadow-lg shadow-teal-500/20 flex items-center space-x-1.5 transition-all transform active:scale-95"
-              >
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span>💬 Chat</span>
-              </Link>
-
-              {/* Direct Appointment Booking Modal Trigger */}
-              <button
-                onClick={() => setBookingModal(true)}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center space-x-1.5 transition-all transform active:scale-95"
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                <span>Book Appointment</span>
-              </button>
-
-              {/* Direct Inquiry Modal Trigger */}
-              <button
-                onClick={() => setInquiryModal(true)}
-                className={`px-4 py-2 rounded-xl ${currentTheme.accentBg} font-bold text-xs shadow-md flex items-center space-x-1.5 transition-all transform active:scale-95`}
-              >
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span>Get in Touch</span>
-              </button>
-
-              {/* Universal Save Contact (vCard) Action */}
-              <a
-                href={`/api/v1/profiles/${profile.username}/vcard`}
-                download={`${profile.username}.vcf`}
-                onClick={() => {
-                  handleTrackClick('vCard Download', `/api/v1/profiles/${profile.username}/vcard`);
-                  toast.success('Downloading contact card (.vcf)...');
-                }}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs shadow-md flex items-center space-x-1.5 transition-all border border-slate-700/60"
-              >
-                <Download className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Save Contact</span>
-              </a>
-
-              {/* Print / PDF Resume Action */}
-              <button
-                onClick={() => window.print()}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center space-x-1.5 transition-all border border-slate-700/60"
-                title="Print or Save as PDF Resume"
-              >
-                <FileText className="w-3.5 h-3.5 text-amber-400" />
-                <span>Print Resume</span>
-              </button>
-
-              {profile.contactDetails?.phone && (
-                <a
-                  href={`tel:${profile.contactDetails.phone}`}
-                  onClick={() => handleTrackClick('Phone Call', `tel:${profile.contactDetails.phone}`)}
-                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs shadow-md flex items-center space-x-1.5 transition-all"
-                >
-                  <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Call</span>
-                </a>
-              )}
-
-              {profile.contactDetails?.whatsapp && (
-                <a
-                  href={`https://wa.me/${profile.contactDetails.whatsapp.replace(/[^0-9]/g, '')}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => handleTrackClick('WhatsApp Message', 'https://wa.me')}
-                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs shadow-md flex items-center space-x-1.5 transition-all"
-                >
-                  <MessageSquare className="w-3.5 h-3.5 text-teal-400" />
-                  <span>WhatsApp</span>
-                </a>
-              )}
-
-              {profile.contactDetails?.email && (
-                <a
-                  href={`mailto:${profile.contactDetails.email}`}
-                  onClick={() => handleTrackClick('Send Email', `mailto:${profile.contactDetails.email}`)}
-                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center space-x-1.5 transition-all"
-                >
-                  <Mail className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Email</span>
-                </a>
-              )}
-
-              <button
-                onClick={handleCopyLink}
-                className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition-colors"
-                title="Copy Profile URL"
-              >
-                <Copy className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={handleShare}
-                className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition-colors"
-                title="Share Profile"
-              >
-                <Share2 className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={() => setQrModal(true)}
-                className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition-colors"
-                title="View QR Code"
-              >
-                <QrCode className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={() => setReportModal(true)}
-                className="p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors ml-auto"
-                title="Report Profile"
-              >
-                <ShieldAlert className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Tab switcher: Overview vs Reels */}
-        <div className="flex items-center space-x-2 border-t border-slate-800/80 mt-8 pt-4">
-          <button
-            onClick={() => setActiveTab('overview')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'overview'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Overview & Sections
-          </button>
-          <button
-            onClick={() => setActiveTab('reels')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all ${
-              activeTab === 'reels'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Film className="w-3.5 h-3.5" />
-            <span>Reels ({reels.length})</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
-      {activeTab === 'overview' ? (
-        <div className="space-y-6">
-          {sections.length === 0 ? (
-            <div className="glass-card p-8 rounded-2xl text-center text-slate-400 text-sm">
-              No additional sections added yet.
-            </div>
-          ) : (
-            sections.map((section) => (
-              <div key={section._id} className="glass-card p-6 sm:p-8 rounded-2xl space-y-4">
-                <h2 className="text-lg font-bold text-white border-b border-slate-800/80 pb-3 flex items-center space-x-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                  <span>{section.title}</span>
-                </h2>
-
-                {section.type === 'skills' || section.type === 'services' ? (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {section.content?.items?.map((item, idx) => (
-                      <span
-                        key={idx}
-                        className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium text-slate-200"
-                      >
-                        {typeof item === 'string' ? item : (item?.title || item?.name || item?.role || String(item))}
-                      </span>
-                    ))}
-                  </div>
-                ) : section.type === 'experience' ? (
-                  <div className="space-y-4">
-                    {section.content?.items?.map((exp, idx) => (
-                      <div key={idx} className="border-l-2 border-emerald-500/30 pl-4 space-y-1">
-                        <p className="text-sm font-bold text-white">{typeof exp === 'object' ? exp.role : exp}</p>
-                        <p className="text-xs text-slate-400">{typeof exp === 'object' ? `${exp.company || ''} • ${exp.period || ''}` : ''}</p>
-                        {typeof exp === 'object' && exp.description && (
-                          <p className="text-xs text-slate-300 pt-1">{exp.description}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : section.type === 'portfolio' ? (
-                  <div className="space-y-3 pt-1">
-                    {section.content?.items?.map((proj, idx) => (
-                      <div key={idx} className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
-                        <div className="flex items-center justify-between">
-                          <p className="text-sm font-bold text-white">{typeof proj === 'object' ? proj.title : proj}</p>
-                          {typeof proj === 'object' && proj.link && (
-                            <a
-                              href={proj.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs text-emerald-400 hover:text-emerald-300 flex items-center space-x-1"
-                            >
-                              <span>Visit</span>
-                              <ExternalLink className="w-3 h-3 ml-0.5" />
-                            </a>
-                          )}
-                        </div>
-                        {typeof proj === 'object' && proj.description && (
-                          <p className="text-xs text-slate-300">{proj.description}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
-                    {section.content?.text}
-                  </p>
-                )}
-              </div>
-            ))
-          )}
+          </footer>
         </div>
       ) : (
         /* Reels Tab */
@@ -1060,6 +1323,29 @@ const PublicProfilePage = () => {
         username={profile.username}
         creatorName={profile.name}
         accentBg={currentTheme.accentBg}
+      />
+
+      {/* Appointment Booking Modal */}
+      <BookingModal
+        isOpen={bookingModal}
+        onClose={() => setBookingModal(false)}
+        profile={profile}
+        services={serviceItems}
+      />
+
+      {/* Client Review Modal */}
+      <ReviewModal
+        isOpen={reviewModal}
+        onClose={() => setReviewModal(false)}
+        username={profile.username}
+        creatorName={profile.name}
+        onReviewSubmitted={(newReview) => {
+          if (newReview) {
+            setTestimonials((prev) => [newReview, ...prev]);
+          } else {
+            fetchPublicProfile();
+          }
+        }}
       />
 
       {/* Sticky Mobile Action Rail */}

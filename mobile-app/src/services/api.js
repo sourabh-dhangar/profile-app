@@ -303,6 +303,18 @@ export const deleteReelApi = async (token, reelId) => {
   return res.json();
 };
 
+export const updateReelApi = async (token, reelId, updates) => {
+  const res = await fetch(`${API_BASE_URL}/reels/${reelId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(updates),
+  });
+  return res.json();
+};
+
 export const fetchProfileAnalytics = async (token) => {
   const res = await fetch(`${API_BASE_URL}/profiles/me/analytics`, {
     headers: {

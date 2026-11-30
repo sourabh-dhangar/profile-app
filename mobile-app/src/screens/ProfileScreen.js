@@ -196,6 +196,7 @@ export default function ProfileScreen({
   onUpdateSection,
   onDeleteSection,
   onCreateReel,
+  onUpdateReel,
   onLikeReel,
   onDeleteReel,
   analyticsData,
@@ -228,6 +229,7 @@ export default function ProfileScreen({
 
   const [selectedTheme, setSelectedTheme] = useState('default');
   const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [editingReel, setEditingReel] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
   const [fetchedQrCode, setFetchedQrCode] = useState(null);
@@ -917,20 +919,27 @@ export default function ProfileScreen({
         </View>
       )}
 
-      {/* 2. Visiting Another User Banner (when signed in) */}
-      {currentUser && !isOwner && (
+      {/* 2. Website-Style Top Address Bar (when visiting another creator) */}
+      {!isOwner && (
         <View style={styles.visitingBanner}>
-          <View>
-            <Text style={styles.visitingTag}>VISITING CREATOR</Text>
-            <Text style={styles.visitingTitle}>@{profile.username}'s Profile</Text>
+          <View style={styles.siteUrlPill}>
+            <Text style={styles.siteLockIcon}>🔒</Text>
+            <Text style={styles.siteUrlText} numberOfLines={1}>
+              myprofile.app/@{profile.username}
+            </Text>
+            <View style={[styles.liveSiteBadge, { backgroundColor: theme.badgeBg, borderColor: theme.badgeBorder }]}>
+              <Text style={[styles.liveSiteText, { color: theme.primary }]}>SITE</Text>
+            </View>
           </View>
-          <TouchableOpacity
-            style={styles.backToMineBtn}
-            onPress={onBackToMyProfile}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.backToMineBtnText}>↩ Return to My ID</Text>
-          </TouchableOpacity>
+          {currentUser && onBackToMyProfile && (
+            <TouchableOpacity
+              style={styles.backToMineBtn}
+              onPress={onBackToMyProfile}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.backToMineBtnText}>↩ My ID</Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
@@ -1013,9 +1022,24 @@ export default function ProfileScreen({
         </View>
       )}
 
-      {/* Hero Ambient Backdrop */}
-      <View style={styles.heroBanner}>
+      {/* Hero Ambient Website Cover Backdrop */}
+      <View style={[styles.heroBanner, { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' }]}>
         <View style={[styles.glowOrb, { backgroundColor: theme.glow }]} />
+        <View style={styles.heroCoverTopRow}>
+          <View style={[styles.heroSitePill, { borderColor: theme.badgeBorder, backgroundColor: 'rgba(2, 6, 23, 0.7)' }]}>
+            <Text style={[styles.heroSitePillText, { color: theme.primary }]}>
+              🌐 {profile.profileType || 'Official'} Website
+            </Text>
+          </View>
+          <View style={styles.heroCoverActions}>
+            <TouchableOpacity style={styles.heroIconBtn} onPress={handleShare} activeOpacity={0.8}>
+              <Text style={styles.heroIconText}>🔗</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.heroIconBtn} onPress={() => setShowQrModal(true)} activeOpacity={0.8}>
+              <Text style={styles.heroIconText}>📱</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
 
       {/* Main Profile Identity Card */}
@@ -3058,17 +3082,32 @@ export default function ProfileScreen({
         </View>
       </Modal>
 
-      {/* 4. Create / Post Reel Modal */}
+      {/* 4. Create / Edit Reel Modal */}
       <ReelCreatorModal
         visible={isCreateReelModalVisible}
-        onClose={() => setIsCreateReelModalVisible(false)}
+        initialReel={editingReel}
+        onClose={() => {
+          setIsCreateReelModalVisible(false);
+          setEditingReel(null);
+        }}
         onSubmitReel={async (data) => {
           if (onCreateReel) {
             const ok = await onCreateReel(data);
             if (ok !== false) {
               setIsCreateReelModalVisible(false);
+              setEditingReel(null);
             }
             return ok;
+          }
+        }}
+        onUpdateReel={async (reelId, updates) => {
+          if (onUpdateReel) {
+            const updated = await onUpdateReel(reelId, updates);
+            if (updated !== false) {
+              setIsCreateReelModalVisible(false);
+              setEditingReel(null);
+            }
+            return updated;
           }
         }}
         onShowToast={onShowToast}
@@ -3276,6 +3315,23 @@ export default function ProfileScreen({
                   <Text style={styles.reelPlayerActionEmoji}>🎬</Text>
                   <Text style={styles.reelPlayerFeedText}>Feed</Text>
                 </TouchableOpacity>
+
+                {/* Edit Caption / Hashtags / Cover (Owner only) */}
+                {isOwner && onUpdateReel && activeViewingReel && (
+                  <TouchableOpacity
+                    style={[styles.reelPlayerActionBtn, styles.reelPlayerFeedBtn]}
+                    onPress={() => {
+                      const targetReel = activeViewingReel;
+                      setActiveViewingReel(null);
+                      setEditingReel(targetReel);
+                      setIsCreateReelModalVisible(true);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.reelPlayerActionEmoji}>✏️</Text>
+                    <Text style={styles.reelPlayerFeedText}>Edit</Text>
+                  </TouchableOpacity>
+                )}
 
                 {/* Delete (Owner only) */}
                 {isOwner && (
@@ -4077,10 +4133,47 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   heroBanner: {
-    height: 110,
+    height: 128,
     backgroundColor: '#090e1a',
     position: 'relative',
     overflow: 'hidden',
+    paddingTop: 14,
+    paddingHorizontal: 16,
+  },
+  heroCoverTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    zIndex: 5,
+  },
+  heroSitePill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  heroSitePillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  heroCoverActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  heroIconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: 'rgba(15, 23, 42, 0.8)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroIconText: {
+    fontSize: 13,
   },
   glowOrb: {
     position: 'absolute',
@@ -4753,15 +4846,48 @@ const styles = StyleSheet.create({
   visitingBanner: {
     marginHorizontal: 16,
     marginTop: 12,
-    marginBottom: 4,
-    padding: 12,
-    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+    marginBottom: 8,
+    padding: 10,
+    backgroundColor: 'rgba(15, 23, 42, 0.96)',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.3)',
+    borderColor: 'rgba(255, 255, 255, 0.1)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
+  },
+  siteUrlPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(2, 6, 23, 0.85)',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    gap: 6,
+  },
+  siteLockIcon: {
+    fontSize: 11,
+  },
+  siteUrlText: {
+    flex: 1,
+    color: '#e2e8f0',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  liveSiteBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  liveSiteText: {
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 0.6,
   },
   visitingTag: {
     fontSize: 9,

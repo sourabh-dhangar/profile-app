@@ -12,6 +12,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
+  Linking,
 } from 'react-native';
 import {
   fetchConversationsApi,
@@ -62,7 +63,11 @@ export default function MessagesScreen({
   const [searching, setSearching] = useState(false);
 
   const flatListRef = useRef(null);
-  const currentUserId = currentUser?.user?._id || currentUser?._id;
+  const currentUserId =
+    currentUser?.user?._id ||
+    currentUser?.user?.id ||
+    currentUser?._id ||
+    currentUser?.id;
 
   const loadConversations = async (silent = false) => {
     if (!authToken) return;
@@ -140,8 +145,10 @@ export default function MessagesScreen({
     setInputText('');
     try {
       const res = await sendChatMessageApi(authToken, activeUsername, trimmed);
-      if (res?.success && res.data?.message) {
-        setMessages((prev) => [...prev, res.data.message]);
+      const createdMessage =
+        res?.data?.message || (res?.data && res.data._id ? res.data : null);
+      if (res?.success && createdMessage) {
+        setMessages((prev) => [...prev, createdMessage]);
         loadConversations(true);
         setTimeout(() => {
           flatListRef.current?.scrollToEnd({ animated: true });
@@ -222,6 +229,23 @@ export default function MessagesScreen({
               </Text>
             </View>
           </TouchableOpacity>
+
+          {targetProfile?.contactDetails?.showPhone &&
+            targetProfile?.contactDetails?.phone && (
+              <TouchableOpacity
+                style={styles.callHeaderBtn}
+                onPress={() => {
+                  const rawPhone = String(targetProfile.contactDetails.phone).trim();
+                  if (!rawPhone) return;
+                  Linking.openURL(`tel:${rawPhone}`).catch(() => {
+                    onShowToast?.('Unable to open phone dialer', 'error');
+                  });
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.callHeaderBtnText}>📞 Call</Text>
+              </TouchableOpacity>
+            )}
 
           <TouchableOpacity
             style={styles.viewProfilePill}
@@ -649,6 +673,20 @@ const styles = StyleSheet.create({
   threadMeta: {
     color: '#94a3b8',
     fontSize: 12,
+  },
+  callHeaderBtn: {
+    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.5)',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginLeft: 8,
+  },
+  callHeaderBtnText: {
+    color: '#34d399',
+    fontSize: 12,
+    fontWeight: '800',
   },
   viewProfilePill: {
     backgroundColor: 'rgba(16, 185, 129, 0.14)',

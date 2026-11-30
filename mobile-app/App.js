@@ -25,6 +25,7 @@ import {
   likeReelApi,
   recordReelView,
   deleteReelApi,
+  updateReelApi,
   fetchProfileAnalytics,
   sendInquiry,
   fetchMyInquiries,
@@ -1311,6 +1312,36 @@ function MainApp() {
     }
   };
 
+  const handleUpdateReel = async (reelId, updates) => {
+    const effectiveToken = authToken || currentUser?.token;
+    if (!effectiveToken) {
+      showToast('Please sign in to update reels', 'error');
+      return false;
+    }
+    try {
+      const res = await updateReelApi(effectiveToken, reelId, updates);
+      if (res?.success && res.data) {
+        const updated = res.data;
+        setProfileData((prev) => ({
+          ...prev,
+          reels: (prev?.reels || []).map((r) =>
+            r._id === reelId ? { ...r, ...updated } : r
+          ),
+        }));
+        setReels((prev) =>
+          prev.map((r) => (r._id === reelId ? { ...r, ...updated } : r))
+        );
+        showToast('Reel updated successfully! ✨', 'success');
+        return updated;
+      }
+      showToast(res?.message || 'Failed to update reel', 'error');
+      return false;
+    } catch (e) {
+      showToast(e.message || 'Failed to update reel', 'error');
+      return false;
+    }
+  };
+
   const handleSendInquiry = async (username, inquiryData) => {
     try {
       const res = await sendInquiry(username, inquiryData);
@@ -1610,6 +1641,7 @@ function MainApp() {
                   onUpdateSection={handleUpdateSection}
                   onDeleteSection={handleDeleteSection}
                   onCreateReel={handleCreateReel}
+                  onUpdateReel={handleUpdateReel}
                   onLikeReel={handleLikeReel}
                   onDeleteReel={handleDeleteReel}
                   analyticsData={analyticsData}

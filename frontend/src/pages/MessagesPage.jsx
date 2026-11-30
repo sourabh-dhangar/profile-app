@@ -19,6 +19,7 @@ import {
   PlusCircle,
   X,
   Compass,
+  Phone,
 } from 'lucide-react';
 
 const MessagesPage = () => {
@@ -425,6 +426,17 @@ const MessagesPage = () => {
                 </div>
 
                 <div className="flex items-center space-x-2 shrink-0">
+                  {targetProfile?.contactDetails?.showPhone &&
+                    targetProfile?.contactDetails?.phone && (
+                      <a
+                        href={`tel:${targetProfile.contactDetails.phone}`}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-bold border border-emerald-500/35 flex items-center space-x-1.5 transition-all"
+                        title={`Call ${targetProfile.name || activeUsername}`}
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>Call</span>
+                      </a>
+                    )}
                   <Link
                     to={`/p/${activeUsername}`}
                     className="px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 flex items-center space-x-1 transition-all"
@@ -476,10 +488,10 @@ const MessagesPage = () => {
                   </div>
                 ) : (
                   messages.map((msg, index) => {
-                    const isMyMessage =
-                      msg.senderId === user?._id ||
-                      (profile?.userId && msg.senderId === profile.userId) ||
-                      (msg.recipientId && msg.recipientId !== user?._id && msg.recipientId !== profile?.userId);
+                    const myUserId = user?._id || user?.id || profile?.userId;
+                    const isMyMessage = myUserId
+                      ? String(msg.senderId) === String(myUserId)
+                      : false;
 
                     return (
                       <div
