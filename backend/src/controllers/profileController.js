@@ -130,9 +130,34 @@ const updateMyProfile = async (req, res, next) => {
     if (category !== undefined) profile.category = category;
     if (subCategory !== undefined) profile.subCategory = subCategory;
     if (businessDetails !== undefined) {
+      const sanitizedBusiness = { ...businessDetails };
+      if (sanitizedBusiness.coverPhotoUrl !== undefined) {
+        sanitizedBusiness.coverPhotoUrl = sanitizedBusiness.coverPhotoUrl
+          ? normalizeMediaUrl(sanitizedBusiness.coverPhotoUrl, 'image')
+          : '';
+      }
+      if (Array.isArray(sanitizedBusiness.galleryImages)) {
+        sanitizedBusiness.galleryImages = sanitizedBusiness.galleryImages
+          .filter((g) => g && g.url)
+          .slice(0, 12)
+          .map((g) => ({
+            url: normalizeMediaUrl(g.url, 'image'),
+            caption: String(g.caption || '').trim().slice(0, 120),
+          }));
+      }
+      if (Array.isArray(sanitizedBusiness.highlights)) {
+        sanitizedBusiness.highlights = sanitizedBusiness.highlights
+          .filter((h) => h && (h.title || h.subtitle))
+          .slice(0, 4)
+          .map((h) => ({
+            icon: String(h.icon || '✨').trim().slice(0, 8),
+            title: String(h.title || '').trim().slice(0, 60),
+            subtitle: String(h.subtitle || '').trim().slice(0, 100),
+          }));
+      }
       profile.businessDetails = {
         ...((profile.businessDetails && profile.businessDetails.toObject) ? profile.businessDetails.toObject() : profile.businessDetails || {}),
-        ...businessDetails,
+        ...sanitizedBusiness,
       };
     }
     if (req.body.photoUrl !== undefined) profile.photoUrl = req.body.photoUrl ? normalizeMediaUrl(req.body.photoUrl, 'image') : '';

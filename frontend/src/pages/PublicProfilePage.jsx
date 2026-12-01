@@ -409,8 +409,15 @@ const PublicProfilePage = () => {
         id="site-hero"
         className={`rounded-3xl relative overflow-hidden border backdrop-blur-xl transition-colors duration-500 profile-hero-section ${currentTheme.card}`}
       >
-        {/* Cover Banner Gradient */}
-        <div className={`h-32 sm:h-40 w-full bg-gradient-to-r ${currentTheme.wrapper} relative overflow-hidden border-b border-white/5`}>
+        {/* Cover Banner Gradient / Custom Cover Photo */}
+        <div className={`h-36 sm:h-48 w-full bg-gradient-to-r ${currentTheme.wrapper} relative overflow-hidden border-b border-white/5`}>
+          {profile.businessDetails?.coverPhotoUrl && (
+            <img
+              src={profile.businessDetails.coverPhotoUrl}
+              alt={profile.name}
+              className="absolute inset-0 w-full h-full object-cover opacity-45"
+            />
+          )}
           <div className={`absolute -top-12 left-1/4 w-96 h-56 bg-gradient-to-b ${currentTheme.glow} to-transparent blur-3xl pointer-events-none`} />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.06),transparent_55%)]" />
           <div className="absolute top-4 right-4 flex items-center space-x-2 print-hide">
@@ -463,13 +470,18 @@ const PublicProfilePage = () => {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                      {profile.name}
+                      {profile.businessDetails?.heroHeadline || profile.businessDetails?.businessName || profile.name}
                     </h1>
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${currentTheme.accentText} bg-white/5 border ${currentTheme.accentBorder} inline-flex items-center space-x-1`}>
                       <CheckCircle className="w-3.5 h-3.5" />
                       <span>Verified</span>
                     </span>
                   </div>
+                  {profile.businessDetails?.tagline && (
+                    <p className="text-sm font-semibold text-emerald-300/90">
+                      {profile.businessDetails.tagline}
+                    </p>
+                  )}
                   <p className="text-sm text-slate-400 font-medium flex flex-wrap items-center gap-2">
                     <span>@{profile.username}</span>
                     <span>•</span>
@@ -661,6 +673,32 @@ const PublicProfilePage = () => {
         </div>
       </section>
 
+      {/* 2x2 / 4-Col Website Highlights Strip */}
+      {(() => {
+        const customHighlights = Array.isArray(profile.businessDetails?.highlights) && profile.businessDetails.highlights.length > 0
+          ? profile.businessDetails.highlights.slice(0, 4)
+          : [
+              { icon: '⭐', title: profile.category || 'Verified Expert', subtitle: profile.subCategory || 'Trusted Service' },
+              { icon: '🤝', title: 'Client-Centred', subtitle: 'Transparent & Reliable' },
+              { icon: '⚡', title: 'Quick Response', subtitle: 'Direct Chat & Booking' },
+              { icon: '📍', title: profile.city || 'Available Online', subtitle: profile.businessDetails?.timing || 'Active Now' },
+            ];
+        return (
+          <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {customHighlights.map((hl, idx) => (
+              <div
+                key={idx}
+                className={`p-4 sm:p-5 rounded-2xl border backdrop-blur-xl ${currentTheme.card} space-y-1.5`}
+              >
+                <span className="text-xl">{hl.icon || '✨'}</span>
+                <h3 className="text-sm font-extrabold text-white">{hl.title}</h3>
+                <p className="text-xs text-slate-400">{hl.subtitle}</p>
+              </div>
+            ))}
+          </section>
+        );
+      })()}
+
       {/* Main Content Area */}
       {activeTab === 'overview' ? (
         <div id="site-sections" className="space-y-8">
@@ -783,6 +821,40 @@ const PublicProfilePage = () => {
               </section>
             ))
           )}
+
+          {/* Website Gallery Showcase */}
+          {Array.isArray(profile.businessDetails?.galleryImages) &&
+            profile.businessDetails.galleryImages.length > 0 && (
+              <section className={`p-6 sm:p-8 rounded-3xl border backdrop-blur-xl space-y-5 ${currentTheme.card}`}>
+                <div className="border-b border-slate-800/80 pb-4">
+                  <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
+                    Inside Our Space
+                  </p>
+                  <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                    Photo Gallery
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {profile.businessDetails.galleryImages.map((img, gIdx) => (
+                    <div
+                      key={gIdx}
+                      className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70 relative group"
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.caption || `Gallery ${gIdx + 1}`}
+                        className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      {img.caption && (
+                        <div className="p-3 text-xs font-semibold text-slate-200 bg-slate-950/90 border-t border-slate-800/80">
+                          {img.caption}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
           {/* Featured Reels Website Preview Strip */}
           {reels.length > 0 && (
@@ -1347,6 +1419,32 @@ const PublicProfilePage = () => {
           }
         }}
       />
+
+      {/* Desktop Floating Sticky Call & WhatsApp Pills */}
+      <div className="hidden sm:flex fixed bottom-6 right-6 z-40 flex-col items-end gap-2.5 print-hide">
+        {profile.contactDetails?.phone && (
+          <a
+            href={`tel:${profile.contactDetails.phone}`}
+            onClick={() => handleTrackClick('Floating Call Pill', `tel:${profile.contactDetails.phone}`)}
+            className="px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xl border border-slate-700 flex items-center space-x-2 transition-all hover:scale-105"
+          >
+            <Phone className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Call</span>
+          </a>
+        )}
+        {(profile.contactDetails?.whatsapp || profile.businessDetails?.whatsappNumber) && (
+          <a
+            href={`https://wa.me/${(profile.contactDetails?.whatsapp || profile.businessDetails?.whatsappNumber).replace(/[^0-9]/g, '')}`}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => handleTrackClick('Floating WhatsApp Pill', 'https://wa.me')}
+            className="px-4 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-xl flex items-center space-x-2 transition-all hover:scale-105"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>WhatsApp</span>
+          </a>
+        )}
+      </div>
 
       {/* Sticky Mobile Action Rail */}
       <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-2xl border-t border-slate-800/80 px-4 py-3 shadow-[0_-10px_25px_rgba(0,0,0,0.7)] flex items-center justify-between gap-2 print-hide">

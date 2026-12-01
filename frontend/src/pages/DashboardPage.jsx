@@ -184,6 +184,9 @@ const DashboardPage = () => {
           profileType: p.profileType || 'Personal',
           category: p.category || 'IT & Software',
           subCategory: p.subCategory || '',
+          heroHeadline: p.businessDetails?.heroHeadline || '',
+          tagline: p.businessDetails?.tagline || '',
+          coverPhotoUrl: p.businessDetails?.coverPhotoUrl || '',
           timing: p.businessDetails?.timing || '',
           address: p.businessDetails?.address || '',
           googleMapsUrl: p.businessDetails?.googleMapsUrl || '',
@@ -296,6 +299,9 @@ const DashboardPage = () => {
         category: formData.category,
         subCategory: formData.subCategory,
         businessDetails: {
+          heroHeadline: formData.heroHeadline,
+          tagline: formData.tagline,
+          coverPhotoUrl: formData.coverPhotoUrl,
           timing: formData.timing,
           address: formData.address,
           googleMapsUrl: formData.googleMapsUrl,
@@ -1047,6 +1053,42 @@ const DashboardPage = () => {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                        🌐 Website Hero Headline
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.heroHeadline || ''}
+                        onChange={(e) => setFormData({ ...formData, heroHeadline: e.target.value })}
+                        placeholder="e.g. A Healthier Smile Starts With Expert Care"
+                        className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                        ✨ Website Tagline / Subtitle
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.tagline || ''}
+                        onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
+                        placeholder="e.g. Modern, patient-focused care in Pune"
+                        className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                        🖼️ Website Cover Photo URL
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.coverPhotoUrl || ''}
+                        onChange={(e) => setFormData({ ...formData, coverPhotoUrl: e.target.value })}
+                        placeholder="https://... (Optional hero showcase image)"
+                        className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                      />
+                    </div>
                     <div>
                       <label className="block text-[11px] font-medium text-slate-400 mb-1">
                         ⏰ Working Hours / Timings

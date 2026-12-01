@@ -22,6 +22,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { uploadToCloudinary } from '../services/cloudinary';
 import ReelCreatorModal from '../components/ReelCreatorModal';
 import CategoryDropdown from '../components/CategoryDropdown';
+import ProfileWebsiteView from '../components/ProfileWebsiteView';
 
 const { width } = Dimensions.get('window');
 
@@ -229,6 +230,8 @@ export default function ProfileScreen({
 
   const [selectedTheme, setSelectedTheme] = useState('default');
   const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [isPreviewingWebsite, setIsPreviewingWebsite] = useState(false);
+  const [uploadingWebsiteMedia, setUploadingWebsiteMedia] = useState(false);
   const [editingReel, setEditingReel] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
@@ -487,7 +490,9 @@ export default function ProfileScreen({
       twitter: profile.socialLinks?.find((s) => s.platform === 'twitter')?.url || '',
       website: profile.socialLinks?.find((s) => s.platform === 'website')?.url || '',
       businessName: profile.businessDetails?.businessName || '',
+      heroHeadline: profile.businessDetails?.heroHeadline || '',
       tagline: profile.businessDetails?.tagline || '',
+      coverPhotoUrl: profile.businessDetails?.coverPhotoUrl || '',
       timing: profile.businessDetails?.timing || '',
       address: profile.businessDetails?.address || '',
       googleMapsUrl: profile.businessDetails?.googleMapsUrl || '',
@@ -495,6 +500,17 @@ export default function ProfileScreen({
       bookingUrl: profile.businessDetails?.bookingUrl || '',
       upiId: profile.businessDetails?.upiId || '',
       gstNumber: profile.businessDetails?.gstNumber || '',
+      highlights: Array.isArray(profile.businessDetails?.highlights) && profile.businessDetails.highlights.length > 0
+        ? profile.businessDetails.highlights
+        : [
+            { icon: '⭐', title: '', subtitle: '' },
+            { icon: '🤝', title: '', subtitle: '' },
+            { icon: '⚡', title: '', subtitle: '' },
+            { icon: '📍', title: '', subtitle: '' },
+          ],
+      galleryImages: Array.isArray(profile.businessDetails?.galleryImages)
+        ? profile.businessDetails.galleryImages
+        : [],
     });
     setIsEditingProfile(true);
   };
@@ -536,7 +552,9 @@ export default function ProfileScreen({
         },
         businessDetails: {
           businessName: editForm.businessName,
+          heroHeadline: editForm.heroHeadline,
           tagline: editForm.tagline,
+          coverPhotoUrl: editForm.coverPhotoUrl ? normalizeMediaUrl(editForm.coverPhotoUrl.trim(), 'image') : '',
           timing: editForm.timing,
           address: editForm.address,
           googleMapsUrl: editForm.googleMapsUrl,
@@ -544,6 +562,8 @@ export default function ProfileScreen({
           bookingUrl: editForm.bookingUrl,
           upiId: editForm.upiId,
           gstNumber: editForm.gstNumber,
+          highlights: (editForm.highlights || []).filter((h) => h && (h.title?.trim() || h.subtitle?.trim())),
+          galleryImages: (editForm.galleryImages || []).filter((g) => g && g.url?.trim()),
         },
       };
 
@@ -891,12 +911,72 @@ export default function ProfileScreen({
   const cleanPhone = String(rawPhone || '').replace(/[^0-9]/g, '');
   const contactEmail = profile.contactDetails?.email || '';
 
+  const handlePickWebsiteImage = async (targetType) => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        onShowToast?.('Permission to access photos is required', 'error');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        quality: 0.85,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+
+      setUploadingWebsiteMedia(true);
+      onShowToast?.('⏳ Uploading photo...', 'info');
+      const cloudRes = await uploadToCloudinary(result.assets[0]);
+      if (cloudRes?.url) {
+        if (targetType === 'cover') {
+          setEditForm((prev) => ({ ...prev, coverPhotoUrl: cloudRes.url }));
+          onShowToast?.('🖼️ Cover photo updated!', 'success');
+        } else {
+          setEditForm((prev) => ({
+            ...prev,
+            galleryImages: [
+              ...(prev.galleryImages || []),
+              { url: cloudRes.url, caption: '' },
+            ],
+          }));
+          onShowToast?.('📸 Added to gallery!', 'success');
+        }
+      }
+    } catch (err) {
+      onShowToast?.(err.message || 'Upload failed', 'error');
+    } finally {
+      setUploadingWebsiteMedia(false);
+    }
+  };
+
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.contentContainer}
-      showsVerticalScrollIndicator={false}
-    >
+    <View style={styles.container}>
+      {(!isOwner || isPreviewingWebsite) ? (
+        <ProfileWebsiteView
+          profile={profile}
+          sections={sections}
+          reels={reels}
+          isOwner={isOwner}
+          currentUser={currentUser}
+          isFollowing={localIsFollowing}
+          onToggleFollow={handleFollowPress}
+          onStartChat={onStartChat}
+          onSendInquiry={onSendInquiry}
+          onSaveContact={handleSaveContact}
+          onShare={handleShare}
+          onOpenQr={() => setShowQrModal(true)}
+          onOpenReel={(reel) => setActiveViewingReel(reel)}
+          onBackToMyProfile={onBackToMyProfile}
+          onExitWebsitePreview={() => setIsPreviewingWebsite(false)}
+          onShowToast={onShowToast}
+        />
+      ) : (
+        <ScrollView
+          style={styles.container}
+          contentContainerStyle={styles.contentContainer}
+          showsVerticalScrollIndicator={false}
+        >
       {/* 1. Guest Mode Banner: Option to Create Own Isolated ID */}
       {!currentUser && (
         <View style={styles.guestBanner}>
@@ -1017,6 +1097,17 @@ export default function ProfileScreen({
                 Inquiries {unreadInquiriesCount > 0 ? `(${unreadInquiriesCount})` : ''}
               </Text>
               {unreadInquiriesCount > 0 && <View style={styles.unreadDotBadge} />}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.ownerInquiriesBtn}
+              onPress={() => setIsPreviewingWebsite(true)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.ownerInquiriesEmoji}>🌐</Text>
+              <Text style={styles.ownerInquiriesText} numberOfLines={1}>
+                Website View
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -2215,6 +2306,8 @@ export default function ProfileScreen({
           })
         )}
       </View>
+        </ScrollView>
+      )}
 
       {/* Interactive QR Code Modal */}
       <Modal
@@ -3013,6 +3106,104 @@ export default function ProfileScreen({
                 placeholderTextColor="#64748b"
                 autoCapitalize="none"
               />
+
+              {/* Website Look & Gallery Builder Fields */}
+              <Text style={styles.modalInputLabel}>WEBSITE HERO HEADLINE</Text>
+              <TextInput
+                style={styles.modalInput}
+                value={editForm.heroHeadline}
+                onChangeText={(text) =>
+                  setEditForm((prev) => ({ ...prev, heroHeadline: text }))
+                }
+                placeholder="e.g. A Healthier Smile Starts With Expert Care"
+                placeholderTextColor="#64748b"
+              />
+
+              <Text style={styles.modalInputLabel}>WEBSITE COVER PHOTO</Text>
+              <TouchableOpacity
+                style={[styles.themeChip, { marginBottom: 12, alignSelf: 'flex-start' }]}
+                onPress={() => handlePickWebsiteImage('cover')}
+                disabled={uploadingWebsiteMedia}
+              >
+                <Text style={styles.themeChipText}>
+                  {uploadingWebsiteMedia
+                    ? '⏳ Uploading...'
+                    : editForm.coverPhotoUrl
+                    ? '🔄 Change Cover Photo from Gallery'
+                    : '🖼️ Upload Cover Photo from Gallery'}
+                </Text>
+              </TouchableOpacity>
+
+              <Text style={styles.modalInputLabel}>4 WEBSITE HIGHLIGHTS (2×2 CARDS)</Text>
+              {(editForm.highlights || []).slice(0, 4).map((hl, idx) => (
+                <View key={idx} style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                  <TextInput
+                    style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
+                    value={hl.title}
+                    onChangeText={(text) =>
+                      setEditForm((prev) => {
+                        const next = [...(prev.highlights || [])];
+                        next[idx] = { ...next[idx], title: text };
+                        return { ...prev, highlights: next };
+                      })
+                    }
+                    placeholder={`Highlight ${idx + 1} Title`}
+                    placeholderTextColor="#64748b"
+                  />
+                  <TextInput
+                    style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
+                    value={hl.subtitle}
+                    onChangeText={(text) =>
+                      setEditForm((prev) => {
+                        const next = [...(prev.highlights || [])];
+                        next[idx] = { ...next[idx], subtitle: text };
+                        return { ...prev, highlights: next };
+                      })
+                    }
+                    placeholder="Short Subtitle"
+                    placeholderTextColor="#64748b"
+                  />
+                </View>
+              ))}
+
+              <Text style={styles.modalInputLabel}>WEBSITE GALLERY PHOTOS ({(editForm.galleryImages || []).length})</Text>
+              <TouchableOpacity
+                style={[styles.themeChip, { marginBottom: 10, alignSelf: 'flex-start' }]}
+                onPress={() => handlePickWebsiteImage('gallery')}
+                disabled={uploadingWebsiteMedia}
+              >
+                <Text style={styles.themeChipText}>
+                  {uploadingWebsiteMedia ? '⏳ Uploading...' : '+ Add Photo to Website Gallery'}
+                </Text>
+              </TouchableOpacity>
+              {(editForm.galleryImages || []).map((g, gIdx) => (
+                <View key={gIdx} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                  <TextInput
+                    style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
+                    value={g.caption}
+                    onChangeText={(text) =>
+                      setEditForm((prev) => {
+                        const next = [...(prev.galleryImages || [])];
+                        next[gIdx] = { ...next[gIdx], caption: text };
+                        return { ...prev, galleryImages: next };
+                      })
+                    }
+                    placeholder={`Photo ${gIdx + 1} caption (e.g. Reception Area)`}
+                    placeholderTextColor="#64748b"
+                  />
+                  <TouchableOpacity
+                    onPress={() =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        galleryImages: (prev.galleryImages || []).filter((_, i) => i !== gIdx),
+                      }))
+                    }
+                    style={{ paddingHorizontal: 10, paddingVertical: 8, backgroundColor: 'rgba(244,63,94,0.15)', borderRadius: 8 }}
+                  >
+                    <Text style={{ color: '#fb7185', fontSize: 12, fontWeight: '700' }}>✕</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
 
               {/* Theme Selector */}
               <Text style={styles.modalInputLabel}>VISUAL THEME</Text>
@@ -4071,7 +4262,7 @@ export default function ProfileScreen({
           </View>
         </View>
       </Modal>
-    </ScrollView>
+    </View>
   );
 }
 

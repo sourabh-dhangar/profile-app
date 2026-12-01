@@ -54,7 +54,9 @@ const ProfileSchema = new mongoose.Schema({
   },
   businessDetails: {
     businessName: { type: String, default: '' },
+    heroHeadline: { type: String, default: '' },
     tagline: { type: String, default: '' },
+    coverPhotoUrl: { type: String, default: '' },
     timing: { type: String, default: '' },
     address: { type: String, default: '' },
     googleMapsUrl: { type: String, default: '' },
@@ -62,6 +64,19 @@ const ProfileSchema = new mongoose.Schema({
     bookingUrl: { type: String, default: '' },
     upiId: { type: String, default: '' },
     gstNumber: { type: String, default: '' },
+    highlights: [
+      {
+        icon: { type: String, default: '✨' },
+        title: { type: String, default: '' },
+        subtitle: { type: String, default: '' },
+      },
+    ],
+    galleryImages: [
+      {
+        url: { type: String, default: '' },
+        caption: { type: String, default: '' },
+      },
+    ],
   },
 
   bio: {
