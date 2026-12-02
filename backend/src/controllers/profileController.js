@@ -128,6 +128,7 @@ const updateMyProfile = async (req, res, next) => {
     if (socialLinks !== undefined) profile.socialLinks = socialLinks;
     if (theme !== undefined) profile.theme = theme;
     if (category !== undefined) profile.category = category;
+    if (customCategory !== undefined) profile.customCategory = customCategory;
     if (subCategory !== undefined) profile.subCategory = subCategory;
     if (businessDetails !== undefined) {
       const sanitizedBusiness = { ...businessDetails };
@@ -385,6 +386,7 @@ const getPublicProfile = async (req, res, next) => {
           followersCount: profile.followersCount || 0,
           followingCount: profile.followingCount || 0,
           category: profile.category || 'IT & Software',
+          customCategory: profile.customCategory || '',
           subCategory: profile.subCategory || '',
           businessDetails: profile.businessDetails || {},
           verifiedBadge: profile.verifiedBadge || 'verified_pro',

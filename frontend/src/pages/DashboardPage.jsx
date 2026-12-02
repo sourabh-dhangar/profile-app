@@ -88,11 +88,24 @@ const DashboardPage = () => {
     profileType: 'Personal',
     category: 'IT & Software',
     subCategory: '',
+    businessName: '',
+    heroHeadline: '',
+    tagline: '',
+    coverPhotoUrl: '',
     timing: '',
     address: '',
     googleMapsUrl: '',
     whatsappNumber: '',
     bookingUrl: '',
+    upiId: '',
+    gstNumber: '',
+    highlights: [
+      { icon: '⭐', title: '', subtitle: '' },
+      { icon: '🤝', title: '', subtitle: '' },
+      { icon: '⚡', title: '', subtitle: '' },
+      { icon: '📍', title: '', subtitle: '' },
+    ],
+    galleryImages: [],
     contactEmail: '',
     contactPhone: '',
     showEmail: false,
@@ -184,6 +197,7 @@ const DashboardPage = () => {
           profileType: p.profileType || 'Personal',
           category: p.category || 'IT & Software',
           subCategory: p.subCategory || '',
+          businessName: p.businessDetails?.businessName || '',
           heroHeadline: p.businessDetails?.heroHeadline || '',
           tagline: p.businessDetails?.tagline || '',
           coverPhotoUrl: p.businessDetails?.coverPhotoUrl || '',
@@ -192,6 +206,20 @@ const DashboardPage = () => {
           googleMapsUrl: p.businessDetails?.googleMapsUrl || '',
           whatsappNumber: p.businessDetails?.whatsappNumber || '',
           bookingUrl: p.businessDetails?.bookingUrl || '',
+          upiId: p.businessDetails?.upiId || '',
+          gstNumber: p.businessDetails?.gstNumber || '',
+          highlights:
+            Array.isArray(p.businessDetails?.highlights) && p.businessDetails.highlights.length > 0
+              ? p.businessDetails.highlights
+              : [
+                  { icon: '⭐', title: '', subtitle: '' },
+                  { icon: '🤝', title: '', subtitle: '' },
+                  { icon: '⚡', title: '', subtitle: '' },
+                  { icon: '📍', title: '', subtitle: '' },
+                ],
+          galleryImages: Array.isArray(p.businessDetails?.galleryImages)
+            ? p.businessDetails.galleryImages
+            : [],
           contactEmail: p.contactDetails?.email || '',
           contactPhone: p.contactDetails?.phone || '',
           showEmail: !!p.contactDetails?.showEmail,
@@ -299,14 +327,19 @@ const DashboardPage = () => {
         category: formData.category,
         subCategory: formData.subCategory,
         businessDetails: {
-          heroHeadline: formData.heroHeadline,
-          tagline: formData.tagline,
-          coverPhotoUrl: formData.coverPhotoUrl,
-          timing: formData.timing,
-          address: formData.address,
-          googleMapsUrl: formData.googleMapsUrl,
-          whatsappNumber: formData.whatsappNumber,
-          bookingUrl: formData.bookingUrl,
+          businessName: formData.businessName || '',
+          heroHeadline: formData.heroHeadline || '',
+          tagline: formData.tagline || '',
+          coverPhotoUrl: formData.coverPhotoUrl || '',
+          timing: formData.timing || '',
+          address: formData.address || '',
+          googleMapsUrl: formData.googleMapsUrl || '',
+          whatsappNumber: formData.whatsappNumber || '',
+          bookingUrl: formData.bookingUrl || '',
+          upiId: formData.upiId || '',
+          gstNumber: formData.gstNumber || '',
+          highlights: (formData.highlights || []).filter((h) => h && (h.title?.trim() || h.subtitle?.trim())),
+          galleryImages: (formData.galleryImages || []).filter((g) => g && g.url?.trim()),
         },
         theme: formData.theme,
         contactDetails: {
@@ -699,7 +732,7 @@ const DashboardPage = () => {
     }
   };
 
-  const profileUrl = `${window.location.origin}/${profile?.username || ''}`;
+  const profileUrl = `${window.location.origin}/p/${profile?.username || ''}`;
 
   const copyProfileLink = () => {
     navigator.clipboard.writeText(profileUrl);
@@ -1055,6 +1088,18 @@ const DashboardPage = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                        🏢 Business / Brand Name
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.businessName || ''}
+                        onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
+                        placeholder="e.g. Studio / Brand Name"
+                        className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1">
                         🌐 Website Hero Headline
                       </label>
                       <input
@@ -1140,6 +1185,126 @@ const DashboardPage = () => {
                         className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
                       />
                     </div>
+
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                        ⚡ UPI Payment ID
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.upiId || ''}
+                        onChange={(e) => setFormData({ ...formData, upiId: e.target.value })}
+                        placeholder="e.g. name@okhdfcbank"
+                        className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                        🛡️ GST / Registration No.
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.gstNumber || ''}
+                        onChange={(e) => setFormData({ ...formData, gstNumber: e.target.value.toUpperCase() })}
+                        placeholder="e.g. 27AAAAA0000A1Z5"
+                        className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* 4 Website Highlights (2x2 Cards) */}
+                  <div className="pt-2 border-t border-slate-800/80 space-y-2">
+                    <label className="block text-[11px] font-semibold text-slate-300">
+                      ✨ 4 Website Highlights (Shown on Website View)
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(formData.highlights || []).slice(0, 4).map((hl, hIdx) => (
+                        <div key={hIdx} className="flex gap-1.5">
+                          <input
+                            type="text"
+                            value={hl.title || ''}
+                            onChange={(e) => {
+                              const next = [...(formData.highlights || [])];
+                              next[hIdx] = { ...next[hIdx], title: e.target.value };
+                              setFormData({ ...formData, highlights: next });
+                            }}
+                            placeholder={`Highlight ${hIdx + 1} Title`}
+                            className="w-1/2 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs"
+                          />
+                          <input
+                            type="text"
+                            value={hl.subtitle || ''}
+                            onChange={(e) => {
+                              const next = [...(formData.highlights || [])];
+                              next[hIdx] = { ...next[hIdx], subtitle: e.target.value };
+                              setFormData({ ...formData, highlights: next });
+                            }}
+                            placeholder="Subtitle"
+                            className="w-1/2 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Website Gallery Image URLs */}
+                  <div className="pt-2 border-t border-slate-800/80 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-semibold text-slate-300">
+                        🖼️ Website Gallery Photos ({(formData.galleryImages || []).length})
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            galleryImages: [...(prev.galleryImages || []), { url: '', caption: '' }],
+                          }))
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold hover:bg-emerald-500/20"
+                      >
+                        + Add Photo URL
+                      </button>
+                    </div>
+                    {(formData.galleryImages || []).map((g, gIdx) => (
+                      <div key={gIdx} className="flex gap-2 items-center">
+                        <input
+                          type="url"
+                          value={g.url || ''}
+                          onChange={(e) => {
+                            const next = [...(formData.galleryImages || [])];
+                            next[gIdx] = { ...next[gIdx], url: e.target.value };
+                            setFormData({ ...formData, galleryImages: next });
+                          }}
+                          placeholder="Image URL (https://...)"
+                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={g.caption || ''}
+                          onChange={(e) => {
+                            const next = [...(formData.galleryImages || [])];
+                            next[gIdx] = { ...next[gIdx], caption: e.target.value };
+                            setFormData({ ...formData, galleryImages: next });
+                          }}
+                          placeholder="Caption"
+                          className="w-1/3 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              galleryImages: (prev.galleryImages || []).filter((_, i) => i !== gIdx),
+                            }))
+                          }
+                          className="px-2 py-1.5 rounded-lg bg-rose-500/15 text-rose-400 text-xs font-bold"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
                   </div>
 
                 </div>

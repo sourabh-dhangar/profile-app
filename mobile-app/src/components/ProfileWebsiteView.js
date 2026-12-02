@@ -11,30 +11,75 @@ import {
   Modal,
   ActivityIndicator,
 } from 'react-native';
+import { COLORS, THEME_ACCENTS } from '../theme';
 import { normalizeMediaUrl } from '../utils/media';
 
-const DEFAULT_HIGHLIGHTS = (profile) => [
-  {
-    icon: '⭐',
-    title: profile.category || 'Expert Services',
-    subtitle: profile.subCategory || 'Verified Specialist',
-  },
-  {
-    icon: '🤝',
-    title: 'Client-Centred',
-    subtitle: 'Transparent & Reliable',
-  },
-  {
-    icon: '⚡',
-    title: 'Quick Response',
-    subtitle: 'Direct Chat & Booking',
-  },
-  {
-    icon: '📍',
-    title: profile.city || 'Local & Online',
-    subtitle: profile.businessDetails?.timing || 'Available Now',
-  },
+const APPOINTMENT_CATEGORIES = [
+  'Doctor & Clinic',
+  'Salon & Beauty',
+  'Fitness & Health',
+  'Restaurant & Food',
+  'Real Estate',
+  'Automobile & Garage',
 ];
+
+const APPOINTMENT_TYPES = [
+  'ServiceProvider',
+  'SmallBusiness',
+  'StoreOwner',
+  'Businessman',
+];
+
+const SOCIAL_META = {
+  github: { label: 'GitHub', icon: '🐙' },
+  linkedin: { label: 'LinkedIn', icon: '💼' },
+  twitter: { label: 'Twitter / X', icon: '🐦' },
+  instagram: { label: 'Instagram', icon: '📸' },
+  youtube: { label: 'YouTube', icon: '▶️' },
+  facebook: { label: 'Facebook', icon: '📘' },
+  website: { label: 'Website', icon: '🌐' },
+};
+
+function buildFactualHighlights(profile, sectionsCount, reelsCount) {
+  const items = [];
+  const categoryLabel =
+    profile.customCategory || profile.category || profile.profileType;
+  if (categoryLabel) {
+    items.push({
+      icon: '🏷️',
+      title: categoryLabel,
+      subtitle: profile.subCategory || profile.profileType || 'Category',
+    });
+  }
+  if (profile.city || profile.businessDetails?.timing) {
+    items.push({
+      icon: '📍',
+      title: profile.city || 'Location',
+      subtitle: profile.businessDetails?.timing || 'Active Profile',
+    });
+  }
+  if (sectionsCount > 0) {
+    items.push({
+      icon: '📑',
+      title: `${sectionsCount} ${sectionsCount === 1 ? 'Module' : 'Modules'}`,
+      subtitle: 'Portfolio & Details',
+    });
+  }
+  if (reelsCount > 0) {
+    items.push({
+      icon: '🎬',
+      title: `${reelsCount} ${reelsCount === 1 ? 'Reel' : 'Reels'}`,
+      subtitle: 'Video Showcase',
+    });
+  } else if (typeof profile.followersCount === 'number' && profile.followersCount > 0) {
+    items.push({
+      icon: '👥',
+      title: `${profile.followersCount} Followers`,
+      subtitle: 'Community Reach',
+    });
+  }
+  return items.slice(0, 4);
+}
 
 export default function ProfileWebsiteView({
   profile = {},
@@ -52,15 +97,32 @@ export default function ProfileWebsiteView({
   onOpenReel,
   onBackToMyProfile,
   onExitWebsitePreview,
+  onEditProfile,
   onShowToast,
 }) {
   const scrollRef = useRef(null);
   const [sectionOffsets, setSectionOffsets] = useState({});
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Inline booking / appointment form state
-  const [bookName, setBookName] = useState(currentUser?.user?.name || '');
-  const [bookPhone, setBookPhone] = useState(currentUser?.user?.mobile || '');
+  const theme = THEME_ACCENTS[profile.theme] || THEME_ACCENTS.default;
+  const bd = profile.businessDetails || {};
+  const cd = profile.contactDetails || {};
+
+  const isAppointmentProfile =
+    Boolean(bd.bookingUrl) ||
+    APPOINTMENT_CATEGORIES.includes(profile.category) ||
+    APPOINTMENT_TYPES.includes(profile.profileType);
+
+  // Inline inquiry / appointment form state
+  const [bookName, setBookName] = useState(
+    currentUser?.profile?.name || currentUser?.user?.name || ''
+  );
+  const [bookEmail, setBookEmail] = useState(
+    currentUser?.profile?.contactDetails?.email || currentUser?.user?.email || ''
+  );
+  const [bookPhone, setBookPhone] = useState(
+    currentUser?.profile?.contactDetails?.phone || currentUser?.user?.mobile || ''
+  );
   const [bookDate, setBookDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -70,88 +132,55 @@ export default function ProfileWebsiteView({
   const [bookMessage, setBookMessage] = useState('');
   const [submittingBook, setSubmittingBook] = useState(false);
 
-  const bd = profile.businessDetails || {};
-  const cd = profile.contactDetails || {};
-  const brandName = bd.businessName || profile.name || 'Official Website';
+  const brandName = bd.businessName || profile.name || 'Digital Profile';
+  const categoryDisplay =
+    profile.customCategory || profile.category || profile.profileType || '';
   const heroHeadline =
-    bd.heroHeadline ||
-    bd.businessName ||
-    `${profile.name || 'Creator'} — ${profile.subCategory || profile.category || 'Official Site'}`;
-  const heroSubtitle =
-    bd.tagline ||
-    profile.bio ||
-    `Connect directly with ${profile.name} for services, portfolio, and instant inquiries.`;
+    bd.heroHeadline || bd.businessName || profile.name || 'Digital Profile';
+  const heroSubtitle = bd.tagline || profile.bio || '';
 
   const avatarUri = normalizeMediaUrl(
     profile.photoUrl ||
-      `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.name || 'U')}&background=0f766e&color=ffffff&size=256`,
+      `https://ui-avatars.com/api/?name=${encodeURIComponent(
+        profile.name || 'U'
+      )}&background=0f172a&color=10b981&size=256`,
     'image'
   );
-  const coverUri = normalizeMediaUrl(
-    bd.coverPhotoUrl ||
-      profile.photoUrl ||
-      'https://images.unsplash.com/photo-1497366216548-37526070297c?w=900',
-    'image'
-  );
+  const coverUri = bd.coverPhotoUrl
+    ? normalizeMediaUrl(bd.coverPhotoUrl, 'image')
+    : profile.photoUrl
+    ? normalizeMediaUrl(profile.photoUrl, 'image')
+    : '';
 
   const callablePhone = cd.showPhone && cd.phone ? String(cd.phone).trim() : '';
-  const whatsappRaw = bd.whatsappNumber || (cd.showWhatsapp && cd.whatsapp ? cd.whatsapp : '');
-  const whatsappClean = whatsappRaw ? String(whatsappRaw).replace(/[^0-9]/g, '') : '';
+  const whatsappRaw =
+    bd.whatsappNumber || (cd.showWhatsapp && cd.whatsapp ? cd.whatsapp : '');
+  const whatsappClean = whatsappRaw
+    ? String(whatsappRaw).replace(/[^0-9]/g, '')
+    : '';
+  const publicEmail = cd.showEmail && cd.email ? String(cd.email).trim() : '';
+  const socialLinks = Array.isArray(profile.socialLinks)
+    ? profile.socialLinks.filter((s) => s && s.url && s.url.trim())
+    : [];
   const websiteLink =
-    profile.socialLinks?.find((s) => s.platform === 'website')?.url ||
+    socialLinks.find((s) => s.platform === 'website')?.url ||
     `https://myprofile-official-web.vercel.app/p/${profile.username}`;
 
+  const customHighlights = Array.isArray(bd.highlights)
+    ? bd.highlights.filter((h) => h && (h.title?.trim() || h.subtitle?.trim())).slice(0, 4)
+    : [];
   const highlights =
-    Array.isArray(bd.highlights) && bd.highlights.length > 0
-      ? bd.highlights.slice(0, 4)
-      : DEFAULT_HIGHLIGHTS(profile);
+    customHighlights.length > 0
+      ? customHighlights
+      : buildFactualHighlights(profile, sections.length, reels.length);
 
   const galleryImages = Array.isArray(bd.galleryImages)
-    ? bd.galleryImages.filter((g) => g && g.url)
+    ? bd.galleryImages.filter((g) => g && g.url && g.url.trim())
     : [];
 
-  // Extract service/offering cards from sections
-  const offeringCards = [];
-  sections.forEach((sec) => {
-    if (['services', 'products', 'rate_card', 'menu', 'portfolio', 'experience'].includes(sec.type)) {
-      const items = Array.isArray(sec.content?.items) ? sec.content.items : [];
-      items.forEach((item) => {
-        if (typeof item === 'string') {
-          const parts = item.split('|');
-          offeringCards.push({
-            icon: sec.type === 'portfolio' ? '🚀' : sec.type === 'products' ? '🛍️' : '✨',
-            title: parts[0]?.trim() || item,
-            price: parts[1]?.trim() || '',
-            description: parts[2]?.trim() || `${sec.title || 'Service'} offering`,
-          });
-        } else if (item && typeof item === 'object') {
-          offeringCards.push({
-            icon: sec.type === 'portfolio' ? '🚀' : sec.type === 'products' ? '🛍️' : '✨',
-            title: item.title || item.name || item.role || 'Offering',
-            price: item.price || item.rate || item.period || '',
-            description: item.description || item.desc || item.company || '',
-          });
-        }
-      });
-    }
-  });
-
-  // Extract about checklist items
-  const aboutChecklist = [];
-  sections.forEach((sec) => {
-    if (sec.type === 'skills' || sec.type === 'education') {
-      const items = Array.isArray(sec.content?.items) ? sec.content.items : [];
-      items.slice(0, 4).forEach((item) => {
-        const label =
-          typeof item === 'string'
-            ? item
-            : item?.title || item?.name || item?.role || '';
-        if (label) aboutChecklist.push(label);
-      });
-    }
-  });
-
-  const testimonials = Array.isArray(profile.testimonials) ? profile.testimonials : [];
+  const testimonials = Array.isArray(profile.testimonials)
+    ? profile.testimonials
+    : [];
 
   const scrollToKey = (key) => {
     setMenuOpen(false);
@@ -163,36 +192,67 @@ export default function ProfileWebsiteView({
 
   const handleEnquireItem = (title) => {
     setBookService(title);
-    setBookMessage(`Hi ${profile.name}, I would like to enquire about "${title}".`);
+    setBookMessage(
+      `Hi ${profile.name || brandName}, I would like to enquire about "${title}".`
+    );
     scrollToKey('book');
   };
 
+  const handleOpenUrl = (rawUrl) => {
+    if (!rawUrl) return;
+    const normalized = rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`;
+    Linking.openURL(normalized).catch(() => {
+      onShowToast?.('Could not open external link', 'error');
+    });
+  };
+
   const handleInlineBookSubmit = async () => {
-    if (!bookName.trim() || !bookPhone.trim()) {
-      onShowToast?.('Please enter your name and mobile number', 'error');
+    if (!bookName.trim()) {
+      onShowToast?.('Please enter your full name', 'error');
       return;
     }
+    if (!bookEmail.trim() || !/^\S+@\S+\.\S+$/.test(bookEmail.trim())) {
+      onShowToast?.('Please enter a valid email address', 'error');
+      return;
+    }
+    if (!bookMessage.trim() && !bookService.trim()) {
+      onShowToast?.('Please enter a message or topic', 'error');
+      return;
+    }
+
     setSubmittingBook(true);
     try {
-      const subject = bookService
-        ? `Booking: ${bookService} (${bookDate})`
-        : `Appointment Request (${bookDate})`;
-      const fullMessage = `${bookMessage.trim() || 'Interested in booking an appointment.'}\n\nPreferred Date: ${bookDate}\nPhone: ${bookPhone.trim()}`;
+      const subject = bookService.trim()
+        ? isAppointmentProfile
+          ? `Booking: ${bookService.trim()} (${bookDate})`
+          : `Inquiry: ${bookService.trim()}`
+        : isAppointmentProfile
+        ? `Appointment Request (${bookDate})`
+        : `Direct Inquiry`;
+      const parts = [bookMessage.trim() || `Interested in ${bookService.trim() || 'connecting'}.`];
+      if (isAppointmentProfile && bookDate.trim()) {
+        parts.push(`Preferred Date: ${bookDate.trim()}`);
+      }
+      if (bookPhone.trim()) {
+        parts.push(`Phone: ${bookPhone.trim()}`);
+      }
+      const fullMessage = parts.join('\n');
 
       if (onSendInquiry) {
-        const ok = await onSendInquiry(profile.username, {
+        const res = await onSendInquiry(profile.username, {
           senderName: bookName.trim(),
-          senderContact: bookPhone.trim(),
+          senderEmail: bookEmail.trim(),
+          senderPhone: bookPhone.trim(),
           subject,
           message: fullMessage,
         });
-        if (ok !== false) {
+        if (res && res.success) {
           setBookMessage('');
-          onShowToast?.('Appointment request sent! 🎉', 'success');
+          setBookService('');
         }
       } else if (whatsappClean) {
         const waText = encodeURIComponent(
-          `Hi ${brandName}, my name is ${bookName.trim()} (${bookPhone.trim()}). I'd like to book ${bookService || 'an appointment'} on ${bookDate}. ${bookMessage.trim()}`
+          `Hi ${brandName}, my name is ${bookName.trim()} (${bookEmail.trim()}). ${fullMessage}`
         );
         Linking.openURL(`https://wa.me/${whatsappClean}?text=${waText}`);
       }
@@ -201,13 +261,215 @@ export default function ProfileWebsiteView({
     }
   };
 
+  const renderSectionContent = (sec) => {
+    const items = Array.isArray(sec.content?.items) ? sec.content.items : [];
+    const text = sec.content?.text;
+
+    if (
+      ['services', 'products', 'rate_card', 'menu'].includes(sec.type) &&
+      items.length > 0
+    ) {
+      return (
+        <View style={styles.cardsStack}>
+          {items.map((item, idx) => {
+            const title =
+              typeof item === 'object' && item !== null
+                ? item.title || item.name || 'Offering'
+                : String(item).split('|')[0]?.trim() || String(item);
+            const price =
+              typeof item === 'object' && item !== null
+                ? item.price || item.rate || item.cost || ''
+                : String(item).split('|')[1]?.trim() || '';
+            const description =
+              typeof item === 'object' && item !== null
+                ? item.description || item.desc || ''
+                : String(item).split('|')[2]?.trim() || '';
+
+            return (
+              <View
+                key={idx}
+                style={[styles.serviceCard, { borderLeftColor: theme.primary }]}
+              >
+                <View style={styles.serviceCardTop}>
+                  <View style={styles.serviceTitleWrap}>
+                    <Text style={styles.serviceTitle}>{title}</Text>
+                  </View>
+                  {Boolean(price) && (
+                    <View
+                      style={[
+                        styles.priceBadge,
+                        {
+                          backgroundColor: theme.badgeBg,
+                          borderColor: theme.badgeBorder,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[styles.priceBadgeText, { color: theme.text }]}
+                        numberOfLines={1}
+                      >
+                        {price}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+                {Boolean(description) && (
+                  <Text style={styles.serviceDesc}>{description}</Text>
+                )}
+                <TouchableOpacity
+                  style={styles.enquireLink}
+                  onPress={() => handleEnquireItem(title)}
+                  activeOpacity={0.75}
+                >
+                  <Text style={[styles.enquireLinkText, { color: theme.text }]}>
+                    Enquire Now →
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            );
+          })}
+        </View>
+      );
+    }
+
+    if (sec.type === 'portfolio' && items.length > 0) {
+      return (
+        <View style={styles.cardsStack}>
+          {items.map((proj, idx) => {
+            const title =
+              typeof proj === 'object' && proj !== null
+                ? proj.title || proj.name || 'Project'
+                : String(proj);
+            const desc =
+              typeof proj === 'object' && proj !== null
+                ? proj.description || proj.desc || ''
+                : '';
+            const link =
+              typeof proj === 'object' && proj !== null
+                ? proj.link || proj.url || ''
+                : '';
+            return (
+              <View
+                key={idx}
+                style={[styles.serviceCard, { borderLeftColor: theme.primary }]}
+              >
+                <Text style={styles.serviceTitle}>{title}</Text>
+                {Boolean(desc) && <Text style={styles.serviceDesc}>{desc}</Text>}
+                <View style={styles.cardFooterRow}>
+                  {Boolean(link) && (
+                    <TouchableOpacity
+                      style={[
+                        styles.inlineChipBtn,
+                        {
+                          backgroundColor: theme.badgeBg,
+                          borderColor: theme.badgeBorder,
+                        },
+                      ]}
+                      onPress={() => handleOpenUrl(link)}
+                    >
+                      <Text style={[styles.inlineChipBtnText, { color: theme.text }]}>
+                        Open Project ↗
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  <TouchableOpacity
+                    style={styles.enquireLink}
+                    onPress={() => handleEnquireItem(title)}
+                  >
+                    <Text style={[styles.enquireLinkText, { color: theme.text }]}>
+                      Ask About This →
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      );
+    }
+
+    if (
+      items.length > 0 &&
+      typeof items[0] === 'object' &&
+      items[0] !== null
+    ) {
+      return (
+        <View style={styles.cardsStack}>
+          {items.map((item, idx) => {
+            const title =
+              item.role || item.title || item.degree || item.name || '';
+            const meta = [
+              item.company || item.institution || item.school,
+              item.period || item.year,
+            ]
+              .filter(Boolean)
+              .join(' • ');
+            const desc = item.description || item.details || item.desc || '';
+            return (
+              <View
+                key={idx}
+                style={[styles.serviceCard, { borderLeftColor: theme.primary }]}
+              >
+                {Boolean(title) && <Text style={styles.serviceTitle}>{title}</Text>}
+                {Boolean(meta) && (
+                  <Text style={[styles.metaAccentText, { color: theme.text }]}>
+                    {meta}
+                  </Text>
+                )}
+                {Boolean(desc) && <Text style={styles.serviceDesc}>{desc}</Text>}
+              </View>
+            );
+          })}
+        </View>
+      );
+    }
+
+    if (items.length > 0) {
+      return (
+        <View style={styles.checklistWrap}>
+          {items.map((item, idx) => {
+            const label =
+              typeof item === 'object' && item !== null
+                ? item.name || item.title || item.role || ''
+                : String(item);
+            const vouches =
+              typeof item === 'object' && item !== null ? item.vouches || 0 : 0;
+            if (!label) return null;
+            return (
+              <View key={idx} style={styles.checklistPill}>
+                <View
+                  style={[
+                    styles.checkCircle,
+                    { backgroundColor: theme.badgeBg, borderColor: theme.badgeBorder },
+                  ]}
+                >
+                  <Text style={[styles.checkMark, { color: theme.text }]}>✓</Text>
+                </View>
+                <Text style={styles.checklistText}>{label}</Text>
+                {vouches > 0 && (
+                  <Text style={styles.vouchCountText}>⭐ {vouches}</Text>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      );
+    }
+
+    if (text) {
+      return <Text style={styles.sectionBody}>{text}</Text>;
+    }
+
+    return null;
+  };
+
   return (
     <View style={styles.root}>
       {/* Sticky Mini-Website Top Navigation Bar */}
-      <View style={styles.topNav}>
+      <View style={[styles.topNav, { borderBottomColor: theme.badgeBorder }]}>
         <View style={styles.brandRow}>
-          <Image source={{ uri: avatarUri }} style={styles.brandLogo} />
-          <View style={{ flex: 1 }}>
+          <Image source={{ uri: avatarUri }} style={[styles.brandLogo, { borderColor: theme.primary }]} />
+          <View style={styles.brandTextWrap}>
             <Text style={styles.brandTitle} numberOfLines={1}>
               {brandName}
             </Text>
@@ -219,13 +481,28 @@ export default function ProfileWebsiteView({
 
         <View style={styles.navRightActions}>
           {isOwner && onExitWebsitePreview ? (
-            <TouchableOpacity style={styles.backChipBtn} onPress={onExitWebsitePreview}>
-              <Text style={styles.backChipText}>✏️ Edit Mode</Text>
+            <TouchableOpacity
+              style={[
+                styles.backChipBtn,
+                { backgroundColor: theme.badgeBg, borderColor: theme.badgeBorder },
+              ]}
+              onPress={onExitWebsitePreview}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.backChipText, { color: theme.text }]} numberOfLines={1}>
+                ✏️ Edit Mode
+              </Text>
             </TouchableOpacity>
           ) : (
             onBackToMyProfile && (
-              <TouchableOpacity style={styles.backChipBtn} onPress={onBackToMyProfile}>
-                <Text style={styles.backChipText}>↩ My ID</Text>
+              <TouchableOpacity
+                style={styles.backChipBtn}
+                onPress={onBackToMyProfile}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.backChipText} numberOfLines={1}>
+                  ↩ My ID
+                </Text>
               </TouchableOpacity>
             )
           )}
@@ -254,43 +531,92 @@ export default function ProfileWebsiteView({
             setSectionOffsets((p) => ({ ...p, home: y }));
           }}
         >
-          <View style={styles.eyebrowPill}>
-            <View style={styles.eyebrowDot} />
-            <Text style={styles.eyebrowText} numberOfLines={1}>
-              {profile.category || profile.profileType || 'Verified'}
-              {profile.city ? ` • ${profile.city}` : ''}
-            </Text>
-          </View>
+          <View style={[styles.heroGlowOrb, { backgroundColor: theme.glow }]} />
+
+          {Boolean(categoryDisplay || profile.city) && (
+            <View
+              style={[
+                styles.eyebrowPill,
+                { backgroundColor: theme.badgeBg, borderColor: theme.badgeBorder },
+              ]}
+            >
+              <View style={[styles.eyebrowDot, { backgroundColor: theme.primary }]} />
+              <Text style={[styles.eyebrowText, { color: theme.text }]} numberOfLines={1}>
+                {[categoryDisplay, profile.city].filter(Boolean).join(' • ')}
+              </Text>
+            </View>
+          )}
 
           <Text style={styles.heroHeadline}>{heroHeadline}</Text>
-          <Text style={styles.heroSubtitle}>{heroSubtitle}</Text>
 
-          {/* Full-width Primary & Secondary CTAs */}
+          {heroSubtitle ? (
+            <Text style={styles.heroSubtitle}>{heroSubtitle}</Text>
+          ) : isOwner ? (
+            <TouchableOpacity onPress={onEditProfile || onExitWebsitePreview} activeOpacity={0.75}>
+              <Text style={[styles.ownerHintLink, { color: theme.text }]}>
+                + Add your bio or tagline in Edit ID to display it here
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+
+          {/* Primary & Secondary CTAs */}
           <TouchableOpacity
-            style={styles.primaryCtaBtn}
+            style={[styles.primaryCtaBtn, { backgroundColor: theme.primary }]}
             onPress={() => scrollToKey('book')}
             activeOpacity={0.85}
           >
-            <Text style={styles.primaryCtaText}>📅  Book an Appointment</Text>
+            <Text style={styles.primaryCtaText}>
+              {isAppointmentProfile ? '📅  Book an Appointment' : '💼  Send Direct Inquiry'}
+            </Text>
           </TouchableOpacity>
 
-          {callablePhone ? (
-            <TouchableOpacity
-              style={styles.secondaryCtaBtn}
-              onPress={() => Linking.openURL(`tel:${callablePhone}`)}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.secondaryCtaText}>📞  Call {callablePhone}</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity
-              style={styles.secondaryCtaBtn}
-              onPress={() => onStartChat?.(profile.username)}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.secondaryCtaText}>💬  Message @{profile.username}</Text>
-            </TouchableOpacity>
-          )}
+          <View style={styles.heroSecondaryRow}>
+            {callablePhone ? (
+              <TouchableOpacity
+                style={styles.secondaryCtaBtn}
+                onPress={() => Linking.openURL(`tel:${callablePhone}`)}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.secondaryCtaText} numberOfLines={1}>
+                  📞 Call {callablePhone}
+                </Text>
+              </TouchableOpacity>
+            ) : !isOwner ? (
+              <TouchableOpacity
+                style={styles.secondaryCtaBtn}
+                onPress={() => onStartChat?.(profile.username)}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.secondaryCtaText} numberOfLines={1}>
+                  💬 Message @{profile.username}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+
+            {!isOwner && onToggleFollow && (
+              <TouchableOpacity
+                style={[
+                  styles.secondaryCtaBtn,
+                  isFollowing && {
+                    borderColor: theme.badgeBorder,
+                    backgroundColor: theme.badgeBg,
+                  },
+                ]}
+                onPress={onToggleFollow}
+                activeOpacity={0.85}
+              >
+                <Text
+                  style={[
+                    styles.secondaryCtaText,
+                    isFollowing && { color: theme.text },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {isFollowing ? '✓ Following' : '+ Follow'}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
 
           {Boolean(bd.address || profile.city) && (
             <View style={styles.addressLine}>
@@ -301,115 +627,121 @@ export default function ProfileWebsiteView({
             </View>
           )}
 
-          {/* Hero Showcase Image Card with Floating Identity Overlay */}
-          <View style={styles.heroImageCard}>
-            <Image source={{ uri: coverUri }} style={styles.heroImage} resizeMode="cover" />
-            <View style={styles.floatingIdentityCard}>
-              <View style={styles.floatingShieldBadge}>
-                <Text style={styles.floatingShieldText}>🛡️</Text>
+          {/* Hero Showcase Image Card with Dark Glass Identity Overlay */}
+          <View style={[styles.heroImageCard, { borderColor: theme.badgeBorder }]}>
+            {coverUri ? (
+              <Image source={{ uri: coverUri }} style={styles.heroImage} resizeMode="cover" />
+            ) : (
+              <View style={[styles.heroCoverFallback, { backgroundColor: COLORS.backgroundSecondary }]}>
+                <View style={[styles.heroFallbackGlow, { backgroundColor: theme.glow }]} />
+                <Text style={styles.heroFallbackInitials}>
+                  {(profile.name || 'M').slice(0, 2).toUpperCase()}
+                </Text>
               </View>
-              <View style={{ flex: 1 }}>
+            )}
+            <View style={[styles.floatingIdentityCard, { borderColor: theme.badgeBorder }]}>
+              <View style={[styles.floatingShieldBadge, { backgroundColor: theme.badgeBg, borderColor: theme.badgeBorder }]}>
+                <Text style={styles.floatingShieldText}>
+                  {profile.verifiedBadge === 'top_creator'
+                    ? '⭐'
+                    : profile.verifiedBadge === 'verified_engineer'
+                    ? '⚡'
+                    : profile.verifiedBadge === 'featured_artist'
+                    ? '🎨'
+                    : '🛡️'}
+                </Text>
+              </View>
+              <View style={styles.floatingIdentityTextCol}>
                 <Text style={styles.floatingName} numberOfLines={1}>
                   {profile.name}
                 </Text>
                 <Text style={styles.floatingRole} numberOfLines={2}>
-                  {profile.subCategory || profile.profileType || 'Verified Member'}
+                  {profile.subCategory || profile.profileType || `@${profile.username}`}
                 </Text>
               </View>
             </View>
           </View>
         </View>
 
-        {/* 2. 2x2 HIGHLIGHTS GRID */}
-        <View style={styles.highlightsGrid}>
-          {highlights.map((h, idx) => (
-            <View key={idx} style={styles.highlightCard}>
-              <View style={styles.highlightIconBox}>
-                <Text style={styles.highlightIcon}>{h.icon || '✨'}</Text>
-              </View>
-              <Text style={styles.highlightTitle} numberOfLines={2}>
-                {h.title}
-              </Text>
-              <Text style={styles.highlightSub} numberOfLines={2}>
-                {h.subtitle}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        {/* 3. ABOUT SECTION */}
-        <View
-          style={styles.sectionBlock}
-          onLayout={(e) => {
-            const y = e.nativeEvent.layout.y;
-            setSectionOffsets((p) => ({ ...p, about: y }));
-          }}
-        >
-          <Text style={styles.sectionEyebrow}>ABOUT {brandName.toUpperCase()}</Text>
-          <Text style={styles.sectionHeading}>Care & Quality That Puts You First</Text>
-          <Text style={styles.sectionBody}>
-            {profile.bio ||
-              `${brandName} provides reliable, personalised services${profile.city ? ` in ${profile.city}` : ''}. Reach out directly to discuss your requirements or schedule an appointment.`}
-          </Text>
-
-          {aboutChecklist.length > 0 && (
-            <View style={styles.checklistWrap}>
-              {aboutChecklist.map((item, idx) => (
-                <View key={idx} style={styles.checklistPill}>
-                  <View style={styles.checkCircle}>
-                    <Text style={styles.checkMark}>✓</Text>
-                  </View>
-                  <Text style={styles.checklistText}>{item}</Text>
+        {/* 2. DYNAMIC HIGHLIGHTS GRID */}
+        {highlights.length > 0 && (
+          <View style={styles.highlightsGrid}>
+            {highlights.map((h, idx) => (
+              <View key={idx} style={styles.highlightCard}>
+                <View
+                  style={[
+                    styles.highlightIconBox,
+                    { backgroundColor: theme.badgeBg, borderColor: theme.badgeBorder },
+                  ]}
+                >
+                  <Text style={styles.highlightIcon}>{h.icon || '✨'}</Text>
                 </View>
-              ))}
-            </View>
-          )}
-        </View>
+                <Text style={styles.highlightTitle} numberOfLines={2}>
+                  {h.title}
+                </Text>
+                {Boolean(h.subtitle) && (
+                  <Text style={styles.highlightSub} numberOfLines={2}>
+                    {h.subtitle}
+                  </Text>
+                )}
+              </View>
+            ))}
+          </View>
+        )}
 
-        {/* 4. SERVICES / OFFERINGS SECTION */}
-        {offeringCards.length > 0 && (
+        {/* 3. ABOUT SECTION (only shown if bio exists or owner) */}
+        {Boolean(profile.bio) && (
           <View
             style={styles.sectionBlock}
             onLayout={(e) => {
               const y = e.nativeEvent.layout.y;
-              setSectionOffsets((p) => ({ ...p, services: y }));
+              setSectionOffsets((p) => ({ ...p, about: y }));
             }}
           >
-            <Text style={styles.sectionEyebrow}>OUR OFFERINGS</Text>
-            <Text style={styles.sectionHeading}>Complete Services Under One Roof</Text>
-
-            <View style={styles.cardsStack}>
-              {offeringCards.map((card, idx) => (
-                <View key={idx} style={styles.serviceCard}>
-                  <View style={styles.serviceCardTop}>
-                    <View style={styles.serviceIconBox}>
-                      <Text style={styles.serviceIcon}>{card.icon}</Text>
-                    </View>
-                    {Boolean(card.price) && (
-                      <View style={styles.priceBadge}>
-                        <Text style={styles.priceBadgeText}>{card.price}</Text>
-                      </View>
-                    )}
-                  </View>
-                  <Text style={styles.serviceTitle}>{card.title}</Text>
-                  {Boolean(card.description) && (
-                    <Text style={styles.serviceDesc}>{card.description}</Text>
-                  )}
-                  <TouchableOpacity
-                    style={styles.enquireLink}
-                    onPress={() => handleEnquireItem(card.title)}
-                  >
-                    <Text style={styles.enquireLinkText}>Enquire Now →</Text>
-                  </TouchableOpacity>
-                </View>
-              ))}
-            </View>
+            <Text style={[styles.sectionEyebrow, { color: theme.text }]}>
+              ABOUT {brandName.toUpperCase()}
+            </Text>
+            <Text style={styles.sectionHeading}>
+              {profile.subCategory || profile.profileType || brandName}
+            </Text>
+            <Text style={styles.sectionBody}>{profile.bio}</Text>
           </View>
         )}
 
-        {/* 5. DARK ACCENT "MEET THE OWNER / CREATOR" CARD */}
+        {/* 4. ALL DYNAMIC PROFILE SECTIONS (Skills, Experience, Portfolio, Services, etc.) */}
+        {sections.length > 0 ? (
+          <View
+            onLayout={(e) => {
+              const y = e.nativeEvent.layout.y;
+              setSectionOffsets((p) => ({ ...p, sections: y }));
+            }}
+          >
+            {sections.map((sec, sIdx) => {
+              const rendered = renderSectionContent(sec);
+              if (!rendered) return null;
+              return (
+                <View key={sec._id || sIdx} style={styles.sectionBlock}>
+                  <Text style={[styles.sectionEyebrow, { color: theme.text }]}>
+                    {(sec.type || 'MODULE').replace('_', ' ').toUpperCase()}
+                  </Text>
+                  <Text style={styles.sectionHeading}>{sec.title}</Text>
+                  {rendered}
+                </View>
+              );
+            })}
+          </View>
+        ) : isOwner ? (
+          <View style={styles.sectionBlock}>
+            <Text style={[styles.sectionEyebrow, { color: theme.text }]}>PORTFOLIO & MODULES</Text>
+            <Text style={styles.sectionBody}>
+              No sections added yet. Switch to Edit Mode and tap "+ Add Section" to showcase your skills, experience, projects, or services here.
+            </Text>
+          </View>
+        ) : null}
+
+        {/* 5. DARK THEME PROFILE / OWNER CARD */}
         <View
-          style={styles.meetOwnerSection}
+          style={[styles.meetOwnerSection, { borderColor: theme.badgeBorder }]}
           onLayout={(e) => {
             const y = e.nativeEvent.layout.y;
             setSectionOffsets((p) => ({ ...p, owner: y }));
@@ -419,24 +751,35 @@ export default function ProfileWebsiteView({
             <Image source={{ uri: avatarUri }} style={styles.meetPortrait} resizeMode="cover" />
           </View>
 
-          <View style={styles.meetPill}>
-            <Text style={styles.meetPillText}>MEET YOUR {profile.profileType?.toUpperCase() || 'SPECIALIST'}</Text>
+          <View
+            style={[
+              styles.meetPill,
+              { backgroundColor: theme.badgeBg, borderColor: theme.badgeBorder },
+            ]}
+          >
+            <Text style={[styles.meetPillText, { color: theme.text }]} numberOfLines={1}>
+              {profile.profileType?.toUpperCase() || 'PROFILE'} • @{profile.username}
+            </Text>
           </View>
 
           <Text style={styles.meetName}>{profile.name}</Text>
-          <Text style={styles.meetRole}>
-            {profile.subCategory || profile.category || 'Verified Member'}
-          </Text>
-          {Boolean(profile.bio) && (
-            <Text style={styles.meetBio}>{profile.bio}</Text>
+          {Boolean(profile.subCategory || categoryDisplay) && (
+            <Text style={[styles.meetRole, { color: theme.text }]}>
+              {profile.subCategory || categoryDisplay}
+            </Text>
           )}
+          {Boolean(profile.bio) && <Text style={styles.meetBio}>{profile.bio}</Text>}
 
           <TouchableOpacity
-            style={styles.meetPrimaryBtn}
+            style={[styles.meetPrimaryBtn, { backgroundColor: theme.primary }]}
             onPress={() => scrollToKey('book')}
             activeOpacity={0.85}
           >
-            <Text style={styles.meetPrimaryBtnText}>Book Consultation with {profile.name}</Text>
+            <Text style={styles.meetPrimaryBtnText} numberOfLines={1}>
+              {isAppointmentProfile
+                ? `Book with ${profile.name}`
+                : `Contact ${profile.name}`}
+            </Text>
           </TouchableOpacity>
 
           {whatsappClean ? (
@@ -447,7 +790,7 @@ export default function ProfileWebsiteView({
             >
               <Text style={styles.meetSecondaryBtnText}>Chat on WhatsApp</Text>
             </TouchableOpacity>
-          ) : (
+          ) : !isOwner ? (
             <TouchableOpacity
               style={styles.meetSecondaryBtn}
               onPress={() => onStartChat?.(profile.username)}
@@ -455,10 +798,10 @@ export default function ProfileWebsiteView({
             >
               <Text style={styles.meetSecondaryBtnText}>Direct Message in App</Text>
             </TouchableOpacity>
-          )}
+          ) : null}
         </View>
 
-        {/* 6. GALLERY / INSIDE OUR SPACE & REELS */}
+        {/* 6. GALLERY & REELS SHOWCASE */}
         {(galleryImages.length > 0 || reels.length > 0) && (
           <View
             style={styles.sectionBlock}
@@ -467,8 +810,10 @@ export default function ProfileWebsiteView({
               setSectionOffsets((p) => ({ ...p, gallery: y }));
             }}
           >
-            <Text style={styles.sectionEyebrow}>SHOWCASE & GALLERY</Text>
-            <Text style={styles.sectionHeading}>Inside {brandName}</Text>
+            <Text style={[styles.sectionEyebrow, { color: theme.text }]}>
+              SHOWCASE & MEDIA
+            </Text>
+            <Text style={styles.sectionHeading}>Gallery & Reels</Text>
 
             {galleryImages.map((img, idx) => (
               <View key={`gal-${idx}`} style={styles.galleryCard}>
@@ -497,14 +842,17 @@ export default function ProfileWebsiteView({
                     <Image
                       source={{
                         uri: normalizeMediaUrl(
-                          reel.thumbnailUrl || reel.mediaUrl || coverUri,
+                          reel.thumbnailUrl || reel.mediaUrl || coverUri || avatarUri,
                           'thumbnail'
                         ),
                       }}
                       style={styles.reelMiniImage}
                       resizeMode="cover"
                     />
-                    <View style={styles.reelPlayBadge}>
+                    <View style={styles.reelMiniOverlay} />
+                    <View
+                      style={[styles.reelPlayBadge, { backgroundColor: theme.primary }]}
+                    >
                       <Text style={styles.reelPlayIcon}>▶</Text>
                     </View>
                     <Text style={styles.reelMiniCaption} numberOfLines={2}>
@@ -517,44 +865,46 @@ export default function ProfileWebsiteView({
           </View>
         )}
 
-        {/* 7. CLIENT REVIEWS */}
-        <View
-          style={styles.sectionBlock}
-          onLayout={(e) => {
-            const y = e.nativeEvent.layout.y;
-            setSectionOffsets((p) => ({ ...p, reviews: y }));
-          }}
-        >
-          <Text style={styles.sectionEyebrow}>CLIENT FEEDBACK</Text>
-          <Text style={styles.sectionHeading}>What Our Clients Say</Text>
+        {/* 7. GENUINE CLIENT REVIEWS (No Fake Testimonials) */}
+        {(testimonials.length > 0 || isOwner) && (
+          <View
+            style={styles.sectionBlock}
+            onLayout={(e) => {
+              const y = e.nativeEvent.layout.y;
+              setSectionOffsets((p) => ({ ...p, reviews: y }));
+            }}
+          >
+            <Text style={[styles.sectionEyebrow, { color: theme.text }]}>
+              CLIENT FEEDBACK
+            </Text>
+            <Text style={styles.sectionHeading}>Reviews & Testimonials</Text>
 
-          {testimonials.length === 0 ? (
-            <View style={styles.reviewCard}>
-              <Text style={styles.reviewStars}>★★★★★</Text>
-              <Text style={styles.reviewQuote}>
-                "Verified profile with responsive communication and transparent service quality."
-              </Text>
-              <Text style={styles.reviewAuthor}>Verified Platform Visitor</Text>
-            </View>
-          ) : (
-            testimonials.map((t, idx) => (
-              <View key={t._id || idx} style={styles.reviewCard}>
-                <Text style={styles.reviewStars}>
-                  {'★'.repeat(Math.min(5, Math.max(1, Number(t.rating) || 5)))}
+            {testimonials.length === 0 ? (
+              <View style={styles.emptyReviewBox}>
+                <Text style={styles.emptyReviewText}>
+                  No client reviews yet. Verified reviews submitted on your public web page will appear here automatically.
                 </Text>
-                <Text style={styles.reviewQuote}>"{t.content}"</Text>
-                <Text style={styles.reviewAuthor}>{t.name}</Text>
-                {Boolean(t.role || t.company) && (
-                  <Text style={styles.reviewRole}>
-                    {[t.role, t.company].filter(Boolean).join(' • ')}
-                  </Text>
-                )}
               </View>
-            ))
-          )}
-        </View>
+            ) : (
+              testimonials.map((t, idx) => (
+                <View key={t._id || idx} style={styles.reviewCard}>
+                  <Text style={styles.reviewStars}>
+                    {'★'.repeat(Math.min(5, Math.max(1, Number(t.rating) || 5)))}
+                  </Text>
+                  <Text style={styles.reviewQuote}>"{t.content}"</Text>
+                  <Text style={styles.reviewAuthor}>{t.name}</Text>
+                  {Boolean(t.role || t.company) && (
+                    <Text style={styles.reviewRole}>
+                      {[t.role, t.company].filter(Boolean).join(' • ')}
+                    </Text>
+                  )}
+                </View>
+              ))
+            )}
+          </View>
+        )}
 
-        {/* 8. INLINE BOOK YOUR APPOINTMENT FORM */}
+        {/* 8. INLINE INQUIRY / APPOINTMENT FORM */}
         <View
           style={styles.bookingFormCard}
           onLayout={(e) => {
@@ -562,10 +912,16 @@ export default function ProfileWebsiteView({
             setSectionOffsets((p) => ({ ...p, book: y }));
           }}
         >
-          <Text style={styles.sectionEyebrow}>QUICK & EASY SCHEDULING</Text>
-          <Text style={styles.sectionHeading}>Book Your Appointment</Text>
+          <Text style={[styles.sectionEyebrow, { color: theme.text }]}>
+            {isAppointmentProfile ? 'QUICK SCHEDULING' : 'DIRECT PROPOSAL & CONTACT'}
+          </Text>
+          <Text style={styles.sectionHeading}>
+            {isAppointmentProfile ? 'Book Your Appointment' : `Message ${brandName}`}
+          </Text>
           <Text style={styles.sectionBody}>
-            Fill in your details below to send an instant appointment or callback request to {brandName}.
+            {isAppointmentProfile
+              ? `Fill in your details below to send an appointment or callback request to ${brandName}.`
+              : `Send a direct inquiry or collaboration message to ${brandName}.`}
           </Text>
 
           <Text style={styles.inputLabel}>Full Name *</Text>
@@ -574,62 +930,85 @@ export default function ProfileWebsiteView({
             value={bookName}
             onChangeText={setBookName}
             placeholder="Enter your full name"
-            placeholderTextColor="#94a3b8"
+            placeholderTextColor={COLORS.textMuted}
           />
 
-          <Text style={styles.inputLabel}>Mobile Number *</Text>
+          <Text style={styles.inputLabel}>Email Address *</Text>
+          <TextInput
+            style={styles.formInput}
+            value={bookEmail}
+            onChangeText={setBookEmail}
+            placeholder="you@example.com"
+            placeholderTextColor={COLORS.textMuted}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+
+          <Text style={styles.inputLabel}>Mobile Number</Text>
           <TextInput
             style={styles.formInput}
             value={bookPhone}
             onChangeText={setBookPhone}
             placeholder="e.g. +91 98XXXXXXXX"
-            placeholderTextColor="#94a3b8"
+            placeholderTextColor={COLORS.textMuted}
             keyboardType="phone-pad"
           />
 
-          <Text style={styles.inputLabel}>Preferred Date</Text>
-          <TextInput
-            style={styles.formInput}
-            value={bookDate}
-            onChangeText={setBookDate}
-            placeholder="YYYY-MM-DD"
-            placeholderTextColor="#94a3b8"
-          />
+          {isAppointmentProfile && (
+            <>
+              <Text style={styles.inputLabel}>Preferred Date</Text>
+              <TextInput
+                style={styles.formInput}
+                value={bookDate}
+                onChangeText={setBookDate}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor={COLORS.textMuted}
+              />
+            </>
+          )}
 
-          <Text style={styles.inputLabel}>Service / Reason</Text>
+          <Text style={styles.inputLabel}>
+            {isAppointmentProfile ? 'Service / Reason' : 'Subject / Topic'}
+          </Text>
           <TextInput
             style={styles.formInput}
             value={bookService}
             onChangeText={setBookService}
-            placeholder="e.g. Consultation, Quote, Demo"
-            placeholderTextColor="#94a3b8"
+            placeholder={
+              isAppointmentProfile
+                ? 'e.g. Consultation, Quote, Demo'
+                : 'e.g. Project Inquiry, Job Opportunity'
+            }
+            placeholderTextColor={COLORS.textMuted}
           />
 
-          <Text style={styles.inputLabel}>Message (Optional)</Text>
+          <Text style={styles.inputLabel}>Message *</Text>
           <TextInput
-            style={[styles.formInput, { height: 76, textAlignVertical: 'top' }]}
+            style={[styles.formInput, { height: 84, textAlignVertical: 'top' }]}
             value={bookMessage}
             onChangeText={setBookMessage}
-            placeholder={`Any specific note for ${profile.name}...`}
-            placeholderTextColor="#94a3b8"
+            placeholder={`Write your message for ${profile.name || brandName}...`}
+            placeholderTextColor={COLORS.textMuted}
             multiline
           />
 
           <TouchableOpacity
-            style={styles.submitBookBtn}
+            style={[styles.submitBookBtn, { backgroundColor: theme.primary }]}
             onPress={handleInlineBookSubmit}
             disabled={submittingBook}
             activeOpacity={0.85}
           >
             {submittingBook ? (
-              <ActivityIndicator size="small" color="#ffffff" />
+              <ActivityIndicator size="small" color="#020617" />
             ) : (
-              <Text style={styles.submitBookBtnText}>Request Appointment →</Text>
+              <Text style={styles.submitBookBtnText}>
+                {isAppointmentProfile ? 'Request Appointment →' : 'Send Inquiry →'}
+              </Text>
             )}
           </TouchableOpacity>
         </View>
 
-        {/* 9. CONTACT & FOOTER CARD */}
+        {/* 9. CONTACT, TRUST BADGES, SOCIAL LINKS & FOOTER */}
         <View
           style={styles.contactCard}
           onLayout={(e) => {
@@ -637,12 +1016,21 @@ export default function ProfileWebsiteView({
             setSectionOffsets((p) => ({ ...p, contact: y }));
           }}
         >
-          <Text style={styles.sectionEyebrow}>GET IN TOUCH</Text>
-          <Text style={styles.sectionHeading}>Visit {brandName}</Text>
+          <Text style={[styles.sectionEyebrow, { color: theme.text }]}>
+            GET IN TOUCH
+          </Text>
+          <Text style={styles.sectionHeading}>Connect With {brandName}</Text>
+
+          {Boolean(bd.timing) && (
+            <View style={styles.contactInfoRow}>
+              <Text style={styles.contactInfoLabel}>TIMING / HOURS</Text>
+              <Text style={styles.contactInfoValue}>{bd.timing}</Text>
+            </View>
+          )}
 
           {Boolean(bd.address || profile.city) && (
             <View style={styles.contactInfoRow}>
-              <Text style={styles.contactInfoLabel}>ADDRESS</Text>
+              <Text style={styles.contactInfoLabel}>LOCATION</Text>
               <Text style={styles.contactInfoValue}>{bd.address || profile.city}</Text>
             </View>
           )}
@@ -654,27 +1042,67 @@ export default function ProfileWebsiteView({
             </View>
           )}
 
-          {Boolean(cd.showEmail && cd.email) && (
+          {Boolean(publicEmail) && (
             <View style={styles.contactInfoRow}>
               <Text style={styles.contactInfoLabel}>EMAIL</Text>
-              <Text style={styles.contactInfoValue}>{cd.email}</Text>
+              <Text style={styles.contactInfoValue}>{publicEmail}</Text>
             </View>
           )}
 
           <View style={styles.contactInfoRow}>
             <Text style={styles.contactInfoLabel}>WEBSITE</Text>
-            <Text style={styles.contactInfoValue} numberOfLines={1}>
-              {websiteLink}
-            </Text>
+            <TouchableOpacity onPress={() => handleOpenUrl(websiteLink)} activeOpacity={0.75}>
+              <Text style={[styles.contactInfoValue, { color: theme.text }]}>
+                {websiteLink}
+              </Text>
+            </TouchableOpacity>
           </View>
+
+          {(bd.upiId || bd.gstNumber) && (
+            <View style={styles.trustBadgesRow}>
+              {Boolean(bd.upiId) && (
+                <View style={styles.trustBadge}>
+                  <Text style={styles.trustBadgeText}>⚡ UPI: {bd.upiId}</Text>
+                </View>
+              )}
+              {Boolean(bd.gstNumber) && (
+                <View style={styles.trustBadge}>
+                  <Text style={styles.trustBadgeText}>🛡️ GST: {bd.gstNumber}</Text>
+                </View>
+              )}
+            </View>
+          )}
+
+          {socialLinks.length > 0 && (
+            <View style={styles.socialRow}>
+              {socialLinks.map((s, idx) => {
+                const meta = SOCIAL_META[s.platform] || {
+                  label: s.platform || 'Link',
+                  icon: '🌐',
+                };
+                return (
+                  <TouchableOpacity
+                    key={idx}
+                    style={styles.socialBtn}
+                    onPress={() => handleOpenUrl(s.url)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.socialBtnText}>
+                      {meta.icon} {meta.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
 
           <View style={styles.contactButtonsCol}>
             {Boolean(callablePhone) && (
               <TouchableOpacity
-                style={styles.contactDarkBtn}
+                style={[styles.contactDarkBtn, { backgroundColor: theme.primary }]}
                 onPress={() => Linking.openURL(`tel:${callablePhone}`)}
               >
-                <Text style={styles.contactDarkBtnText}>Call Now</Text>
+                <Text style={styles.contactDarkBtnText}>📞 Call Now</Text>
               </TouchableOpacity>
             )}
             {Boolean(whatsappClean) && (
@@ -682,52 +1110,74 @@ export default function ProfileWebsiteView({
                 style={styles.contactOutlineBtn}
                 onPress={() => Linking.openURL(`https://wa.me/${whatsappClean}`)}
               >
-                <Text style={styles.contactOutlineBtnText}>WhatsApp</Text>
+                <Text style={styles.contactOutlineBtnText}>💬 WhatsApp</Text>
+              </TouchableOpacity>
+            )}
+            {Boolean(bd.bookingUrl) && (
+              <TouchableOpacity
+                style={styles.contactOutlineBtn}
+                onPress={() => handleOpenUrl(bd.bookingUrl)}
+              >
+                <Text style={styles.contactOutlineBtnText}>📅 Open Booking Link</Text>
               </TouchableOpacity>
             )}
             {Boolean(bd.googleMapsUrl) && (
               <TouchableOpacity
                 style={styles.contactOutlineBtn}
-                onPress={() => Linking.openURL(bd.googleMapsUrl)}
+                onPress={() => handleOpenUrl(bd.googleMapsUrl)}
               >
-                <Text style={styles.contactOutlineBtnText}>Get Directions</Text>
+                <Text style={styles.contactOutlineBtnText}>🗺️ Get Directions</Text>
+              </TouchableOpacity>
+            )}
+            {Boolean(onSaveContact) && (
+              <TouchableOpacity
+                style={styles.contactOutlineBtn}
+                onPress={onSaveContact}
+              >
+                <Text style={styles.contactOutlineBtnText}>📥 Save Contact (.vcf)</Text>
               </TouchableOpacity>
             )}
           </View>
         </View>
 
         {/* Dark Brand Footer */}
-        <View style={styles.siteFooter}>
+        <View style={[styles.siteFooter, { borderColor: theme.badgeBorder }]}>
           <Text style={styles.footerBrand}>{brandName}</Text>
-          <Text style={styles.footerSub}>
-            {profile.subCategory || profile.category || 'Official Digital Website'}
-          </Text>
+          {Boolean(profile.subCategory || categoryDisplay) && (
+            <Text style={[styles.footerSub, { color: theme.text }]}>
+              {profile.subCategory || categoryDisplay}
+            </Text>
+          )}
           <View style={styles.footerQuickLinks}>
             <TouchableOpacity onPress={() => scrollToKey('home')}>
               <Text style={styles.footerLink}>Home</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => scrollToKey('about')}>
-              <Text style={styles.footerLink}>About</Text>
-            </TouchableOpacity>
-            {offeringCards.length > 0 && (
-              <TouchableOpacity onPress={() => scrollToKey('services')}>
-                <Text style={styles.footerLink}>Services</Text>
+            {Boolean(profile.bio) && (
+              <TouchableOpacity onPress={() => scrollToKey('about')}>
+                <Text style={styles.footerLink}>About</Text>
+              </TouchableOpacity>
+            )}
+            {sections.length > 0 && (
+              <TouchableOpacity onPress={() => scrollToKey('sections')}>
+                <Text style={styles.footerLink}>Portfolio</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity onPress={() => scrollToKey('book')}>
-              <Text style={styles.footerLink}>Book</Text>
+              <Text style={styles.footerLink}>
+                {isAppointmentProfile ? 'Book' : 'Inquire'}
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => scrollToKey('contact')}>
               <Text style={styles.footerLink}>Contact</Text>
             </TouchableOpacity>
           </View>
           <Text style={styles.footerCopy}>
-            © {new Date().getFullYear()} {brandName} • Powered by MyProfile
+            © {new Date().getFullYear()} {brandName} • @{profile.username}
           </Text>
         </View>
       </ScrollView>
 
-      {/* Floating Bottom-Right Sticky Action Pills (matching reference video) */}
+      {/* Floating Bottom-Right Sticky Action Pills */}
       <View style={styles.floatingActionRail}>
         {callablePhone ? (
           <TouchableOpacity
@@ -737,7 +1187,7 @@ export default function ProfileWebsiteView({
           >
             <Text style={styles.floatingCallText}>📞 Call</Text>
           </TouchableOpacity>
-        ) : (
+        ) : !isOwner ? (
           <TouchableOpacity
             style={styles.floatingCallPill}
             onPress={() => onStartChat?.(profile.username)}
@@ -745,11 +1195,11 @@ export default function ProfileWebsiteView({
           >
             <Text style={styles.floatingCallText}>💬 Chat</Text>
           </TouchableOpacity>
-        )}
+        ) : null}
 
         {whatsappClean ? (
           <TouchableOpacity
-            style={styles.floatingWaPill}
+            style={[styles.floatingWaPill, { backgroundColor: theme.primary }]}
             onPress={() => Linking.openURL(`https://wa.me/${whatsappClean}`)}
             activeOpacity={0.85}
           >
@@ -757,7 +1207,7 @@ export default function ProfileWebsiteView({
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
-            style={styles.floatingWaPill}
+            style={[styles.floatingWaPill, { backgroundColor: theme.primary }]}
             onPress={onSaveContact}
             activeOpacity={0.85}
           >
@@ -778,23 +1228,30 @@ export default function ProfileWebsiteView({
           activeOpacity={1}
           onPress={() => setMenuOpen(false)}
         >
-          <View style={styles.drawerCard}>
+          <View style={[styles.drawerCard, { borderColor: theme.badgeBorder }]}>
             <View style={styles.drawerHeader}>
-              <Text style={styles.drawerTitle}>{brandName}</Text>
-              <TouchableOpacity onPress={() => setMenuOpen(false)}>
+              <Text style={styles.drawerTitle} numberOfLines={1}>
+                {brandName}
+              </Text>
+              <TouchableOpacity onPress={() => setMenuOpen(false)} style={styles.drawerCloseBtn}>
                 <Text style={styles.drawerClose}>✕</Text>
               </TouchableOpacity>
             </View>
 
             {[
               { label: '🏠 Home', key: 'home' },
-              { label: '📖 About', key: 'about' },
-              offeringCards.length > 0 ? { label: '💼 Services & Offerings', key: 'services' } : null,
-              { label: '👤 Meet Owner', key: 'owner' },
-              galleryImages.length > 0 || reels.length > 0 ? { label: '🖼️ Gallery & Reels', key: 'gallery' } : null,
-              { label: '⭐ Reviews', key: 'reviews' },
-              { label: '📅 Book Appointment', key: 'book' },
-              { label: '📍 Contact & Location', key: 'contact' },
+              profile.bio ? { label: '📖 About', key: 'about' } : null,
+              sections.length > 0 ? { label: '💼 Portfolio & Modules', key: 'sections' } : null,
+              { label: '👤 Profile Card', key: 'owner' },
+              galleryImages.length > 0 || reels.length > 0
+                ? { label: '🖼️ Gallery & Reels', key: 'gallery' }
+                : null,
+              testimonials.length > 0 ? { label: '⭐ Reviews', key: 'reviews' } : null,
+              {
+                label: isAppointmentProfile ? '📅 Book Appointment' : '💼 Send Inquiry',
+                key: 'book',
+              },
+              { label: '📍 Contact & Links', key: 'contact' },
             ]
               .filter(Boolean)
               .map((nav) => (
@@ -811,16 +1268,45 @@ export default function ProfileWebsiteView({
 
             <View style={styles.drawerQuickRow}>
               {!isOwner && onToggleFollow && (
-                <TouchableOpacity style={styles.drawerActionBtn} onPress={() => { setMenuOpen(false); onToggleFollow(); }}>
-                  <Text style={styles.drawerActionText}>
+                <TouchableOpacity
+                  style={[
+                    styles.drawerActionBtn,
+                    isFollowing && {
+                      backgroundColor: theme.badgeBg,
+                      borderColor: theme.badgeBorder,
+                    },
+                  ]}
+                  onPress={() => {
+                    setMenuOpen(false);
+                    onToggleFollow();
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.drawerActionText,
+                      isFollowing && { color: theme.text },
+                    ]}
+                  >
                     {isFollowing ? '✓ Following' : '+ Follow'}
                   </Text>
                 </TouchableOpacity>
               )}
-              <TouchableOpacity style={styles.drawerActionBtn} onPress={() => { setMenuOpen(false); onShare?.(); }}>
+              <TouchableOpacity
+                style={styles.drawerActionBtn}
+                onPress={() => {
+                  setMenuOpen(false);
+                  onShare?.();
+                }}
+              >
                 <Text style={styles.drawerActionText}>🔗 Share</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.drawerActionBtn} onPress={() => { setMenuOpen(false); onOpenQr?.(); }}>
+              <TouchableOpacity
+                style={styles.drawerActionBtn}
+                onPress={() => {
+                  setMenuOpen(false);
+                  onOpenQr?.();
+                }}
+              >
                 <Text style={styles.drawerActionText}>📱 QR</Text>
               </TouchableOpacity>
             </View>
@@ -834,231 +1320,289 @@ export default function ProfileWebsiteView({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: COLORS.background,
   },
   topNav: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    backgroundColor: COLORS.surfaceSolid,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    gap: 10,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
     gap: 10,
   },
   brandLogo: {
-    width: 38,
-    height: 38,
+    width: 36,
+    height: 36,
     borderRadius: 10,
-    backgroundColor: '#0f766e',
+    borderWidth: 1.5,
+    backgroundColor: COLORS.surfaceLight,
+    flexShrink: 0,
+  },
+  brandTextWrap: {
+    flex: 1,
+    minWidth: 0,
   },
   brandTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '800',
-    color: '#0f172a',
+    color: COLORS.text,
   },
   brandSub: {
     fontSize: 11,
-    color: '#64748b',
+    color: COLORS.textSecondary,
   },
   navRightActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexShrink: 0,
   },
   backChipBtn: {
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: '#f1f5f9',
+    borderRadius: 9,
+    backgroundColor: COLORS.surfaceLight,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: COLORS.surfaceBorder,
   },
   backChipText: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#0f172a',
+    fontWeight: '800',
+    color: COLORS.text,
   },
   menuBtn: {
-    width: 36,
-    height: 36,
+    width: 34,
+    height: 34,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: COLORS.surfaceBorder,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ffffff',
+    backgroundColor: COLORS.surfaceLight,
   },
   menuBtnText: {
-    fontSize: 16,
-    color: '#0f172a',
+    fontSize: 15,
+    color: COLORS.text,
     fontWeight: '700',
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
+    padding: 14,
     paddingBottom: 96,
+    gap: 12,
   },
   heroSection: {
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 18,
+    backgroundColor: COLORS.surfaceSolid,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+    paddingHorizontal: 16,
     paddingTop: 18,
-    paddingBottom: 22,
+    paddingBottom: 18,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  heroGlowOrb: {
+    position: 'absolute',
+    top: -50,
+    right: -40,
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    opacity: 0.55,
   },
   eyebrowPill: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: '#f0fdfa',
+    maxWidth: '100%',
     borderWidth: 1,
-    borderColor: '#99f6e4',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
     borderRadius: 999,
     gap: 6,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   eyebrowDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: '#0d9488',
+    flexShrink: 0,
   },
   eyebrowText: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#0f766e',
+    fontWeight: '800',
+    flexShrink: 1,
   },
   heroHeadline: {
-    fontSize: 28,
+    fontSize: 25,
     fontWeight: '900',
-    color: '#0f172a',
-    lineHeight: 34,
-    marginBottom: 10,
+    color: COLORS.text,
+    lineHeight: 31,
+    marginBottom: 8,
   },
   heroSubtitle: {
-    fontSize: 14,
-    color: '#475569',
-    lineHeight: 22,
-    marginBottom: 18,
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    lineHeight: 20,
+    marginBottom: 16,
+  },
+  ownerHintLink: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 14,
   },
   primaryCtaBtn: {
-    backgroundColor: '#115e59',
     borderRadius: 14,
-    paddingVertical: 14,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
     alignItems: 'center',
     marginBottom: 10,
   },
   primaryCtaText: {
-    color: '#ffffff',
+    color: '#020617',
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '900',
+  },
+  heroSecondaryRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
   },
   secondaryCtaBtn: {
-    backgroundColor: '#ffffff',
+    flex: 1,
+    minWidth: 130,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 14,
-    paddingVertical: 13,
+    borderColor: COLORS.surfaceBorder,
+    borderRadius: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
     alignItems: 'center',
-    marginBottom: 14,
   },
   secondaryCtaText: {
-    color: '#0f172a',
-    fontSize: 14,
+    color: COLORS.text,
+    fontSize: 13,
     fontWeight: '700',
   },
   addressLine: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 6,
-    marginBottom: 18,
+    marginBottom: 14,
   },
   addressIcon: {
     fontSize: 13,
   },
   addressText: {
     flex: 1,
+    flexShrink: 1,
     fontSize: 12,
-    color: '#64748b',
+    color: COLORS.textSecondary,
+    lineHeight: 17,
   },
   heroImageCard: {
-    borderRadius: 20,
+    borderRadius: 18,
     overflow: 'hidden',
-    backgroundColor: '#e2e8f0',
+    backgroundColor: COLORS.backgroundSecondary,
+    borderWidth: 1,
     position: 'relative',
-    height: 230,
+    height: 210,
   },
   heroImage: {
     width: '100%',
     height: '100%',
   },
+  heroCoverFallback: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  heroFallbackGlow: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+  },
+  heroFallbackInitials: {
+    fontSize: 48,
+    fontWeight: '900',
+    color: 'rgba(248, 250, 252, 0.2)',
+    letterSpacing: 4,
+  },
   floatingIdentityCard: {
     position: 'absolute',
-    bottom: 12,
-    left: 12,
-    right: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    bottom: 10,
+    left: 10,
+    right: 10,
+    backgroundColor: 'rgba(3, 7, 18, 0.88)',
+    borderWidth: 1,
     borderRadius: 14,
-    padding: 12,
+    padding: 11,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 4,
   },
   floatingShieldBadge: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#ccfbf1',
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   floatingShieldText: {
     fontSize: 16,
   },
+  floatingIdentityTextCol: {
+    flex: 1,
+    minWidth: 0,
+  },
   floatingName: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#0f172a',
+    color: COLORS.text,
   },
   floatingRole: {
     fontSize: 11,
-    color: '#475569',
+    color: COLORS.textSecondary,
     marginTop: 1,
   },
   highlightsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    paddingHorizontal: 14,
-    paddingVertical: 16,
-    gap: 10,
-    backgroundColor: '#f1f5f9',
+    justifyContent: 'space-between',
+    rowGap: 10,
   },
   highlightCard: {
-    width: '48%',
-    backgroundColor: '#ffffff',
+    width: '48.5%',
+    backgroundColor: COLORS.surfaceSolid,
     borderRadius: 16,
-    padding: 14,
+    padding: 13,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COLORS.surfaceBorder,
+    minWidth: 0,
   },
   highlightIconBox: {
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: '#f0fdfa',
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
@@ -1069,37 +1613,38 @@ const styles = StyleSheet.create({
   highlightTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#0f172a',
+    color: COLORS.text,
     marginBottom: 2,
   },
   highlightSub: {
     fontSize: 11,
-    color: '#64748b',
+    color: COLORS.textSecondary,
   },
   sectionBlock: {
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 18,
-    paddingVertical: 22,
-    marginTop: 10,
+    backgroundColor: COLORS.surfaceSolid,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
   },
   sectionEyebrow: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
-    color: '#0d9488',
-    marginBottom: 6,
+    marginBottom: 5,
   },
   sectionHeading: {
-    fontSize: 22,
+    fontSize: 19,
     fontWeight: '900',
-    color: '#0f172a',
+    color: COLORS.text,
     marginBottom: 10,
   },
   sectionBody: {
-    fontSize: 14,
-    color: '#475569',
-    lineHeight: 22,
-    marginBottom: 14,
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    lineHeight: 20,
+    marginBottom: 6,
   },
   checklistWrap: {
     gap: 8,
@@ -1107,9 +1652,9 @@ const styles = StyleSheet.create({
   checklistPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: COLORS.backgroundSecondary,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COLORS.surfaceBorder,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -1119,90 +1664,116 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#115e59',
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   checkMark: {
-    color: '#ffffff',
     fontSize: 11,
     fontWeight: 'bold',
   },
   checklistText: {
+    flex: 1,
+    flexShrink: 1,
     fontSize: 13,
     fontWeight: '700',
-    color: '#0f172a',
+    color: COLORS.text,
+  },
+  vouchCountText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#fbbf24',
+    flexShrink: 0,
   },
   cardsStack: {
-    gap: 12,
+    gap: 10,
   },
   serviceCard: {
-    backgroundColor: '#f8fafc',
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: 14,
+    padding: 14,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COLORS.surfaceBorder,
+    borderLeftWidth: 3,
   },
   serviceCardTop: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    gap: 8,
+    marginBottom: 6,
   },
-  serviceIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: '#ccfbf1',
-    alignItems: 'center',
-    justifyContent: 'center',
+  serviceTitleWrap: {
+    flex: 1,
+    minWidth: 0,
   },
-  serviceIcon: {
-    fontSize: 18,
+  serviceTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.text,
+    marginBottom: 3,
+  },
+  metaAccentText: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 4,
   },
   priceBadge: {
-    backgroundColor: '#0f766e',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: 999,
+    maxWidth: '42%',
+    flexShrink: 0,
   },
   priceBadgeText: {
-    color: '#ffffff',
     fontSize: 11,
     fontWeight: '800',
   },
-  serviceTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0f172a',
-    marginBottom: 4,
-  },
   serviceDesc: {
     fontSize: 13,
-    color: '#475569',
+    color: COLORS.textSecondary,
     lineHeight: 19,
-    marginBottom: 10,
+    marginBottom: 8,
+  },
+  cardFooterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 4,
+  },
+  inlineChipBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  inlineChipBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
   },
   enquireLink: {
     alignSelf: 'flex-start',
   },
   enquireLinkText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
-    color: '#0f766e',
   },
   meetOwnerSection: {
-    backgroundColor: '#115e59',
-    paddingHorizontal: 18,
-    paddingVertical: 26,
-    marginTop: 10,
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: 22,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
   },
   meetPortraitWrap: {
-    borderRadius: 20,
+    borderRadius: 18,
     overflow: 'hidden',
-    height: 240,
-    backgroundColor: '#0f766e',
-    marginBottom: 16,
+    height: 220,
+    backgroundColor: COLORS.surfaceSolid,
+    marginBottom: 14,
   },
   meetPortrait: {
     width: '100%',
@@ -1210,58 +1781,57 @@ const styles = StyleSheet.create({
   },
   meetPill: {
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    maxWidth: '100%',
+    borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
     marginBottom: 8,
   },
   meetPillText: {
-    color: '#ccfbf1',
     fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: 0.7,
   },
   meetName: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '900',
-    color: '#ffffff',
-    marginBottom: 4,
+    color: COLORS.text,
+    marginBottom: 3,
   },
   meetRole: {
     fontSize: 13,
-    color: '#99f6e4',
     fontWeight: '700',
     marginBottom: 10,
   },
   meetBio: {
-    fontSize: 14,
-    color: '#f0fdfa',
-    lineHeight: 21,
-    marginBottom: 18,
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    lineHeight: 20,
+    marginBottom: 16,
   },
   meetPrimaryBtn: {
-    backgroundColor: '#ffffff',
     borderRadius: 12,
     paddingVertical: 13,
+    paddingHorizontal: 14,
     alignItems: 'center',
     marginBottom: 10,
   },
   meetPrimaryBtnText: {
-    color: '#0f172a',
+    color: '#020617',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   meetSecondaryBtn: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
+    borderColor: COLORS.surfaceBorder,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
   },
   meetSecondaryBtnText: {
-    color: '#ffffff',
+    color: COLORS.text,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -1269,7 +1839,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     marginBottom: 12,
-    backgroundColor: '#0f172a',
+    backgroundColor: COLORS.backgroundSecondary,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
     position: 'relative',
     height: 190,
   },
@@ -1282,33 +1854,39 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    backgroundColor: 'rgba(3, 7, 18, 0.82)',
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
   galleryCaptionText: {
-    color: '#ffffff',
+    color: COLORS.text,
     fontSize: 12,
     fontWeight: '700',
   },
   reelsStrip: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    justifyContent: 'space-between',
+    rowGap: 10,
     marginTop: 6,
   },
   reelMiniCard: {
-    width: '48%',
+    width: '48.5%',
     borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: '#0f172a',
+    backgroundColor: COLORS.backgroundSecondary,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
     height: 170,
     position: 'relative',
   },
   reelMiniImage: {
     width: '100%',
     height: '100%',
-    opacity: 0.85,
+  },
+  reelMiniOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(3, 7, 18, 0.4)',
   },
   reelPlayBadge: {
     position: 'absolute',
@@ -1317,7 +1895,6 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: 'rgba(16, 185, 129, 0.9)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1331,16 +1908,28 @@ const styles = StyleSheet.create({
     bottom: 8,
     left: 8,
     right: 8,
-    color: '#ffffff',
+    color: COLORS.text,
     fontSize: 11,
     fontWeight: '700',
   },
-  reviewCard: {
-    backgroundColor: '#f8fafc',
-    borderRadius: 16,
-    padding: 16,
+  emptyReviewBox: {
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: 14,
+    padding: 14,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COLORS.surfaceBorder,
+  },
+  emptyReviewText: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    lineHeight: 18,
+  },
+  reviewCard: {
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: 16,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
     marginBottom: 10,
   },
   reviewStars: {
@@ -1350,60 +1939,64 @@ const styles = StyleSheet.create({
   },
   reviewQuote: {
     fontSize: 13,
-    color: '#334155',
+    color: COLORS.text,
     lineHeight: 20,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   reviewAuthor: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#0f172a',
+    color: COLORS.text,
   },
   reviewRole: {
     fontSize: 11,
-    color: '#64748b',
+    color: COLORS.textSecondary,
     marginTop: 2,
   },
   bookingFormCard: {
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 18,
-    paddingVertical: 22,
-    marginTop: 10,
+    backgroundColor: COLORS.surfaceSolid,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
   },
   inputLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#334155',
+    fontSize: 11,
+    fontWeight: '800',
+    color: COLORS.textSecondary,
     marginBottom: 5,
-    marginTop: 8,
+    marginTop: 10,
+    letterSpacing: 0.4,
   },
   formInput: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: COLORS.backgroundSecondary,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: COLORS.surfaceBorder,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
     fontSize: 14,
-    color: '#0f172a',
+    color: COLORS.text,
   },
   submitBookBtn: {
-    backgroundColor: '#115e59',
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 16,
   },
   submitBookBtnText: {
-    color: '#ffffff',
+    color: '#020617',
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   contactCard: {
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 18,
-    paddingVertical: 22,
-    marginTop: 10,
+    backgroundColor: COLORS.surfaceSolid,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
   },
   contactInfoRow: {
     marginBottom: 12,
@@ -1411,132 +2004,175 @@ const styles = StyleSheet.create({
   contactInfoLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#64748b',
+    color: COLORS.textMuted,
     letterSpacing: 0.8,
   },
   contactInfoValue: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#0f172a',
+    color: COLORS.text,
     marginTop: 2,
+    flexShrink: 1,
+  },
+  trustBadgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  trustBadge: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    maxWidth: '100%',
+  },
+  trustBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  socialRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 14,
+  },
+  socialBtn: {
+    backgroundColor: COLORS.backgroundSecondary,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  socialBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.text,
   },
   contactButtonsCol: {
     gap: 10,
-    marginTop: 8,
+    marginTop: 4,
   },
   contactDarkBtn: {
-    backgroundColor: '#115e59',
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
   },
   contactDarkBtnText: {
-    color: '#ffffff',
+    color: '#020617',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   contactOutlineBtn: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: COLORS.backgroundSecondary,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: COLORS.surfaceBorder,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
   },
   contactOutlineBtnText: {
-    color: '#0f172a',
+    color: COLORS.text,
     fontSize: 13,
     fontWeight: '700',
   },
   siteFooter: {
-    backgroundColor: '#115e59',
-    paddingHorizontal: 18,
-    paddingVertical: 24,
-    marginTop: 10,
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
   },
   footerBrand: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '900',
-    color: '#ffffff',
+    color: COLORS.text,
   },
   footerSub: {
     fontSize: 12,
-    color: '#99f6e4',
     marginTop: 2,
-    marginBottom: 14,
+    marginBottom: 12,
+    fontWeight: '600',
   },
   footerQuickLinks: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 14,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   footerLink: {
-    color: '#f0fdfa',
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
   footerCopy: {
-    color: '#99f6e4',
+    color: COLORS.textMuted,
     fontSize: 11,
   },
   floatingActionRail: {
     position: 'absolute',
-    right: 16,
-    bottom: 18,
+    right: 14,
+    bottom: 16,
     gap: 8,
     alignItems: 'flex-end',
   },
   floatingCallPill: {
-    backgroundColor: '#0f172a',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    backgroundColor: COLORS.surfaceLight,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 999,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.35,
     shadowRadius: 8,
     elevation: 5,
   },
   floatingCallText: {
-    color: '#ffffff',
+    color: COLORS.text,
     fontSize: 12,
     fontWeight: '800',
   },
   floatingWaPill: {
-    backgroundColor: '#10b981',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 999,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.35,
     shadowRadius: 8,
     elevation: 5,
   },
   floatingWaText: {
     color: '#020617',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   drawerBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: 'rgba(3, 7, 18, 0.72)',
     justifyContent: 'flex-start',
     alignItems: 'flex-end',
     paddingTop: 56,
     paddingRight: 14,
   },
   drawerCard: {
-    width: 260,
-    backgroundColor: '#ffffff',
+    width: 265,
+    maxWidth: '85%',
+    backgroundColor: COLORS.surfaceSolid,
+    borderWidth: 1,
     borderRadius: 18,
     padding: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.4,
     shadowRadius: 16,
-    elevation: 8,
+    elevation: 10,
   },
   drawerHeader: {
     flexDirection: 'row',
@@ -1545,16 +2181,23 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: COLORS.surfaceBorder,
+    gap: 8,
   },
   drawerTitle: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 15,
     fontWeight: '800',
-    color: '#0f172a',
+    color: COLORS.text,
+  },
+  drawerCloseBtn: {
+    padding: 4,
+    flexShrink: 0,
   },
   drawerClose: {
     fontSize: 15,
-    color: '#64748b',
+    color: COLORS.textSecondary,
     fontWeight: 'bold',
   },
   drawerNavItem: {
@@ -1563,11 +2206,11 @@ const styles = StyleSheet.create({
   drawerNavText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#334155',
+    color: COLORS.text,
   },
   drawerDivider: {
     height: 1,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: COLORS.surfaceBorder,
     marginVertical: 10,
   },
   drawerQuickRow: {
@@ -1579,11 +2222,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: COLORS.surfaceLight,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
   },
   drawerActionText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0f172a',
+    color: COLORS.text,
   },
 });

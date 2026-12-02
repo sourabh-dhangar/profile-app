@@ -219,7 +219,7 @@ export default function MessagesScreen({
               source={{ uri: getProfileAvatar(targetProfile || { username: activeUsername }) }}
               style={styles.threadAvatar}
             />
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.threadName} numberOfLines={1}>
                 {targetProfile?.name || `@${activeUsername}`}
               </Text>
@@ -655,6 +655,7 @@ const styles = StyleSheet.create({
   },
   threadUserRow: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
   },

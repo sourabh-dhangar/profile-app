@@ -68,6 +68,9 @@ export default function TabBar({
                   isActive && styles.tabLabelActive,
                   tab.isLocked && styles.tabLabelLocked,
                 ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
               >
                 {tab.label}
               </Text>

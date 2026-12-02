@@ -349,6 +349,7 @@ export default function ProfileScreen({
     username: '',
     profileType: 'Creator',
     category: 'IT & Software',
+    customCategory: '',
     subCategory: '',
     verifiedBadge: 'verified_pro',
     city: '',
@@ -360,9 +361,13 @@ export default function ProfileScreen({
     github: '',
     linkedin: '',
     twitter: '',
+    instagram: '',
+    youtube: '',
     website: '',
     businessName: '',
+    heroHeadline: '',
     tagline: '',
+    coverPhotoUrl: '',
     timing: '',
     address: '',
     googleMapsUrl: '',
@@ -370,6 +375,8 @@ export default function ProfileScreen({
     bookingUrl: '',
     upiId: '',
     gstNumber: '',
+    highlights: [],
+    galleryImages: [],
   });
 
   if (loading) {
@@ -477,6 +484,7 @@ export default function ProfileScreen({
       username: profile.username || '',
       profileType: profile.profileType || 'Creator',
       category: profile.category || 'IT & Software',
+      customCategory: profile.customCategory || '',
       subCategory: profile.subCategory || '',
       verifiedBadge: profile.verifiedBadge || 'verified_pro',
       city: profile.city || '',
@@ -488,6 +496,8 @@ export default function ProfileScreen({
       github: profile.socialLinks?.find((s) => s.platform === 'github')?.url || '',
       linkedin: profile.socialLinks?.find((s) => s.platform === 'linkedin')?.url || '',
       twitter: profile.socialLinks?.find((s) => s.platform === 'twitter')?.url || '',
+      instagram: profile.socialLinks?.find((s) => s.platform === 'instagram')?.url || '',
+      youtube: profile.socialLinks?.find((s) => s.platform === 'youtube')?.url || '',
       website: profile.socialLinks?.find((s) => s.platform === 'website')?.url || '',
       businessName: profile.businessDetails?.businessName || '',
       heroHeadline: profile.businessDetails?.heroHeadline || '',
@@ -522,11 +532,18 @@ export default function ProfileScreen({
     }
     setSavingEdit(true);
     try {
+      const editedPlatforms = new Set(['github', 'linkedin', 'twitter', 'instagram', 'youtube', 'website']);
+      const preservedOtherLinks = (profile.socialLinks || []).filter(
+        (s) => s && s.platform && !editedPlatforms.has(s.platform) && s.url
+      );
       const socialLinks = [
-        editForm.github ? { platform: 'github', url: editForm.github } : null,
-        editForm.linkedin ? { platform: 'linkedin', url: editForm.linkedin } : null,
-        editForm.twitter ? { platform: 'twitter', url: editForm.twitter } : null,
-        editForm.website ? { platform: 'website', url: editForm.website } : null,
+        editForm.github?.trim() ? { platform: 'github', url: editForm.github.trim() } : null,
+        editForm.linkedin?.trim() ? { platform: 'linkedin', url: editForm.linkedin.trim() } : null,
+        editForm.twitter?.trim() ? { platform: 'twitter', url: editForm.twitter.trim() } : null,
+        editForm.instagram?.trim() ? { platform: 'instagram', url: editForm.instagram.trim() } : null,
+        editForm.youtube?.trim() ? { platform: 'youtube', url: editForm.youtube.trim() } : null,
+        editForm.website?.trim() ? { platform: 'website', url: editForm.website.trim() } : null,
+        ...preservedOtherLinks,
       ].filter(Boolean);
 
       const payload = {
@@ -535,6 +552,7 @@ export default function ProfileScreen({
         photoUrl: editForm.photoUrl ? normalizeMediaUrl(editForm.photoUrl.trim(), 'image') : undefined,
         profileType: editForm.profileType,
         category: editForm.category,
+        customCategory: editForm.customCategory || '',
         subCategory: editForm.subCategory,
         verifiedBadge: editForm.verifiedBadge || 'verified_pro',
         isVerifiedBadge: editForm.verifiedBadge !== 'none',
@@ -969,6 +987,10 @@ export default function ProfileScreen({
           onOpenReel={(reel) => setActiveViewingReel(reel)}
           onBackToMyProfile={onBackToMyProfile}
           onExitWebsitePreview={() => setIsPreviewingWebsite(false)}
+          onEditProfile={() => {
+            setIsPreviewingWebsite(false);
+            openEditModal();
+          }}
           onShowToast={onShowToast}
         />
       ) : (
@@ -1975,7 +1997,7 @@ export default function ProfileScreen({
       {/* Modular Profile Sections */}
       <View style={styles.sectionsContainer}>
         <View style={styles.sectionsTitleRow}>
-          <View>
+          <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
             <Text style={styles.sectionsMainTitle}>Curated Portfolio & Details</Text>
             <Text style={styles.sectionsCount}>
               {sections.length} Active Modules
@@ -2376,7 +2398,7 @@ export default function ProfileScreen({
         <View style={styles.modalBackdrop}>
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
-              <View>
+              <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
                 <Text style={styles.modalTitle}>
                   {editingSectionId ? 'Edit Section' : 'Add New Section'}
                 </Text>
@@ -2623,7 +2645,7 @@ export default function ProfileScreen({
         <View style={styles.modalBackdrop}>
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
-              <View>
+              <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
                 <Text style={styles.modalTitle}>Customize Digital Profile</Text>
                 <Text style={styles.modalSubtitle}>
                   Update personal identity, contact, & themes
@@ -3045,6 +3067,18 @@ export default function ProfileScreen({
               </View>
 
               {/* Contact Information */}
+              <Text style={styles.modalInputLabel}>PHONE NUMBER (PUBLIC CALL)</Text>
+              <TextInput
+                style={styles.modalInput}
+                value={editForm.phone}
+                onChangeText={(text) =>
+                  setEditForm((prev) => ({ ...prev, phone: text }))
+                }
+                placeholder="+919876543210"
+                placeholderTextColor="#64748b"
+                keyboardType="phone-pad"
+              />
+
               <Text style={styles.modalInputLabel}>WHATSAPP NUMBER</Text>
               <TextInput
                 style={styles.modalInput}
@@ -3071,6 +3105,18 @@ export default function ProfileScreen({
               />
 
               {/* Social Channels */}
+              <Text style={styles.modalInputLabel}>PORTFOLIO / PERSONAL WEBSITE URL</Text>
+              <TextInput
+                style={styles.modalInput}
+                value={editForm.website}
+                onChangeText={(text) =>
+                  setEditForm((prev) => ({ ...prev, website: text }))
+                }
+                placeholder="https://yourwebsite.com"
+                placeholderTextColor="#64748b"
+                autoCapitalize="none"
+              />
+
               <Text style={styles.modalInputLabel}>GITHUB URL</Text>
               <TextInput
                 style={styles.modalInput}
@@ -3091,6 +3137,30 @@ export default function ProfileScreen({
                   setEditForm((prev) => ({ ...prev, linkedin: text }))
                 }
                 placeholder="https://linkedin.com/in/yourhandle"
+                placeholderTextColor="#64748b"
+                autoCapitalize="none"
+              />
+
+              <Text style={styles.modalInputLabel}>INSTAGRAM URL</Text>
+              <TextInput
+                style={styles.modalInput}
+                value={editForm.instagram}
+                onChangeText={(text) =>
+                  setEditForm((prev) => ({ ...prev, instagram: text }))
+                }
+                placeholder="https://instagram.com/yourhandle"
+                placeholderTextColor="#64748b"
+                autoCapitalize="none"
+              />
+
+              <Text style={styles.modalInputLabel}>YOUTUBE CHANNEL URL</Text>
+              <TextInput
+                style={styles.modalInput}
+                value={editForm.youtube}
+                onChangeText={(text) =>
+                  setEditForm((prev) => ({ ...prev, youtube: text }))
+                }
+                placeholder="https://youtube.com/@yourchannel"
                 placeholderTextColor="#64748b"
                 autoCapitalize="none"
               />
@@ -3551,7 +3621,7 @@ export default function ProfileScreen({
         <View style={styles.modalBackdrop}>
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
-              <View>
+              <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
                 <Text style={styles.modalTitle}>💼 Hire & Collaborate</Text>
                 <Text style={styles.modalSubtitle}>
                   Send a direct proposal or inquiry to @{profile.username}
@@ -3699,7 +3769,7 @@ export default function ProfileScreen({
         <View style={styles.modalBackdrop}>
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
-              <View>
+              <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
                 <View style={styles.inboxModalTitleRow}>
                   <Text style={styles.modalTitle}>📬 Inquiries Inbox</Text>
                   {unreadInquiriesCount > 0 && (
@@ -4049,7 +4119,7 @@ export default function ProfileScreen({
         <View style={styles.modalBackdrop}>
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
-              <View>
+              <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
                 <View style={styles.inboxModalTitleRow}>
                   <Text style={styles.modalTitle}>🔔 Activity Hub</Text>
                   {unreadNotificationsCount > 0 && (
@@ -4515,8 +4585,9 @@ const styles = StyleSheet.create({
   /* Visitor Action Strip & Follow Button */
   visitorActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     width: '100%',
     marginBottom: 14,
   },
@@ -4815,11 +4886,13 @@ const styles = StyleSheet.create({
   },
   sectionHeaderTexts: {
     flex: 1,
+    minWidth: 0,
   },
   sectionTitleText: {
     fontSize: 14,
     fontWeight: '800',
     color: '#ffffff',
+    flexShrink: 1,
   },
   sectionTypeTag: {
     fontSize: 9,
@@ -4937,6 +5010,8 @@ const styles = StyleSheet.create({
   skillPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    maxWidth: '100%',
     backgroundColor: 'rgba(2, 6, 23, 0.7)',
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -4947,6 +5022,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#e2e8f0',
+    flexShrink: 1,
   },
   removeSkillBadge: {
     color: '#f43f5e',
@@ -5126,6 +5202,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     flex: 1,
+    minWidth: 0,
     flexShrink: 1,
   },
   ownerDot: {
@@ -5133,15 +5210,18 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: '#10b981',
+    flexShrink: 0,
   },
   ownerStatusText: {
     fontSize: 10,
     fontWeight: '800',
     color: '#94a3b8',
     letterSpacing: 0.5,
+    flexShrink: 1,
   },
   ownerActionButtonsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
@@ -5458,15 +5538,19 @@ const styles = StyleSheet.create({
   },
   reelsHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     marginBottom: 14,
   },
   reelsHeaderTitleCol: {
     flex: 1,
+    minWidth: 160,
   },
   reelsTitleBadgeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
@@ -5477,6 +5561,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     color: '#ffffff',
+    flexShrink: 1,
   },
   reelsCountPill: {
     paddingHorizontal: 8,
@@ -5494,8 +5579,9 @@ const styles = StyleSheet.create({
   },
   reelsHeaderActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   postReelBtn: {
     paddingHorizontal: 12,
@@ -5922,11 +6008,12 @@ const styles = StyleSheet.create({
   // Owner Inquiries Button in control strip
   ownerInquiriesBtn: {
     flex: 1,
+    minWidth: 96,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
+    gap: 5,
+    paddingHorizontal: 8,
     paddingVertical: 7,
     borderRadius: 10,
     backgroundColor: 'rgba(255, 255, 255, 0.06)',
@@ -6016,13 +6103,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 16,
   },
   analyticsHeaderLeft: {
     flex: 1,
+    minWidth: 0,
   },
   analyticsTitleRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
@@ -6079,11 +6169,13 @@ const styles = StyleSheet.create({
   analyticsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    justifyContent: 'space-between',
+    rowGap: 10,
     marginBottom: 18,
   },
   analyticsTile: {
-    width: '48%',
+    width: '48.5%',
+    minWidth: 0,
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
     borderRadius: 14,
     borderWidth: 1,
@@ -6098,12 +6190,15 @@ const styles = StyleSheet.create({
   },
   analyticsTileEmoji: {
     fontSize: 14,
+    flexShrink: 0,
   },
   analyticsTileLabel: {
     color: '#94a3b8',
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
+    flex: 1,
+    flexShrink: 1,
   },
   analyticsTileValue: {
     fontSize: 20,
@@ -6326,11 +6421,13 @@ const styles = StyleSheet.create({
   presetsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    justifyContent: 'space-between',
+    rowGap: 8,
     marginBottom: 14,
   },
   presetChip: {
-    width: '48%',
+    width: '48.5%',
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -6436,16 +6533,19 @@ const styles = StyleSheet.create({
   },
   inboxFilterRow: {
     flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    flexWrap: 'wrap',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255, 255, 255, 0.08)',
   },
   inboxFilterTab: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: '22%',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
     borderRadius: 10,
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
     borderWidth: 1,
@@ -7047,7 +7147,9 @@ const styles = StyleSheet.create({
   },
   storefrontHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
     marginBottom: 10,
     borderBottomWidth: 1,
@@ -7056,12 +7158,14 @@ const styles = StyleSheet.create({
   },
   storefrontHeaderIcon: {
     fontSize: 16,
+    flexShrink: 0,
   },
   storefrontHeaderTitle: {
     fontSize: 13,
     fontWeight: '800',
     color: '#38bdf8',
     letterSpacing: 0.5,
+    flexShrink: 1,
   },
   storefrontRow: {
     flexDirection: 'row',
@@ -7241,7 +7345,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#f8fafc',
-    flex: 1,
+    flexShrink: 1,
   },
   catalogItemDesc: {
     fontSize: 12,
@@ -7256,6 +7360,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
+    maxWidth: '42%',
+    flexShrink: 0,
   },
   catalogPriceText: {
     color: '#34d399',
@@ -7264,6 +7370,7 @@ const styles = StyleSheet.create({
   },
   catalogActionRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginTop: 4,
   },
@@ -7412,9 +7519,11 @@ const styles = StyleSheet.create({
   },
   profileQrStandLeft: {
     flex: 1,
+    minWidth: 0,
   },
   qrStandBadge: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -7440,6 +7549,7 @@ const styles = StyleSheet.create({
   },
   qrStandActionRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },

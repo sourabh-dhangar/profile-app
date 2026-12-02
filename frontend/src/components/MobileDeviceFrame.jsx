@@ -69,10 +69,15 @@ const MobileDeviceFrame = ({ profile, sections = [] }) => {
               </span>
             </div>
 
-            <h4 className="text-base font-extrabold text-white tracking-tight">
-              {profile?.name || 'Your Name'}
+            <h4 className="text-base font-extrabold text-white tracking-tight break-words">
+              {profile?.businessDetails?.heroHeadline || profile?.businessDetails?.businessName || profile?.name || 'Your Name'}
             </h4>
-            <div className="flex items-center justify-center space-x-1.5 mt-1">
+            {profile?.businessDetails?.tagline && (
+              <p className="text-[11px] font-semibold text-emerald-300 mt-0.5 break-words">
+                {profile.businessDetails.tagline}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1">
               <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${currentTheme.badge}`}>
                 @{profile?.username || 'username'}
               </span>

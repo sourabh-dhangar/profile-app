@@ -111,7 +111,12 @@ export default function DiscoverScreen({
           onPress={() => setActiveView('browse')}
           activeOpacity={0.8}
         >
-          <Text style={[styles.switchBtnText, activeView === 'browse' && styles.switchBtnTextActive]}>
+          <Text
+            style={[styles.switchBtnText, activeView === 'browse' && styles.switchBtnTextActive]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
             🌐 Explore Directory {totalCount > 0 ? `(${totalCount})` : ''}
           </Text>
         </TouchableOpacity>
@@ -121,7 +126,12 @@ export default function DiscoverScreen({
           onPress={() => setActiveView('phone')}
           activeOpacity={0.8}
         >
-          <Text style={[styles.switchBtnText, activeView === 'phone' && styles.switchBtnTextActive]}>
+          <Text
+            style={[styles.switchBtnText, activeView === 'phone' && styles.switchBtnTextActive]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
             🔒 Find by Phone
           </Text>
         </TouchableOpacity>
@@ -273,19 +283,19 @@ export default function DiscoverScreen({
                         </Text>
 
                         {/* Category Pill */}
-                        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 4, gap: 6 }}>
                           <View
                             style={[
                               styles.catBadge,
                               { backgroundColor: `${badgeColor}18`, borderColor: `${badgeColor}40` },
                             ]}
                           >
-                            <Text style={[styles.catBadgeText, { color: badgeColor }]}>
+                            <Text style={[styles.catBadgeText, { color: badgeColor }]} numberOfLines={1}>
                               {item.category || 'General'}
                             </Text>
                           </View>
                           {item.city ? (
-                            <Text style={styles.cardCity}>📍 {item.city}</Text>
+                            <Text style={styles.cardCity} numberOfLines={1}>📍 {item.city}</Text>
                           ) : null}
                         </View>
                       </View>
@@ -703,11 +713,13 @@ const styles = StyleSheet.create({
   },
   cardInfo: {
     flex: 1,
+    minWidth: 0,
   },
   cardName: {
     fontSize: 15,
     fontWeight: '800',
     color: '#ffffff',
+    flexShrink: 1,
   },
   cardHandle: {
     fontSize: 12,
@@ -719,6 +731,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 8,
     borderWidth: 1,
+    maxWidth: '100%',
   },
   catBadgeText: {
     fontSize: 10,
@@ -728,6 +741,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#94a3b8',
     fontWeight: '600',
+    flexShrink: 1,
   },
   businessSnippet: {
     marginTop: 10,

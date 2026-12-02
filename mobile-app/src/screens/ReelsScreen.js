@@ -980,7 +980,7 @@ export default function ReelsScreen({
                               style={styles.creatorAvatar}
                             />
                             <View style={styles.creatorTexts}>
-                              <Text style={styles.creatorName}>
+                              <Text style={styles.creatorName} numberOfLines={1}>
                                 {item.profileId?.name || 'Creator'}{' '}
                                 <Text style={styles.verifiedCheck}>
                                   {item.profileId?.verifiedBadge === 'top_creator'
@@ -990,7 +990,7 @@ export default function ReelsScreen({
                                     : '🛡️'}
                                 </Text>
                               </Text>
-                              <Text style={styles.creatorHandle}>
+                              <Text style={styles.creatorHandle} numberOfLines={1}>
                                 @{itemCreatorUsername}
                               </Text>
                             </View>
@@ -1717,10 +1717,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    minWidth: 0,
   },
   creatorPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
+    minWidth: 0,
     backgroundColor: 'rgba(15, 23, 42, 0.85)',
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -1735,9 +1738,12 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     borderWidth: 1,
     borderColor: '#10b981',
+    flexShrink: 0,
   },
   creatorTexts: {
     marginRight: 2,
+    flexShrink: 1,
+    minWidth: 0,
   },
   creatorName: {
     color: '#ffffff',
@@ -1791,11 +1797,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flex: 1,
+    minWidth: 0,
   },
   audioIcon: {
     fontSize: 11,
+    flexShrink: 0,
   },
   audioText: {
+    flex: 1,
+    flexShrink: 1,
     color: '#94a3b8',
     fontSize: 11,
     fontWeight: '600',

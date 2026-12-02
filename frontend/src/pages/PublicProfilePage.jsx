@@ -311,7 +311,7 @@ const PublicProfilePage = () => {
           testimonials.reduce((sum, t) => sum + (Number(t.rating) || 5), 0) /
           testimonials.length
         ).toFixed(1)
-      : '4.9';
+      : null;
 
   const scrollToSection = (id) => {
     setActiveTab('overview');
@@ -569,7 +569,7 @@ const PublicProfilePage = () => {
                   Business Snapshot
                 </span>
                 <span className="text-xs font-extrabold text-amber-400">
-                  ★ {avgRating} ({testimonials.length || 'Verified'})
+                  {avgRating ? `★ ${avgRating} (${testimonials.length})` : 'Verified Profile'}
                 </span>
               </div>
 
@@ -675,24 +675,26 @@ const PublicProfilePage = () => {
 
       {/* 2x2 / 4-Col Website Highlights Strip */}
       {(() => {
-        const customHighlights = Array.isArray(profile.businessDetails?.highlights) && profile.businessDetails.highlights.length > 0
-          ? profile.businessDetails.highlights.slice(0, 4)
-          : [
-              { icon: '⭐', title: profile.category || 'Verified Expert', subtitle: profile.subCategory || 'Trusted Service' },
-              { icon: '🤝', title: 'Client-Centred', subtitle: 'Transparent & Reliable' },
-              { icon: '⚡', title: 'Quick Response', subtitle: 'Direct Chat & Booking' },
-              { icon: '📍', title: profile.city || 'Available Online', subtitle: profile.businessDetails?.timing || 'Active Now' },
-            ];
+        const customHighlights =
+          Array.isArray(profile.businessDetails?.highlights) && profile.businessDetails.highlights.length > 0
+            ? profile.businessDetails.highlights.slice(0, 4)
+            : [
+                profile.category ? { icon: '🏷️', title: profile.customCategory || profile.category, subtitle: profile.subCategory || profile.profileType || 'Category' } : null,
+                profile.city || profile.businessDetails?.timing ? { icon: '📍', title: profile.city || 'Location', subtitle: profile.businessDetails?.timing || 'Active Profile' } : null,
+                sections.length > 0 ? { icon: '📑', title: `${sections.length} Modules`, subtitle: 'Portfolio & Details' } : null,
+                reels.length > 0 ? { icon: '🎬', title: `${reels.length} Reels`, subtitle: 'Video Showcase' } : null,
+              ].filter(Boolean);
+        if (customHighlights.length === 0) return null;
         return (
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             {customHighlights.map((hl, idx) => (
               <div
                 key={idx}
-                className={`p-4 sm:p-5 rounded-2xl border backdrop-blur-xl ${currentTheme.card} space-y-1.5`}
+                className={`p-4 sm:p-5 rounded-2xl border backdrop-blur-xl ${currentTheme.card} space-y-1.5 min-w-0`}
               >
                 <span className="text-xl">{hl.icon || '✨'}</span>
-                <h3 className="text-sm font-extrabold text-white">{hl.title}</h3>
-                <p className="text-xs text-slate-400">{hl.subtitle}</p>
+                <h3 className="text-sm font-extrabold text-white break-words">{hl.title}</h3>
+                <p className="text-xs text-slate-400 break-words">{hl.subtitle}</p>
               </div>
             ))}
           </section>

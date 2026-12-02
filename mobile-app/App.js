@@ -534,83 +534,13 @@ function MainApp() {
           setIsFollowingCurrentProfile(false);
         }
       } else {
-        // Fallback demo data if backend is offline
-        setProfileData({
-          profile: {
-            name: username ? username.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : 'Verified Creator',
-            username: username || 'creator',
-            profileType: 'Creator',
-            bio: 'Full Stack Engineer & Content Creator building next-generation mobile experiences.',
-            city: 'Bengaluru, India',
-            photoUrl:
-              'https://ui-avatars.com/api/?name=User&background=1e293b&color=94a3b8&size=256',
-            theme: 'default',
-            completionPercentage: 100,
-            qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=http%3A%2F%2Flocalhost%3A8081%2Fp%2F${encodeURIComponent(username || 'creator')}&bgcolor=ffffff&color=020617&margin=8`,
-          },
-          sections: [
-            {
-              _id: 'sec-1',
-              title: 'Technical Skills & Stacks',
-              type: 'skills',
-              content: { items: ['React Native', 'Expo', 'Node.js', 'System Architecture', 'Tailwind'] },
-            },
-            {
-              _id: 'sec-2',
-              title: 'Work Experience',
-              type: 'experience',
-              content: { text: 'Staff Mobile Engineer @ Tech Innovators (2022-Present). Architected cross-platform video feed apps.' },
-            },
-            {
-              _id: 'sec-3',
-              title: 'Education',
-              type: 'education',
-              content: { text: 'B.Tech in Computer Science & Engineering • Honors' },
-            },
-          ],
-          reels: [
-            {
-              _id: 'demo-reel-1',
-              caption: 'Building smooth 60fps vertical swipe video reels in React Native!',
-              likesCount: 142,
-              viewsCount: 1240,
-              thumbnailUrl:
-                'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800',
-            },
-          ],
-        });
+        setProfileData(null);
+        showToast(res?.message || 'Profile not found or currently private', 'error');
       }
     } catch (e) {
       console.log('Profile loading error:', e.message);
-      // Resilient fallback
-      setProfileData({
-        profile: {
-          name: username ? username.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : 'Verified Creator',
-            username: username || 'creator',
-          profileType: 'Creator',
-          bio: 'Full Stack Engineer & Content Creator building next-generation mobile experiences.',
-          city: 'Bengaluru, India',
-          photoUrl:
-            'https://ui-avatars.com/api/?name=User&background=1e293b&color=94a3b8&size=256',
-          theme: 'default',
-          completionPercentage: 100,
-        },
-        sections: [
-          {
-            _id: 'sec-1',
-            title: 'Technical Skills & Stacks',
-            type: 'skills',
-            content: { items: ['React Native', 'Expo', 'Node.js', 'System Architecture', 'Tailwind'] },
-          },
-          {
-            _id: 'sec-2',
-            title: 'Work Experience',
-            type: 'experience',
-            content: { text: 'Staff Mobile Engineer @ Tech Innovators (2022-Present). Architected cross-platform video feed apps.' },
-          },
-        ],
-        reels: [],
-      });
+      setProfileData(null);
+      showToast('Unable to load profile. Please check your connection and try again.', 'error');
     } finally {
       setLoadingProfile(false);
     }
@@ -1069,30 +999,35 @@ function MainApp() {
   };
 
   const handleUpdateProfile = async (updates) => {
-    if (!authToken) {
+    const effectiveToken = authToken || currentUser?.token;
+    if (!effectiveToken) {
       showToast('Please sign in to update your profile', 'error');
       return false;
     }
     try {
       const res = await updateMyProfile(effectiveToken, updates);
       if (res.success && res.data) {
+        const updatedProfile = res.data;
         setProfileData((prev) => ({
-          ...prev,
+          ...(prev || {}),
           profile: {
-            ...prev.profile,
-            ...res.data,
+            ...(prev?.profile || {}),
+            ...updatedProfile,
           },
         }));
-        if (res.data.username) {
-          setProfileUsername(res.data.username);
+        if (updatedProfile.username) {
+          setProfileUsername(updatedProfile.username);
         }
-        setCurrentUser((prev) => ({
-          ...prev,
+        const nextUser = {
+          ...(currentUser || {}),
+          token: effectiveToken,
           profile: {
-            ...prev?.profile,
-            ...res.data,
+            ...(currentUser?.profile || {}),
+            ...updatedProfile,
           },
-        }));
+        };
+        setCurrentUser(nextUser);
+        await saveAuthSession(effectiveToken, nextUser);
         showToast('Profile updated & saved to database! ✨', 'success');
         return true;
       } else {
@@ -1100,21 +1035,14 @@ function MainApp() {
         return false;
       }
     } catch (e) {
-      // Local optimistic update
-      setProfileData((prev) => ({
-        ...prev,
-        profile: {
-          ...prev.profile,
-          ...updates,
-        },
-      }));
-      showToast('Profile updated locally!', 'success');
-      return true;
+      showToast(e.message || 'Network error while saving profile', 'error');
+      return false;
     }
   };
 
   const handleCreateSection = async (sectionData) => {
-    if (!authToken) {
+    const effectiveToken = authToken || currentUser?.token;
+    if (!effectiveToken) {
       showToast('Please sign in to add sections', 'error');
       return false;
     }
@@ -1122,8 +1050,8 @@ function MainApp() {
       const res = await createSection(effectiveToken, sectionData);
       if (res.success && res.data) {
         setProfileData((prev) => ({
-          ...prev,
-          sections: [...(prev.sections || []), res.data],
+          ...(prev || {}),
+          sections: [...(prev?.sections || []), res.data],
         }));
         showToast('New section added to your profile! 📁', 'success');
         return true;
@@ -1132,22 +1060,14 @@ function MainApp() {
         return false;
       }
     } catch (e) {
-      // Optimistic local fallback
-      const localSec = {
-        _id: 'sec-' + Date.now(),
-        ...sectionData,
-      };
-      setProfileData((prev) => ({
-        ...prev,
-        sections: [...(prev.sections || []), localSec],
-      }));
-      showToast('Section added to profile!', 'success');
-      return true;
+      showToast(e.message || 'Failed to add section', 'error');
+      return false;
     }
   };
 
   const handleUpdateSection = async (sectionId, updates) => {
-    if (!authToken) {
+    const effectiveToken = authToken || currentUser?.token;
+    if (!effectiveToken) {
       showToast('Please sign in to update sections', 'error');
       return false;
     }
@@ -1155,26 +1075,24 @@ function MainApp() {
       const res = await updateSection(effectiveToken, sectionId, updates);
       if (res.success && res.data) {
         setProfileData((prev) => ({
-          ...prev,
-          sections: (prev.sections || []).map((sec) => (sec._id === sectionId ? res.data : sec)),
+          ...(prev || {}),
+          sections: (prev?.sections || []).map((sec) => (sec._id === sectionId ? res.data : sec)),
         }));
         showToast('Section updated successfully! ✨', 'success');
         return true;
+      } else {
+        showToast(res?.message || 'Failed to update section', 'error');
+        return false;
       }
     } catch (e) {
-      setProfileData((prev) => ({
-        ...prev,
-        sections: (prev.sections || []).map((sec) =>
-          sec._id === sectionId ? { ...sec, ...updates } : sec
-        ),
-      }));
-      showToast('Section updated locally!', 'success');
-      return true;
+      showToast(e.message || 'Failed to update section', 'error');
+      return false;
     }
   };
 
   const handleDeleteSection = async (sectionId) => {
-    if (!authToken) {
+    const effectiveToken = authToken || currentUser?.token;
+    if (!effectiveToken) {
       showToast('Please sign in to delete sections', 'error');
       return false;
     }
@@ -1182,19 +1100,18 @@ function MainApp() {
       const res = await deleteSection(effectiveToken, sectionId);
       if (res.success) {
         setProfileData((prev) => ({
-          ...prev,
-          sections: (prev.sections || []).filter((sec) => sec._id !== sectionId),
+          ...(prev || {}),
+          sections: (prev?.sections || []).filter((sec) => sec._id !== sectionId),
         }));
         showToast('Section removed from profile 🗑️', 'info');
         return true;
+      } else {
+        showToast(res?.message || 'Failed to remove section', 'error');
+        return false;
       }
     } catch (e) {
-      setProfileData((prev) => ({
-        ...prev,
-        sections: (prev.sections || []).filter((sec) => sec._id !== sectionId),
-      }));
-      showToast('Section removed locally 🗑️', 'info');
-      return true;
+      showToast(e.message || 'Failed to remove section', 'error');
+      return false;
     }
   };
 
@@ -1286,7 +1203,8 @@ function MainApp() {
   };
 
   const handleDeleteReel = async (reelId) => {
-    if (!authToken) {
+    const effectiveToken = authToken || currentUser?.token;
+    if (!effectiveToken) {
       showToast('Please sign in to delete reels', 'error');
       return false;
     }
@@ -1294,21 +1212,19 @@ function MainApp() {
       const res = await deleteReelApi(effectiveToken, reelId);
       if (res.success) {
         setProfileData((prev) => ({
-          ...prev,
-          reels: (prev.reels || []).filter((r) => r._id !== reelId),
+          ...(prev || {}),
+          reels: (prev?.reels || []).filter((r) => r._id !== reelId),
         }));
         setReels((prev) => prev.filter((r) => r._id !== reelId));
         showToast('Reel removed from your profile 🗑️', 'info');
         return true;
+      } else {
+        showToast(res?.message || 'Failed to delete reel', 'error');
+        return false;
       }
     } catch (e) {
-      setProfileData((prev) => ({
-        ...prev,
-        reels: (prev.reels || []).filter((r) => r._id !== reelId),
-      }));
-      setReels((prev) => prev.filter((r) => r._id !== reelId));
-      showToast('Reel removed locally 🗑️', 'info');
-      return true;
+      showToast(e.message || 'Failed to delete reel', 'error');
+      return false;
     }
   };
 
@@ -1359,28 +1275,31 @@ function MainApp() {
   };
 
   const handleUpdateInquiryStatus = async (inquiryId, status) => {
-    if (!authToken) {
+    const effectiveToken = authToken || currentUser?.token;
+    if (!effectiveToken) {
       showToast('Please sign in to update inquiry status', 'error');
       return false;
     }
     try {
-      // Optimistic update
-      setInquiries((prev) =>
-        prev.map((inq) => (inq._id === inquiryId ? { ...inq, status } : inq))
-      );
-      if (status === 'read') {
-        setUnreadInquiriesCount((c) => Math.max(0, c - 1));
-      } else if (status === 'unread') {
-        setUnreadInquiriesCount((c) => c + 1);
-      }
       const res = await updateInquiryStatus(effectiveToken, inquiryId, status);
       if (res.success) {
+        setInquiries((prev) =>
+          prev.map((inq) => (inq._id === inquiryId ? { ...inq, status } : inq))
+        );
+        if (status === 'read') {
+          setUnreadInquiriesCount((c) => Math.max(0, c - 1));
+        } else if (status === 'unread') {
+          setUnreadInquiriesCount((c) => c + 1);
+        }
         showToast(`Marked proposal as ${status}`, 'info');
         return true;
+      } else {
+        showToast(res?.message || 'Failed to update inquiry status', 'error');
+        return false;
       }
     } catch (err) {
-      showToast('Inquiry status updated locally', 'info');
-      return true;
+      showToast(err.message || 'Failed to update inquiry status', 'error');
+      return false;
     }
   };
 
@@ -1646,11 +1565,11 @@ function MainApp() {
                   onDeleteReel={handleDeleteReel}
                   analyticsData={analyticsData}
                   loadingAnalytics={loadingAnalytics}
-                  onRefreshAnalytics={() => loadAnalytics(authToken)}
+                  onRefreshAnalytics={() => loadAnalytics(authToken || currentUser?.token)}
                   inquiries={inquiries}
                   unreadInquiriesCount={unreadInquiriesCount}
                   loadingInquiries={loadingInquiries}
-                  onRefreshInquiries={() => loadInquiries(authToken)}
+                  onRefreshInquiries={() => loadInquiries(authToken || currentUser?.token)}
                   onSendInquiry={handleSendInquiry}
                   onUpdateInquiryStatus={handleUpdateInquiryStatus}
                   onReplyInquiry={handleReplyInquiry}
