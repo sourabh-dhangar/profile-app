@@ -59,7 +59,7 @@ const Footer = () => {
             <ul className="space-y-2 text-xs text-slate-400">
               <li>
                 <a
-                  href="https://expo.dev/artifacts/eas/2Kjh3Dq39rStCd889-bbcBY6t1D9HlKmyo2DOREeqV8.apk"
+                  href="https://expo.dev/artifacts/eas/97DI6HgeoHcMb4Zp-HY0xIet3eatJhtBf72_O_tHxhI.apk"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center space-x-1.5 text-emerald-300 font-bold hover:text-emerald-200 transition-colors"
