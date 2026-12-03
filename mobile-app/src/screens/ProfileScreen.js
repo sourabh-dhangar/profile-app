@@ -437,13 +437,23 @@ export default function ProfileScreen({
     onShowToast(`Copied @${profile.username} profile link: ${url}`, 'success');
   };
 
+  const ensureMediaLibraryPermission = async () => {
+    // Android 13+ uses the system photo picker (PickVisualMedia), which needs no READ_MEDIA_* permission.
+    if (Platform.OS === 'android' && Platform.Version >= 33) {
+      return true;
+    }
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      onShowToast?.('Permission to access photos is required', 'error');
+      return false;
+    }
+    return true;
+  };
+
   const handlePickAvatarFromGallery = async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        onShowToast?.('Permission to access photos is required', 'error');
-        return;
-      }
+      const hasPermission = await ensureMediaLibraryPermission();
+      if (!hasPermission) return;
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -931,11 +941,8 @@ export default function ProfileScreen({
 
   const handlePickWebsiteImage = async (targetType) => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        onShowToast?.('Permission to access photos is required', 'error');
-        return;
-      }
+      const hasPermission = await ensureMediaLibraryPermission();
+      if (!hasPermission) return;
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,

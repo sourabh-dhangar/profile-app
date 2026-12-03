@@ -9,6 +9,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Image,
+  Platform,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { normalizeMediaUrl, isGoogleDriveUrl } from '../utils/media';
@@ -114,13 +115,25 @@ export default function ReelCreatorModal({
     }
   };
 
+  const ensureMediaLibraryPermission = async (errorMessage) => {
+    // Android 13+ uses the system photo picker (PickVisualMedia), which needs no READ_MEDIA_* permission.
+    if (Platform.OS === 'android' && Platform.Version >= 33) {
+      return true;
+    }
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      onShowToast?.(errorMessage, 'error');
+      return false;
+    }
+    return true;
+  };
+
   const handlePickFromGallery = async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        onShowToast?.('Permission to access device media is required', 'error');
-        return;
-      }
+      const hasPermission = await ensureMediaLibraryPermission(
+        'Permission to access device media is required'
+      );
+      if (!hasPermission) return;
 
       const pickerMediaType =
         mediaType === 'image'
@@ -179,11 +192,10 @@ export default function ReelCreatorModal({
 
   const handlePickCoverFromGallery = async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        onShowToast?.('Permission to access device photos is required', 'error');
-        return;
-      }
+      const hasPermission = await ensureMediaLibraryPermission(
+        'Permission to access device photos is required'
+      );
+      if (!hasPermission) return;
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
