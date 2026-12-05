@@ -289,7 +289,7 @@ const registerValidateOtp = async (req, res, next) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const user = await User.findOne({ email: normalizedEmail });
+    const user = await User.findOne({ email: normalizedEmail }).select('otp');
 
     if (!user || !user.otp || !user.otp.code || user.otp.purpose !== 'registration') {
       return res.status(400).json({
@@ -432,11 +432,12 @@ const registerVerify = async (req, res, next) => {
       });
     }
 
-    // Check if another verified user already has this mobile
+    // Check if another active verified user already has this mobile
     const existingMobileUser = await User.findOne({
       mobile: formattedMobile,
       _id: { $ne: user._id },
       isVerified: true,
+      accountStatus: { $nin: ['suspended', 'deactivated'] },
     });
 
     if (existingMobileUser) {

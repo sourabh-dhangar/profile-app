@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -19,6 +19,7 @@ import {
   forgotPasswordRequestOtpApi,
   validateResetOtpApi,
   resetPasswordWithOtpApi,
+  prewarmApi,
 } from '../services/api';
 
 const CATEGORIES = [
@@ -69,6 +70,13 @@ export default function LoginScreen({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  // Pre-warm serverless API when entering OTP verification step
+  useEffect(() => {
+    if (step === 2) {
+      prewarmApi();
+    }
+  }, [step]);
 
   const resetFeedback = () => {
     setErrorMsg('');
@@ -658,7 +666,9 @@ export default function LoginScreen({
                   onPress={() => setShowPassword(!showPassword)}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.eyeIcon}>{showPassword ? '👁️' : '🔒'}</Text>
+
+
+                  <Text style={styles.eyeIcon}>{showPassword ? '🔒' : '👁️'}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -694,7 +704,9 @@ export default function LoginScreen({
         {authMode === 'signup' && step === 1 && (
           <View style={styles.formContainer}>
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>FULL NAME / CREATOR NAME *</Text>
+              <Text style={styles.inputLabel}>
+                FULL NAME / CREATOR NAME <Text style={{ color: '#ef4444' }}>*</Text>
+              </Text>
               <View style={styles.standardInputWrapper}>
                 <TextInput
                   style={styles.standardInput}
@@ -708,7 +720,9 @@ export default function LoginScreen({
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>EMAIL ADDRESS (FOR VERIFICATION OTP) *</Text>
+              <Text style={styles.inputLabel}>
+                EMAIL ADDRESS <Text style={{ color: '#ef4444' }}>*</Text>
+              </Text>
               <View style={styles.standardInputWrapper}>
                 <TextInput
                   style={styles.standardInput}
@@ -877,7 +891,7 @@ export default function LoginScreen({
                   onPress={() => setShowPassword(!showPassword)}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.eyeIcon}>{showPassword ? '👁️' : '🔒'}</Text>
+                  <Text style={styles.eyeIcon}>{showPassword ? '🔒' : '👁️'}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -899,7 +913,7 @@ export default function LoginScreen({
                   onPress={() => setShowConfirmPassword(!showConfirmPassword)}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.eyeIcon}>{showConfirmPassword ? '👁️' : '🔒'}</Text>
+                  <Text style={styles.eyeIcon}>{showConfirmPassword ? '🔒' : '👁️'}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -932,10 +946,9 @@ export default function LoginScreen({
         {authMode === 'signup' && step === 4 && (
           <View style={styles.formContainer}>
             <View style={styles.fieldGroup}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={styles.inputLabel}>MOBILE NUMBER (COMPULSORY * )</Text>
-                <Text style={{ fontSize: 10, color: '#10b981', fontWeight: '700' }}>REQUIRED</Text>
-              </View>
+              <Text style={styles.inputLabel}>
+                MOBILE NUMBER <Text style={{ color: '#ef4444' }}>*</Text>
+              </Text>
               <View style={[styles.passwordInputWrapper, { paddingHorizontal: 0 }]}>
                 <View style={{ backgroundColor: 'rgba(255,255,255,0.08)', paddingHorizontal: 12, paddingVertical: 12, borderRightWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
                   <Text style={{ color: '#10b981', fontWeight: '700', fontSize: 13 }}>+91</Text>
@@ -954,7 +967,7 @@ export default function LoginScreen({
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>CITY / LOCATION (OPTIONAL)</Text>
+              <Text style={styles.inputLabel}>CITY / LOCATION</Text>
               <View style={styles.standardInputWrapper}>
                 <TextInput
                   style={styles.standardInput}
@@ -967,7 +980,7 @@ export default function LoginScreen({
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>BIO / SHORT HEADLINE (OPTIONAL)</Text>
+              <Text style={styles.inputLabel}>BIO / SHORT HEADLINE</Text>
               <View style={[styles.standardInputWrapper, styles.bioInputWrapper]}>
                 <TextInput
                   style={[styles.standardInput, styles.bioInput]}
@@ -1135,7 +1148,7 @@ export default function LoginScreen({
                   onPress={() => setShowPassword(!showPassword)}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.eyeIcon}>{showPassword ? '👁️' : '🔒'}</Text>
+                  <Text style={styles.eyeIcon}>{showPassword ? '🔒' : '👁️'}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -1157,7 +1170,7 @@ export default function LoginScreen({
                   onPress={() => setShowConfirmPassword(!showConfirmPassword)}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.eyeIcon}>{showConfirmPassword ? '👁️' : '🔒'}</Text>
+                  <Text style={styles.eyeIcon}>{showConfirmPassword ? '🔒' : '👁️'}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -1292,19 +1305,21 @@ const styles = StyleSheet.create({
   stepsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 18,
-    paddingHorizontal: 6,
+    paddingHorizontal: 0,
   },
   stepItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
+    flexShrink: 1,
   },
   stepItemActive: {},
   stepBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1313,7 +1328,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
   },
   stepBadgeText: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '900',
     color: '#94a3b8',
   },
@@ -1321,7 +1336,7 @@ const styles = StyleSheet.create({
     color: '#020617',
   },
   stepLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
     color: '#64748b',
   },
@@ -1330,9 +1345,10 @@ const styles = StyleSheet.create({
   },
   stepLine: {
     flex: 1,
+    minWidth: 6,
     height: 2,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    marginHorizontal: 10,
+    marginHorizontal: 4,
   },
   stepLineActive: {
     backgroundColor: COLORS.primary,

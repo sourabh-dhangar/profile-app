@@ -1,6 +1,37 @@
 // Configurable API URL: Supports EXPO_PUBLIC_API_URL or defaults to localhost/live Vercel API
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://myprofile-official-api.vercel.app/api/v1';
 
+const fetchWithTimeout = async (url, options = {}, timeoutMs = 15000) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch {
+      return {
+        success: false,
+        message: res.ok
+          ? 'Unexpected server response. Please try again.'
+          : `Server error (${res.status}). Please try again.`,
+      };
+    }
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('Request timed out. Please check your internet and try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+export const prewarmApi = () => {
+  const healthUrl = `${API_BASE_URL.replace(/\/api\/v1\/?$/, '')}/health`;
+  fetch(healthUrl).catch(() => {});
+};
+
 export const fetchPublicProfile = async (username) => {
   const res = await fetch(`${API_BASE_URL}/profiles/${username}`);
   return res.json();
@@ -68,7 +99,7 @@ export const searchByPhone = async (phone, countryCode = '+91') => {
 // ==========================================
 
 export const loginWithEmailApi = async (email, password) => {
-  const res = await fetch(`${API_BASE_URL}/auth/login`, {
+  return fetchWithTimeout(`${API_BASE_URL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -76,70 +107,75 @@ export const loginWithEmailApi = async (email, password) => {
       password,
     }),
   });
-  return res.json();
 };
 
 export const registerRequestOtpApi = async (email, name) => {
-  const res = await fetch(`${API_BASE_URL}/auth/register/request-otp`, {
+  return fetchWithTimeout(`${API_BASE_URL}/auth/register/request-otp`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       email: email.trim().toLowerCase(),
       name: name?.trim() || '',
     }),
-  });
-  return res.json();
+  }, 20000);
 };
 
 export const registerValidateOtpApi = async (email, otp) => {
-  const res = await fetch(`${API_BASE_URL}/auth/register/validate-otp`, {
+  const payload = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       email: email.trim().toLowerCase(),
       otp: otp?.trim() || '',
     }),
-  });
-  return res.json();
+  };
+  try {
+    return await fetchWithTimeout(`${API_BASE_URL}/auth/register/validate-otp`, payload, 12000);
+  } catch {
+    // Retry once automatically in case of transient cold-start or packet drop
+    return fetchWithTimeout(`${API_BASE_URL}/auth/register/validate-otp`, payload, 15000);
+  }
 };
 
 export const registerVerifyApi = async (payload) => {
-  const res = await fetch(`${API_BASE_URL}/auth/register/verify`, {
+  return fetchWithTimeout(`${API_BASE_URL}/auth/register/verify`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       ...payload,
       email: payload.email?.trim().toLowerCase(),
     }),
-  });
-  return res.json();
+  }, 20000);
 };
 
 export const forgotPasswordRequestOtpApi = async (email) => {
-  const res = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+  return fetchWithTimeout(`${API_BASE_URL}/auth/forgot-password`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       email: email.trim().toLowerCase(),
     }),
-  });
-  return res.json();
+  }, 20000);
 };
 
 export const validateResetOtpApi = async (email, otp) => {
-  const res = await fetch(`${API_BASE_URL}/auth/forgot-password/validate-otp`, {
+  const payload = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       email: email.trim().toLowerCase(),
       otp: otp?.trim() || '',
     }),
-  });
-  return res.json();
+  };
+  try {
+    return await fetchWithTimeout(`${API_BASE_URL}/auth/forgot-password/validate-otp`, payload, 12000);
+  } catch {
+    return fetchWithTimeout(`${API_BASE_URL}/auth/forgot-password/validate-otp`, payload, 15000);
+  }
 };
 
 export const resetPasswordWithOtpApi = async (email, otp, newPassword) => {
-  const res = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+  return fetchWithTimeout(`${API_BASE_URL}/auth/reset-password`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -147,8 +183,7 @@ export const resetPasswordWithOtpApi = async (email, otp, newPassword) => {
       otp: otp.trim(),
       newPassword,
     }),
-  });
-  return res.json();
+  }, 15000);
 };
 
 export const requestOtp = async (mobile, countryCode = '+91', mode = null) => {
