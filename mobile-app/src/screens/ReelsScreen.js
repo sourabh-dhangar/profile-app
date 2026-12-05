@@ -13,6 +13,7 @@ import {
   ScrollView,
   FlatList,
   Platform,
+  KeyboardAvoidingView,
   StatusBar,
   Share,
   Linking,
@@ -321,12 +322,23 @@ export default function ReelsScreen({
 
   // Load comments when comments modal opens
   useEffect(() => {
-    if (showCommentsModal && currentReel?._id) {
-      loadComments(currentReel._id);
+    const targetId = currentReel?._id || currentReel?.id;
+    if (showCommentsModal) {
+      if (targetId) {
+        loadComments(targetId);
+      } else {
+        setComments([]);
+        setLoadingComments(false);
+      }
     }
-  }, [showCommentsModal, currentReel?._id]);
+  }, [showCommentsModal, currentReel?._id, currentReel?.id]);
 
   const loadComments = async (id) => {
+    if (!id) {
+      setComments([]);
+      setLoadingComments(false);
+      return;
+    }
     setLoadingComments(true);
     try {
       const res = await fetchReelComments(id);
@@ -462,22 +474,25 @@ export default function ReelsScreen({
   };
 
   const handleAddComment = async () => {
-    if (!commentInput.trim()) return;
-
     if (!authToken) {
+      setShowCommentsModal(false);
       onShowToast('Please sign in to post comments', 'info');
       if (onNavigateToAuth) onNavigateToAuth();
       return;
     }
 
+    if (!commentInput.trim()) return;
+    const targetId = currentReel?._id || currentReel?.id;
+    if (!targetId) return;
+
     setSubmittingComment(true);
     try {
-      const res = await addReelComment(authToken, currentReel._id, commentInput.trim());
+      const res = await addReelComment(authToken, targetId, commentInput.trim());
       if (res?.success && res.data) {
         setComments((prev) => [res.data, ...prev]);
         setCommentsCountMap((prev) => ({
           ...prev,
-          [currentReel._id]: commentsCount + 1,
+          [targetId]: commentsCount + 1,
         }));
         setCommentInput('');
         onShowToast('Comment posted! 💬', 'success');
@@ -485,20 +500,22 @@ export default function ReelsScreen({
         onShowToast(res?.message || 'Could not post comment', 'error');
       }
     } catch (e) {
-      onShowToast('Comment submitted', 'info');
+      onShowToast('Could not post comment. Please try again.', 'error');
     } finally {
       setSubmittingComment(false);
     }
   };
 
   const handleDeleteComment = async (commentId) => {
+    const targetId = currentReel?._id || currentReel?.id;
+    if (!targetId) return;
     try {
       setComments((prev) => prev.filter((c) => c._id !== commentId));
       setCommentsCountMap((prev) => ({
         ...prev,
-        [currentReel._id]: Math.max(0, commentsCount - 1),
+        [targetId]: Math.max(0, commentsCount - 1),
       }));
-      await deleteReelComment(authToken, currentReel._id, commentId);
+      await deleteReelComment(authToken, targetId, commentId);
       onShowToast('Comment removed 🗑️', 'info');
     } catch (e) {
       onShowToast('Comment removed', 'info');
@@ -813,33 +830,6 @@ export default function ReelsScreen({
                         </View>
                       </View>
                     )}
-
-                    {/* Floating Loop Controls */}
-                    <View style={styles.loopPillContainer}>
-                      <TouchableOpacity
-                        style={styles.loopPillBtn}
-                        onPress={() => {
-                          const total = reels.length || 1;
-                          const prev = (index - 1 + total) % total;
-                          scrollToReelIndex(prev);
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={styles.loopPillIcon}>▲</Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={styles.loopPillBtn}
-                        onPress={() => {
-                          const total = reels.length || 1;
-                          const next = (index + 1) % total;
-                          scrollToReelIndex(next);
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={styles.loopPillIcon}>▼</Text>
-                      </TouchableOpacity>
-                    </View>
 
                     {/* Top Bar on Reel - Positioned smoothly below floating controls */}
                     <View style={[styles.topBar, { top: (activeFeedTab === 'forYou' ? 95 : 56) + ANDROID_STATUS_BAR }]} pointerEvents="box-none">
@@ -1219,7 +1209,10 @@ export default function ReelsScreen({
         transparent={true}
         onRequestClose={() => setShowCommentsModal(false)}
       >
-        <View style={styles.sheetBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.sheetBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.commentsSheet}>
             {/* Sheet Handle */}
             <View style={styles.sheetHandle} />
@@ -1313,37 +1306,51 @@ export default function ReelsScreen({
             )}
 
             {/* Comment Input Bar */}
-            <View style={styles.commentInputRow}>
-              <TextInput
-                style={styles.commentTextInput}
-                placeholder={
-                  authToken
-                    ? `Add comment as @${currentUser?.profile?.username || 'me'}...`
-                    : 'Sign in to add a comment...'
-                }
-                placeholderTextColor="#64748b"
-                value={commentInput}
-                onChangeText={setCommentInput}
-                editable={!submittingComment}
-                onSubmitEditing={handleAddComment}
-              />
+            {authToken ? (
+              <View style={styles.commentInputRow}>
+                <TextInput
+                  style={styles.commentTextInput}
+                  placeholder={`Add comment as @${currentUser?.profile?.username || 'me'}...`}
+                  placeholderTextColor="#64748b"
+                  value={commentInput}
+                  onChangeText={setCommentInput}
+                  editable={!submittingComment}
+                  onSubmitEditing={handleAddComment}
+                />
+                <TouchableOpacity
+                  style={[
+                    styles.sendCommentBtn,
+                    (!commentInput.trim() || submittingComment) && styles.sendCommentBtnDisabled,
+                  ]}
+                  onPress={handleAddComment}
+                  disabled={!commentInput.trim() || submittingComment}
+                >
+                  {submittingComment ? (
+                    <ActivityIndicator size="small" color="#020617" />
+                  ) : (
+                    <Text style={styles.sendCommentText}>➤</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            ) : (
               <TouchableOpacity
-                style={[
-                  styles.sendCommentBtn,
-                  (!commentInput.trim() || submittingComment) && styles.sendCommentBtnDisabled,
-                ]}
-                onPress={handleAddComment}
-                disabled={!commentInput.trim() || submittingComment}
+                style={styles.commentInputRow}
+                onPress={() => {
+                  setShowCommentsModal(false);
+                  if (onNavigateToAuth) onNavigateToAuth();
+                }}
+                activeOpacity={0.8}
               >
-                {submittingComment ? (
-                  <ActivityIndicator size="small" color="#020617" />
-                ) : (
-                  <Text style={styles.sendCommentText}>➤</Text>
-                )}
+                <Text style={styles.signInCommentPrompt}>
+                  Sign in to add a comment...
+                </Text>
+                <View style={styles.signInCommentBtn}>
+                  <Text style={styles.signInCommentBtnText}>Sign In →</Text>
+                </View>
               </TouchableOpacity>
-            </View>
+            )}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -1367,33 +1374,6 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 35,
     alignItems: 'center',
-  },
-  loopPillContainer: {
-    position: 'absolute',
-    left: 12,
-    top: '48%',
-    zIndex: 25,
-    gap: 10,
-  },
-  loopPillBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 4,
-  },
-  loopPillIcon: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '900',
   },
   centerContainer: {
     flex: 1,
@@ -2118,6 +2098,23 @@ const styles = StyleSheet.create({
     color: '#020617',
     fontSize: 14,
     fontWeight: '900',
+  },
+  signInCommentPrompt: {
+    flex: 1,
+    color: '#94a3b8',
+    fontSize: 13,
+    paddingVertical: 8,
+  },
+  signInCommentBtn: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
+  },
+  signInCommentBtnText: {
+    color: '#020617',
+    fontSize: 12,
+    fontWeight: '800',
   },
   topicFilterContainer: {
     width: '100%',

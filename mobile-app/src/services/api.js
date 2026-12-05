@@ -420,30 +420,61 @@ export const resolveAdminReport = async (token, reportId, data) => {
 };
 
 export const fetchReelComments = async (reelId) => {
-  const res = await fetch(`${API_BASE_URL}/reels/${reelId}/comments`);
-  return res.json();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(`${API_BASE_URL}/reels/${reelId}/comments`, {
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      return data || { success: false, message: `Request failed (${res.status})` };
+    }
+    return data || { success: false, message: 'Invalid server response' };
+  } finally {
+    clearTimeout(timeoutId);
+  }
 };
 
 export const addReelComment = async (token, reelId, text) => {
-  const res = await fetch(`${API_BASE_URL}/reels/${reelId}/comments`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ text }),
-  });
-  return res.json();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(`${API_BASE_URL}/reels/${reelId}/comments`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ text }),
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      return data || { success: false, message: `Request failed (${res.status})` };
+    }
+    return data || { success: false, message: 'Invalid server response' };
+  } finally {
+    clearTimeout(timeoutId);
+  }
 };
 
 export const deleteReelComment = async (token, reelId, commentId) => {
-  const res = await fetch(`${API_BASE_URL}/reels/${reelId}/comments/${commentId}`, {
-    method: 'DELETE',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  return res.json();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(`${API_BASE_URL}/reels/${reelId}/comments/${commentId}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => null);
+    return data || { success: res.ok };
+  } finally {
+    clearTimeout(timeoutId);
+  }
 };
 
 export const fetchFollowingReels = async (token, page = 1, limit = 20) => {

@@ -92,15 +92,6 @@ export default function LoginScreen({
     }
   };
 
-  // Helper: Autofill Super Admin credentials
-  const handleFillAdmin = () => {
-    resetFeedback();
-    setAuthMode('signin');
-    setEmail('admin@myprofile.com');
-    setPassword('Admin@myprofile2026!');
-    toast('Autofilled Super Admin credentials', 'info');
-  };
-
   // ==========================================
   // 1. SIGN IN (Email + Password)
   // ==========================================
@@ -685,17 +676,6 @@ export default function LoginScreen({
               )}
             </TouchableOpacity>
 
-            {/* Quick Fill Super Admin */}
-            <TouchableOpacity
-              style={styles.adminQuickFillBtn}
-              onPress={handleFillAdmin}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.adminQuickFillText}>
-                🛡️ Fill Super Admin (<Text style={styles.codeText}>admin@myprofile.com</Text>)
-              </Text>
-            </TouchableOpacity>
-
             <TouchableOpacity
               style={styles.switchModeRow}
               onPress={() => switchMode('signup')}
@@ -788,10 +768,10 @@ export default function LoginScreen({
             <TouchableOpacity
               style={[
                 styles.submitBtn,
-                (!fullName.trim() || !email.trim() || loading) && styles.submitBtnDisabled,
+                (!fullName.trim() || !email.trim() || !ageConfirmed || loading) && styles.submitBtnDisabled,
               ]}
               onPress={handleRegisterSendOtp}
-              disabled={loading || !fullName.trim() || !email.trim()}
+              disabled={loading || !fullName.trim() || !email.trim() || !ageConfirmed}
               activeOpacity={0.8}
             >
               {loading ? (
@@ -1592,23 +1572,6 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     fontSize: 14,
     letterSpacing: -0.2,
-  },
-  adminQuickFillBtn: {
-    paddingVertical: 8,
-    borderRadius: 10,
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  adminQuickFillText: {
-    fontSize: 11,
-    color: '#94a3b8',
-    fontWeight: '600',
-  },
-  codeText: {
-    color: '#38bdf8',
-    fontFamily: 'monospace',
   },
   switchModeRow: {
     alignItems: 'center',

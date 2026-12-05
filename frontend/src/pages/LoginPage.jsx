@@ -78,14 +78,6 @@ const LoginPage = () => {
     setCity('');
   };
 
-  // Helper: Autofill Admin credentials for instant review
-  const handleFillAdmin = () => {
-    resetMessages();
-    setMode('signin');
-    setEmail('admin@myprofile.com');
-    setPassword('Admin@myprofile2026!');
-  };
-
   // 1. Direct Email + Password Sign In
   const handleSignIn = async (e) => {
     e.preventDefault();
@@ -598,18 +590,6 @@ const LoginPage = () => {
                 </>
               )}
             </button>
-
-            {/* Admin Quick Fill Pill */}
-            <div className="pt-2 text-center">
-              <button
-                type="button"
-                onClick={handleFillAdmin}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-400 hover:text-slate-200 transition-colors"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Fill Super Admin (<code>admin@myprofile.com</code>)</span>
-              </button>
-            </div>
           </form>
         )}
 
@@ -686,8 +666,8 @@ const LoginPage = () => {
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+              disabled={loading || !ageConfirmed}
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <span>Sending Code via Nodemailer...</span>
