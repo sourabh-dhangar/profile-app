@@ -42,6 +42,7 @@ import BookingModal from '../components/BookingModal';
 import ReviewModal from '../components/ReviewModal';
 import { useToast } from '../components/Toast';
 import { getDomainConfig } from '../config/domainConfig';
+import QRCodeImage from '../components/QRCodeImage';
 
 
 const CATEGORY_ICONS = {
@@ -1761,15 +1762,14 @@ const PublicProfilePage = () => {
                 </p>
               )}
 
-              {profile.qrCodeUrl && (
-                <div className="p-3 bg-white border-2 border-slate-200 rounded-2xl inline-block shadow-inner mb-3">
-                  <img
-                    src={profile.qrCodeUrl}
-                    alt="Profile QR Code"
-                    className="w-48 h-48 mx-auto"
-                  />
-                </div>
-              )}
+              <div className="p-3 bg-white border-2 border-slate-200 rounded-2xl inline-block shadow-inner mb-3">
+                <QRCodeImage
+                  value={`${window.location.origin}/p/${profile.username}`}
+                  size={192}
+                  alt="Profile QR Code"
+                  className="w-48 h-48 mx-auto"
+                />
+              </div>
 
               <p className="text-xs font-black text-slate-900 uppercase tracking-wide">
                 📱 Scan to View Services & Contact

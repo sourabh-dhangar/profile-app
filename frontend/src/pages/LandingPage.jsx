@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import QRCodeImage from '../components/QRCodeImage';
 import {
   Sparkles,
   Search,
@@ -58,7 +59,6 @@ const LandingPage = () => {
   const APK_DOWNLOAD_URL = 'https://play.google.com/store/apps/details?id=com.sourabh.myprofile';
   const EXPO_PROJECT_URL = 'https://expo.dev/accounts/sourabh-dhangar/projects/myprofile';
   const EXPO_BUILDS_URL = 'https://expo.dev/accounts/sourabh-dhangar/projects/myprofile/builds';
-  const QR_CODE_URL = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.sourabh.myprofile&bgcolor=ffffff&color=020617&margin=10';
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -335,7 +335,7 @@ const LandingPage = () => {
   const faqItems = [
     {
       q: 'How do I download and install the MyProfile mobile app?',
-      a: 'You can download the standalone Android APK (v1.0.0, 52MB) directly by clicking "Download Android APK" on this page, or by scanning the QR code with your smartphone camera. After downloading, tap the APK in your notification bar and select "Install". You can also inspect the build or test with Expo Go directly via the Expo Developer Hub.'
+      a: 'You can install the official MyProfile Android app directly from Google Play Store by clicking "Get it on Google Play" on this page, or by scanning the QR code with your smartphone camera.'
     },
     {
       q: 'Do I get instant updates without reinstalling the app?',
@@ -388,7 +388,7 @@ const LandingPage = () => {
                 Mobile App Live
               </span>
               <span className="text-slate-300 hidden sm:inline">•</span>
-              <span className="text-slate-200">Standalone Android APK (v1.0.0) Ready on Expo EAS</span>
+              <span className="text-slate-200">Official Android App Live on Google Play Store</span>
               <a
                 href="#download-app"
                 className="text-emerald-400 hover:text-emerald-300 underline font-bold inline-flex items-center space-x-1 ml-auto"
@@ -424,7 +424,7 @@ const LandingPage = () => {
                   <Download className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 stroke-[2.5]" />
                 </div>
                 <div className="text-left">
-                  <span className="block leading-tight">Download Android APK</span>
+                  <span className="block leading-tight">Get it on Google Play</span>
                   <span className="text-[10px] font-bold text-slate-900/80 block">v1.0.0 • 52 MB • Direct Link</span>
                 </div>
               </a>
@@ -669,9 +669,10 @@ const LandingPage = () => {
 
                 {/* High Res QR Box */}
                 <div className="p-4 rounded-2xl bg-white shadow-2xl ring-4 ring-emerald-500/30 group hover:scale-105 transition-transform duration-200">
-                  <img
-                    src={QR_CODE_URL}
-                    alt="Scan to Download MyProfile Android APK"
+                  <QRCodeImage
+                    value={APK_DOWNLOAD_URL}
+                    size={224}
+                    alt="Scan to Open MyProfile on Google Play Store"
                     className="w-48 h-48 sm:w-56 sm:h-56 object-contain"
                   />
                 </div>
@@ -681,7 +682,7 @@ const LandingPage = () => {
                     Instant Camera QR Scanner
                   </p>
                   <p className="text-[11px] text-slate-400 max-w-xs">
-                    Point your iPhone or Android camera to immediately download the standalone APK file without typing any URL.
+                    Point your smartphone camera to open MyProfile directly on Google Play Store without typing any URL.
                   </p>
                 </div>
 
@@ -694,7 +695,7 @@ const LandingPage = () => {
                     className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-500/20 active:scale-98 transition-all"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Download APK Directly (52 MB)</span>
+                    <span>Get it on Google Play Store</span>
                   </a>
 
                   <button
@@ -705,12 +706,12 @@ const LandingPage = () => {
                     {copiedLink ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-400">Download Link Copied to Clipboard!</span>
+                        <span className="text-emerald-400">Play Store Link Copied!</span>
                       </>
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5" />
-                        <span>Copy APK Link to Send via WhatsApp</span>
+                        <span>Copy Play Store Link for WhatsApp</span>
                       </>
                     )}
                   </button>
@@ -865,7 +866,7 @@ const LandingPage = () => {
               Android App Ready
             </p>
             <p className="text-xs sm:text-sm font-semibold text-white">Expo EAS Production</p>
-            <p className="text-[11px] text-slate-400">Direct standalone APK install</p>
+            <p className="text-[11px] text-slate-400">Official Google Play Store app</p>
           </div>
         </div>
       </section>
@@ -1196,7 +1197,7 @@ const LandingPage = () => {
                 className="w-full sm:w-auto px-8 py-4 rounded-xl glass-panel hover:bg-slate-800 text-emerald-300 hover:text-white font-bold text-base transition-all flex items-center justify-center space-x-2 border border-emerald-500/40"
               >
                 <Download className="w-5 h-5 text-emerald-400" />
-                <span>Download Android APK</span>
+                <span>Get it on Google Play</span>
               </a>
             </div>
 

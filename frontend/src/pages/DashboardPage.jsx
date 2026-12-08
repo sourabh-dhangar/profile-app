@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
 import { getDomainConfig } from '../config/domainConfig';
+import QRCodeImage from '../components/QRCodeImage';
 import {
   User,
   Camera,
@@ -2837,13 +2838,12 @@ const DashboardPage = () => {
           <div className="w-full max-w-sm glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-5">
             <h3 className="text-lg font-bold text-white">{profile?.name}</h3>
             <p className="text-xs text-slate-400">Scan to open digital identity</p>
-            {profile?.qrCodeUrl && (
-              <img
-                src={profile.qrCodeUrl}
-                alt="Profile QR Code"
-                className="w-60 h-60 mx-auto rounded-2xl p-3 bg-white shadow-2xl"
-              />
-            )}
+            <QRCodeImage
+              value={profileUrl}
+              size={240}
+              alt="Profile QR Code"
+              className="w-60 h-60 mx-auto rounded-2xl p-3 bg-white shadow-2xl"
+            />
             <p className="text-xs font-mono text-emerald-400">{profileUrl}</p>
             <button
               type="button"
