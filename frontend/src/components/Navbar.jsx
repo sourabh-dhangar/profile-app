@@ -116,10 +116,11 @@ const Navbar = () => {
           <div className="hidden md:flex items-center space-x-1.5 lg:space-x-2">
             <Link
               to="/discover"
-              className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${isActive('/discover')
+              className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${
+                isActive('/discover')
                   ? 'bg-slate-800/90 text-white border border-emerald-500/30 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-                }`}
+              }`}
               title="Discover Creators & Businesses"
             >
               <Compass className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -128,10 +129,11 @@ const Navbar = () => {
 
             <Link
               to="/reels"
-              className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${isActive('/reels')
+              className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${
+                isActive('/reels')
                   ? 'bg-slate-800/90 text-white border border-teal-500/30 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-                }`}
+              }`}
               title="60s Video Reels"
             >
               <Film className="w-4 h-4 text-teal-400 shrink-0" />
@@ -161,10 +163,11 @@ const Navbar = () => {
             {user && (
               <Link
                 to="/messages"
-                className={`relative flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${isActive('/messages')
+                className={`relative flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${
+                  isActive('/messages')
                     ? 'bg-slate-800/90 text-white border border-emerald-500/30 shadow-sm'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-                  }`}
+                }`}
                 title="Direct Messages & Chat"
               >
                 <div className="relative">
@@ -182,10 +185,11 @@ const Navbar = () => {
             {user?.role === 'admin' && (
               <Link
                 to="/admin"
-                className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${isActive('/admin')
+                className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${
+                  isActive('/admin')
                     ? 'bg-amber-400/20 text-amber-200 border border-amber-400/40 shadow-sm'
                     : 'text-amber-400 hover:bg-amber-400/10'
-                  }`}
+                }`}
                 title="Admin Control Panel"
               >
                 <Shield className="w-4 h-4 shrink-0" />
@@ -197,10 +201,11 @@ const Navbar = () => {
               <div className="flex items-center space-x-1.5 pl-2 border-l border-slate-800">
                 <Link
                   to="/dashboard"
-                  className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-semibold transition-all ${isActive('/dashboard')
+                  className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-semibold transition-all ${
+                    isActive('/dashboard')
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
                       : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20'
-                    }`}
+                  }`}
                   title="Creator Dashboard"
                 >
                   <LayoutDashboard className="w-4 h-4 shrink-0" />
@@ -328,10 +333,11 @@ const Navbar = () => {
               <Link
                 to="/discover"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive('/discover')
+                className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
+                  isActive('/discover')
                     ? 'bg-emerald-500/10 border-emerald-500/30 text-white'
                     : 'bg-slate-900/50 border-slate-800/70 text-slate-300 hover:text-white hover:bg-slate-850'
-                  }`}
+                }`}
               >
                 <div className="flex items-center space-x-3">
                   <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
@@ -348,10 +354,11 @@ const Navbar = () => {
               <Link
                 to="/reels"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive('/reels')
+                className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
+                  isActive('/reels')
                     ? 'bg-teal-500/10 border-teal-500/30 text-white'
                     : 'bg-slate-900/50 border-slate-800/70 text-slate-300 hover:text-white hover:bg-slate-850'
-                  }`}
+                }`}
               >
                 <div className="flex items-center space-x-3">
                   <div className="w-9 h-9 rounded-lg bg-teal-500/10 flex items-center justify-center border border-teal-500/20">
@@ -374,10 +381,11 @@ const Navbar = () => {
                 <Link
                   to="/messages"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive('/messages')
+                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
+                    isActive('/messages')
                       ? 'bg-emerald-500/10 border-emerald-500/30 text-white'
                       : 'bg-slate-900/50 border-slate-800/70 text-slate-300 hover:text-white hover:bg-slate-850'
-                    }`}
+                  }`}
                 >
                   <div className="flex items-center space-x-3">
                     <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
@@ -402,10 +410,11 @@ const Navbar = () => {
                 <Link
                   to="/dashboard"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive('/dashboard')
+                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
+                    isActive('/dashboard')
                       ? 'bg-emerald-500/10 border-emerald-500/30 text-white'
                       : 'bg-slate-900/50 border-slate-800/70 text-slate-300 hover:text-white hover:bg-slate-850'
-                    }`}
+                  }`}
                 >
                   <div className="flex items-center space-x-3">
                     <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
@@ -424,10 +433,11 @@ const Navbar = () => {
                 <Link
                   to="/admin"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive('/admin')
+                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
+                    isActive('/admin')
                       ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
                       : 'bg-slate-900/50 border-slate-800/70 text-amber-400 hover:bg-slate-850'
-                    }`}
+                  }`}
                 >
                   <div className="flex items-center space-x-3">
                     <div className="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center border border-amber-500/20">
