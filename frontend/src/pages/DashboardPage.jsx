@@ -147,6 +147,8 @@ const DashboardPage = () => {
   const [uploadedReelFileName, setUploadedReelFileName] = useState('');
   const [reelUploadSource, setReelUploadSource] = useState('gallery'); // 'gallery' | 'url'
   const [reelFilePreviewUrl, setReelFilePreviewUrl] = useState('');
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
   const reelFileInputRef = useRef(null);
   const photoFileInputRef = useRef(null);
 
@@ -443,6 +445,53 @@ const DashboardPage = () => {
       } catch (fbErr) {
         toast.error('Failed to upload photo');
       }
+    }
+  };
+
+  const handleCoverUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCover(true);
+    try {
+      toast.info('Uploading cover photo from gallery...');
+      const cloudResult = await uploadToCloudinary(file, null, 'covers');
+      if (cloudResult?.url) {
+        setFormData((prev) => ({ ...prev, coverPhotoUrl: cloudResult.url }));
+        toast.success('Cover photo uploaded! Click Save Changes to publish.');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to upload cover photo');
+    } finally {
+      setUploadingCover(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleGalleryFilesUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploadingGallery(true);
+    try {
+      toast.info(`Uploading ${files.length} photo${files.length > 1 ? 's' : ''} from gallery...`);
+      const uploaded = [];
+      for (const file of files.slice(0, 8)) {
+        const cloudResult = await uploadToCloudinary(file, null, 'gallery');
+        if (cloudResult?.url) {
+          uploaded.push({ url: cloudResult.url, caption: '' });
+        }
+      }
+      if (uploaded.length > 0) {
+        setFormData((prev) => ({
+          ...prev,
+          galleryImages: [...(prev.galleryImages || []), ...uploaded].slice(0, 12),
+        }));
+        toast.success(`${uploaded.length} gallery photo${uploaded.length > 1 ? 's' : ''} added! Click Save Changes.`);
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to upload gallery photo');
+    } finally {
+      setUploadingGallery(false);
+      e.target.value = '';
     }
   };
 
@@ -803,7 +852,7 @@ const DashboardPage = () => {
             <div className="flex items-center space-x-2 mt-1.5 flex-wrap gap-y-1">
               <label className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 rounded-lg border border-emerald-500/20 transition-colors">
                 <Camera className="w-3 h-3" />
-                <span>Upload Avatar (Cloudinary)</span>
+                <span>Choose DP from Gallery</span>
                 <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
               </label>
             </div>
@@ -987,6 +1036,28 @@ const DashboardPage = () => {
                   >
                     {saving ? 'Saving...' : 'Save Changes'}
                   </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800">
+                  <div className="flex items-center space-x-3 min-w-0">
+                    <img
+                      src={
+                        profile?.photoUrl ||
+                        'https://ui-avatars.com/api/?name=User&background=1e293b&color=94a3b8&size=256'
+                      }
+                      alt="Profile DP"
+                      className="w-12 h-12 rounded-xl object-cover ring-2 ring-emerald-500/30 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-white">Profile Picture (DP)</p>
+                      <p className="text-[11px] text-slate-400 truncate">Upload directly from your device gallery</p>
+                    </div>
+                  </div>
+                  <label className="shrink-0 inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold cursor-pointer transition-colors">
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>Choose from Gallery</span>
+                    <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+                  </label>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1305,17 +1376,39 @@ const DashboardPage = () => {
                         className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
                       />
                     </div>
-                    <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                        🖼️ Website Cover Photo URL
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.coverPhotoUrl || ''}
-                        onChange={(e) => setFormData({ ...formData, coverPhotoUrl: e.target.value })}
-                        placeholder="https://... (Optional hero showcase image)"
-                        className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
-                      />
+                    <div className="sm:col-span-2 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="block text-[11px] font-medium text-slate-400">
+                          🖼️ Website Cover Photo
+                        </label>
+                        <label className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold cursor-pointer transition-colors">
+                          <UploadCloud className="w-3 h-3" />
+                          <span>{uploadingCover ? 'Uploading...' : 'Choose Cover from Gallery'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleCoverUpload}
+                            disabled={uploadingCover}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {formData.coverPhotoUrl && (
+                          <img
+                            src={formData.coverPhotoUrl}
+                            alt="Cover preview"
+                            className="w-16 h-9 rounded-lg object-cover border border-slate-700 shrink-0"
+                          />
+                        )}
+                        <input
+                          type="text"
+                          value={formData.coverPhotoUrl || ''}
+                          onChange={(e) => setFormData({ ...formData, coverPhotoUrl: e.target.value })}
+                          placeholder="Choose from gallery or paste image URL (https://...)"
+                          className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                        />
+                      </div>
                     </div>
                     <div>
                       <label className="block text-[11px] font-medium text-slate-400 mb-1">
@@ -1433,25 +1526,46 @@ const DashboardPage = () => {
 
                   {/* Website Gallery Image URLs */}
                   <div className="pt-2 border-t border-slate-800/80 space-y-2">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <label className="text-[11px] font-semibold text-slate-300">
                         🖼️ Website Gallery Photos ({(formData.galleryImages || []).length})
                       </label>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            galleryImages: [...(prev.galleryImages || []), { url: '', caption: '' }],
-                          }))
-                        }
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold hover:bg-emerald-500/20"
-                      >
-                        + Add Photo URL
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <label className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold hover:bg-emerald-500/25 cursor-pointer">
+                          <UploadCloud className="w-3 h-3" />
+                          <span>{uploadingGallery ? 'Uploading...' : '+ Upload from Gallery'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            onChange={handleGalleryFilesUpload}
+                            disabled={uploadingGallery}
+                            className="hidden"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              galleryImages: [...(prev.galleryImages || []), { url: '', caption: '' }],
+                            }))
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-bold hover:text-white"
+                        >
+                          + Add URL
+                        </button>
+                      </div>
                     </div>
                     {(formData.galleryImages || []).map((g, gIdx) => (
                       <div key={gIdx} className="flex gap-2 items-center">
+                        {g.url && (
+                          <img
+                            src={g.url}
+                            alt={g.caption || `Gallery ${gIdx + 1}`}
+                            className="w-9 h-9 rounded-lg object-cover border border-slate-700 shrink-0"
+                          />
+                        )}
                         <input
                           type="url"
                           value={g.url || ''}

@@ -116,11 +116,10 @@ const Navbar = () => {
           <div className="hidden md:flex items-center space-x-1.5 lg:space-x-2">
             <Link
               to="/discover"
-              className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${
-                isActive('/discover')
+              className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${isActive('/discover')
                   ? 'bg-slate-800/90 text-white border border-emerald-500/30 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-              }`}
+                }`}
               title="Discover Creators & Businesses"
             >
               <Compass className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -129,11 +128,10 @@ const Navbar = () => {
 
             <Link
               to="/reels"
-              className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${
-                isActive('/reels')
+              className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${isActive('/reels')
                   ? 'bg-slate-800/90 text-white border border-teal-500/30 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-              }`}
+                }`}
               title="60s Video Reels"
             >
               <Film className="w-4 h-4 text-teal-400 shrink-0" />
@@ -142,11 +140,11 @@ const Navbar = () => {
 
             {/* Direct Mobile App APK Download CTA */}
             <a
-              href="https://expo.dev/artifacts/eas/97DI6HgeoHcMb4Zp-HY0xIet3eatJhtBf72_O_tHxhI.apk"
+              href="https://play.google.com/store/apps/details?id=com.sourabh.myprofile"
               target="_blank"
               rel="noopener noreferrer"
               className="relative flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition-all shadow-sm shadow-emerald-500/10 group"
-              title="Download Android APK (Direct Link, 52MB)"
+              title="Get MyProfile on Google Play Store"
             >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -155,7 +153,7 @@ const Navbar = () => {
               <Smartphone className="w-4 h-4 text-emerald-400 shrink-0 group-hover:scale-110 transition-transform" />
               <span>Get App</span>
               <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                APK
+                Play
               </span>
             </a>
 
@@ -163,11 +161,10 @@ const Navbar = () => {
             {user && (
               <Link
                 to="/messages"
-                className={`relative flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${
-                  isActive('/messages')
+                className={`relative flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${isActive('/messages')
                     ? 'bg-slate-800/90 text-white border border-emerald-500/30 shadow-sm'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-                }`}
+                  }`}
                 title="Direct Messages & Chat"
               >
                 <div className="relative">
@@ -185,11 +182,10 @@ const Navbar = () => {
             {user?.role === 'admin' && (
               <Link
                 to="/admin"
-                className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${
-                  isActive('/admin')
+                className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${isActive('/admin')
                     ? 'bg-amber-400/20 text-amber-200 border border-amber-400/40 shadow-sm'
                     : 'text-amber-400 hover:bg-amber-400/10'
-                }`}
+                  }`}
                 title="Admin Control Panel"
               >
                 <Shield className="w-4 h-4 shrink-0" />
@@ -201,11 +197,10 @@ const Navbar = () => {
               <div className="flex items-center space-x-1.5 pl-2 border-l border-slate-800">
                 <Link
                   to="/dashboard"
-                  className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-semibold transition-all ${
-                    isActive('/dashboard')
+                  className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-semibold transition-all ${isActive('/dashboard')
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
                       : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20'
-                  }`}
+                    }`}
                   title="Creator Dashboard"
                 >
                   <LayoutDashboard className="w-4 h-4 shrink-0" />
@@ -333,11 +328,10 @@ const Navbar = () => {
               <Link
                 to="/discover"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                  isActive('/discover')
+                className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive('/discover')
                     ? 'bg-emerald-500/10 border-emerald-500/30 text-white'
                     : 'bg-slate-900/50 border-slate-800/70 text-slate-300 hover:text-white hover:bg-slate-850'
-                }`}
+                  }`}
               >
                 <div className="flex items-center space-x-3">
                   <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
@@ -354,11 +348,10 @@ const Navbar = () => {
               <Link
                 to="/reels"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                  isActive('/reels')
+                className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive('/reels')
                     ? 'bg-teal-500/10 border-teal-500/30 text-white'
                     : 'bg-slate-900/50 border-slate-800/70 text-slate-300 hover:text-white hover:bg-slate-850'
-                }`}
+                  }`}
               >
                 <div className="flex items-center space-x-3">
                   <div className="w-9 h-9 rounded-lg bg-teal-500/10 flex items-center justify-center border border-teal-500/20">
@@ -381,11 +374,10 @@ const Navbar = () => {
                 <Link
                   to="/messages"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                    isActive('/messages')
+                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive('/messages')
                       ? 'bg-emerald-500/10 border-emerald-500/30 text-white'
                       : 'bg-slate-900/50 border-slate-800/70 text-slate-300 hover:text-white hover:bg-slate-850'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center space-x-3">
                     <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
@@ -410,11 +402,10 @@ const Navbar = () => {
                 <Link
                   to="/dashboard"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                    isActive('/dashboard')
+                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive('/dashboard')
                       ? 'bg-emerald-500/10 border-emerald-500/30 text-white'
                       : 'bg-slate-900/50 border-slate-800/70 text-slate-300 hover:text-white hover:bg-slate-850'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center space-x-3">
                     <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
@@ -433,11 +424,10 @@ const Navbar = () => {
                 <Link
                   to="/admin"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                    isActive('/admin')
+                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive('/admin')
                       ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
                       : 'bg-slate-900/50 border-slate-800/70 text-amber-400 hover:bg-slate-850'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center space-x-3">
                     <div className="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center border border-amber-500/20">
@@ -456,7 +446,7 @@ const Navbar = () => {
             {/* Direct Mobile App APK Download Banner */}
             <div className="pt-1">
               <a
-                href="https://expo.dev/artifacts/eas/97DI6HgeoHcMb4Zp-HY0xIet3eatJhtBf72_O_tHxhI.apk"
+                href="https://play.google.com/store/apps/details?id=com.sourabh.myprofile"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-between p-3.5 rounded-xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-slate-900/60 border border-emerald-500/30 hover:border-emerald-500/50 transition-all group"
@@ -467,12 +457,12 @@ const Navbar = () => {
                   </div>
                   <div>
                     <div className="flex items-center space-x-1.5">
-                      <p className="text-sm font-bold text-emerald-200">Download Mobile App</p>
+                      <p className="text-sm font-bold text-emerald-200">Get MyProfile App</p>
                       <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        APK
+                        Play Store
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400">Direct Android build • 52MB</p>
+                    <p className="text-xs text-slate-400">Official Android App on Google Play</p>
                   </div>
                 </div>
                 <div className="p-2 rounded-lg bg-emerald-500/20 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-colors">

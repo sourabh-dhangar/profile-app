@@ -59,13 +59,13 @@ const Footer = () => {
             <ul className="space-y-2 text-xs text-slate-400">
               <li>
                 <a
-                  href="https://expo.dev/artifacts/eas/97DI6HgeoHcMb4Zp-HY0xIet3eatJhtBf72_O_tHxhI.apk"
+                  href="https://play.google.com/store/apps/details?id=com.sourabh.myprofile"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center space-x-1.5 text-emerald-300 font-bold hover:text-emerald-200 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Download Android APK (Latest v2.2)</span>
+                  <span>Get it on Google Play</span>
                 </a>
               </li>
               <li>

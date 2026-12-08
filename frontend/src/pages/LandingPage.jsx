@@ -55,10 +55,10 @@ const LandingPage = () => {
   const [copiedLink, setCopiedLink] = useState(false);
   const navigate = useNavigate();
 
-  const APK_DOWNLOAD_URL = 'https://expo.dev/artifacts/eas/97DI6HgeoHcMb4Zp-HY0xIet3eatJhtBf72_O_tHxhI.apk';
+  const APK_DOWNLOAD_URL = 'https://play.google.com/store/apps/details?id=com.sourabh.myprofile';
   const EXPO_PROJECT_URL = 'https://expo.dev/accounts/sourabh-dhangar/projects/myprofile';
   const EXPO_BUILDS_URL = 'https://expo.dev/accounts/sourabh-dhangar/projects/myprofile/builds';
-  const QR_CODE_URL = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=https%3A%2F%2Fexpo.dev%2Fartifacts%2Feas%2F97DI6HgeoHcMb4Zp-HY0xIet3eatJhtBf72_O_tHxhI.apk&bgcolor=ffffff&color=020617&margin=10';
+  const QR_CODE_URL = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.sourabh.myprofile&bgcolor=ffffff&color=020617&margin=10';
 
   const handleSearch = (e) => {
     e.preventDefault();
