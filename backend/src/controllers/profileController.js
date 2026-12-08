@@ -156,10 +156,32 @@ const updateMyProfile = async (req, res, next) => {
             subtitle: String(h.subtitle || '').trim().slice(0, 100),
           }));
       }
+      if (sanitizedBusiness.domainFields && typeof sanitizedBusiness.domainFields === 'object' && !Array.isArray(sanitizedBusiness.domainFields)) {
+        const cleanDomainFields = {};
+        Object.entries(sanitizedBusiness.domainFields).slice(0, 20).forEach(([k, v]) => {
+          const cleanKey = String(k || '').trim().slice(0, 50);
+          const cleanVal = String(v ?? '').trim().slice(0, 200);
+          if (cleanKey && cleanVal) {
+            cleanDomainFields[cleanKey] = cleanVal;
+          }
+        });
+        sanitizedBusiness.domainFields = cleanDomainFields;
+      }
+      if (Array.isArray(sanitizedBusiness.customFields)) {
+        sanitizedBusiness.customFields = sanitizedBusiness.customFields
+          .filter((f) => f && f.label && f.value)
+          .slice(0, 12)
+          .map((f) => ({
+            icon: String(f.icon || '✨').trim().slice(0, 8),
+            label: String(f.label || '').trim().slice(0, 60),
+            value: String(f.value || '').trim().slice(0, 200),
+          }));
+      }
       profile.businessDetails = {
         ...((profile.businessDetails && profile.businessDetails.toObject) ? profile.businessDetails.toObject() : profile.businessDetails || {}),
         ...sanitizedBusiness,
       };
+      profile.markModified('businessDetails');
     }
     if (req.body.photoUrl !== undefined) profile.photoUrl = req.body.photoUrl ? normalizeMediaUrl(req.body.photoUrl, 'image') : '';
     if (req.body.verifiedBadge !== undefined) profile.verifiedBadge = req.body.verifiedBadge;

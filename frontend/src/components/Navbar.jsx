@@ -89,7 +89,7 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="sticky top-0 z-50 glass-panel border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <nav className={`sticky top-0 z-50 border-b border-slate-800/80 backdrop-blur-md transition-colors ${isMobileMenuOpen ? 'bg-[#020617]' : 'bg-[#020617]/95'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Brand Logo */}
@@ -290,13 +290,13 @@ const Navbar = () => {
         <>
           {/* Backdrop Overlay */}
           <div
-            className="fixed inset-0 top-16 bg-slate-950/80 backdrop-blur-sm z-40 md:hidden"
+            className="fixed inset-0 top-16 bg-black/80 backdrop-blur-md z-40 md:hidden"
             onClick={() => setIsMobileMenuOpen(false)}
             aria-hidden="true"
           />
 
           {/* Slide-down Menu Content */}
-          <div className="fixed top-16 left-0 right-0 max-h-[calc(100vh-4rem)] overflow-y-auto glass-panel border-b border-slate-800 bg-slate-950/98 p-4 z-50 md:hidden animate-slide-up shadow-2xl space-y-4">
+          <div className="fixed top-16 left-0 right-0 max-h-[calc(100vh-4rem)] overflow-y-auto border-b border-slate-800 bg-[#020617] p-4 z-50 md:hidden animate-slide-up shadow-2xl space-y-4">
             {/* User Profile Card (if logged in) */}
             {user && (
               <div className="p-3.5 rounded-2xl bg-gradient-to-r from-slate-900/90 to-slate-850/80 border border-slate-800/80 shadow-inner">

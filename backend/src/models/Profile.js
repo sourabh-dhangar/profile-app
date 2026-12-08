@@ -77,6 +77,17 @@ const ProfileSchema = new mongoose.Schema({
         caption: { type: String, default: '' },
       },
     ],
+    domainFields: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
+    customFields: [
+      {
+        icon: { type: String, default: '✨' },
+        label: { type: String, default: '' },
+        value: { type: String, default: '' },
+      },
+    ],
   },
 
   bio: {

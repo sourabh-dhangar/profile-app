@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
+import { getDomainConfig } from '../config/domainConfig';
 import {
   User,
   Camera,
@@ -87,7 +88,10 @@ const DashboardPage = () => {
     city: '',
     profileType: 'Personal',
     category: 'IT & Software',
+    customCategory: '',
     subCategory: '',
+    domainFields: {},
+    customFields: [],
     businessName: '',
     heroHeadline: '',
     tagline: '',
@@ -196,7 +200,14 @@ const DashboardPage = () => {
           city: p.city || '',
           profileType: p.profileType || 'Personal',
           category: p.category || 'IT & Software',
+          customCategory: p.customCategory || '',
           subCategory: p.subCategory || '',
+          domainFields: p.businessDetails?.domainFields && typeof p.businessDetails.domainFields === 'object'
+            ? p.businessDetails.domainFields
+            : {},
+          customFields: Array.isArray(p.businessDetails?.customFields)
+            ? p.businessDetails.customFields
+            : [],
           businessName: p.businessDetails?.businessName || '',
           heroHeadline: p.businessDetails?.heroHeadline || '',
           tagline: p.businessDetails?.tagline || '',
@@ -325,6 +336,7 @@ const DashboardPage = () => {
         city: formData.city,
         profileType: formData.profileType,
         category: formData.category,
+        customCategory: formData.customCategory || '',
         subCategory: formData.subCategory,
         businessDetails: {
           businessName: formData.businessName || '',
@@ -340,6 +352,8 @@ const DashboardPage = () => {
           gstNumber: formData.gstNumber || '',
           highlights: (formData.highlights || []).filter((h) => h && (h.title?.trim() || h.subtitle?.trim())),
           galleryImages: (formData.galleryImages || []).filter((g) => g && g.url?.trim()),
+          domainFields: formData.domainFields || {},
+          customFields: (formData.customFields || []).filter((f) => f && f.label?.trim() && f.value?.trim()),
         },
         theme: formData.theme,
         contactDetails: {
@@ -1039,6 +1053,7 @@ const DashboardPage = () => {
                       <option value="Real Estate">🏢 Real Estate & Property</option>
                       <option value="Jobs & Employment">💼 Jobs & Recruitment</option>
                       <option value="IT & Software">💻 IT & Software / Freelancer</option>
+                      <option value="Finance & Accounting">📊 Finance, CA & Accounting</option>
                       <option value="Salon & Beauty">💇 Salon, Spa & Beauty Lounge</option>
                       <option value="Fitness & Health">🏋️ Gym, Fitness & Personal Trainer</option>
                       <option value="Doctor & Clinic">🩺 Doctor, Clinic & Healthcare</option>
@@ -1066,6 +1081,8 @@ const DashboardPage = () => {
                           ? 'e.g. Bridal Hair & Spa Lounge'
                           : formData.category === 'IT & Software'
                           ? 'e.g. Cloud Solutions & Full Stack Engineer'
+                          : formData.category === 'Finance & Accounting'
+                          ? 'e.g. Chartered Accountant & Tax Advisor'
                           : formData.category === 'Doctor & Clinic'
                           ? 'e.g. Consultant Dermatologist'
                           : 'e.g. Main specialty or service'
@@ -1074,6 +1091,172 @@ const DashboardPage = () => {
                     />
                   </div>
                 </div>
+
+                {formData.category === 'Custom Category' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                      Custom Category Name
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.customCategory || ''}
+                      onChange={(e) => setFormData({ ...formData, customCategory: e.target.value })}
+                      placeholder="e.g. Event Management, Interior Design, Astrology..."
+                      className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-emerald-500/40 text-white text-xs focus:outline-none focus:border-emerald-400"
+                    />
+                  </div>
+                )}
+
+                {/* Domain-Specific Fields & Custom Profile Fields */}
+                {(() => {
+                  const domainCfg = getDomainConfig(formData.category);
+                  return (
+                    <div className="p-4 rounded-2xl bg-slate-900/60 border border-emerald-500/20 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                        <div>
+                          <span className="text-xs font-bold text-emerald-300 flex items-center space-x-1.5">
+                            <span>{domainCfg.icon}</span>
+                            <span>{formData.category === 'Custom Category' ? (formData.customCategory || 'Custom') : formData.category} — Domain Details</span>
+                          </span>
+                          <p className="text-[10px] text-slate-400 mt-0.5">
+                            Fields tailored for your industry. Shown on your website&apos;s Hero &amp; About Us section.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const res = await api.post('/ai/generate-domain-content', {
+                                category: formData.category === 'Custom Category' ? (formData.customCategory || 'Custom Business') : formData.category,
+                                subCategory: formData.subCategory,
+                                name: formData.businessName || formData.name || 'Our Business',
+                                city: formData.city,
+                              });
+                              if (res.data?.success && res.data.data) {
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  tagline: prev.tagline || res.data.data.tagline,
+                                  bio: res.data.data.bio || prev.bio,
+                                }));
+                                setSuccessMsg(`Smart ${formData.category} bio & tagline filled!`);
+                              }
+                            } catch {
+                              // Ignore transient errors
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold flex items-center space-x-1 transition-all"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span>Smart Fill Bio &amp; Tagline</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {domainCfg.fields.map((field) => (
+                          <div key={field.key}>
+                            <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                              {field.icon} {field.label}
+                            </label>
+                            <input
+                              type="text"
+                              value={formData.domainFields?.[field.key] || ''}
+                              onChange={(e) =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  domainFields: {
+                                    ...(prev.domainFields || {}),
+                                    [field.key]: e.target.value,
+                                  },
+                                }))
+                              }
+                              placeholder={field.placeholder}
+                              className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-emerald-500/60"
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Custom User-Defined Fields */}
+                      <div className="pt-2 border-t border-slate-800/80 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-slate-300">
+                            Custom Profile Fields (Add your own)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                customFields: [
+                                  ...(prev.customFields || []),
+                                  { icon: '✨', label: '', value: '' },
+                                ],
+                              }))
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-bold flex items-center space-x-1"
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>Add Custom Field</span>
+                          </button>
+                        </div>
+
+                        {(formData.customFields || []).length > 0 && (
+                          <div className="space-y-2">
+                            {(formData.customFields || []).map((cf, cfIdx) => (
+                              <div key={cfIdx} className="grid grid-cols-12 gap-2 items-center">
+                                <input
+                                  type="text"
+                                  value={cf.icon || ''}
+                                  onChange={(e) => {
+                                    const next = [...(formData.customFields || [])];
+                                    next[cfIdx] = { ...next[cfIdx], icon: e.target.value };
+                                    setFormData({ ...formData, customFields: next });
+                                  }}
+                                  placeholder="✨"
+                                  maxLength={4}
+                                  className="col-span-2 sm:col-span-1 px-2 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs text-center"
+                                />
+                                <input
+                                  type="text"
+                                  value={cf.label || ''}
+                                  onChange={(e) => {
+                                    const next = [...(formData.customFields || [])];
+                                    next[cfIdx] = { ...next[cfIdx], label: e.target.value };
+                                    setFormData({ ...formData, customFields: next });
+                                  }}
+                                  placeholder="Field Name (e.g. Warranty)"
+                                  className="col-span-4 sm:col-span-4 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                                />
+                                <input
+                                  type="text"
+                                  value={cf.value || ''}
+                                  onChange={(e) => {
+                                    const next = [...(formData.customFields || [])];
+                                    next[cfIdx] = { ...next[cfIdx], value: e.target.value };
+                                    setFormData({ ...formData, customFields: next });
+                                  }}
+                                  placeholder="Value (e.g. 2 Years Free Support)"
+                                  className="col-span-5 sm:col-span-6 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const next = (formData.customFields || []).filter((_, i) => i !== cfIdx);
+                                    setFormData({ ...formData, customFields: next });
+                                  }}
+                                  className="col-span-1 p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 flex items-center justify-center"
+                                  title="Remove field"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Business Storefront & Location Details Strip */}
                 <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3.5">
