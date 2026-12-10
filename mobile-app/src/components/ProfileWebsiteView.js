@@ -261,6 +261,9 @@ export default function ProfileWebsiteView({
     }
   };
 
+  const renderSectionText = (text) =>
+    text ? <Text style={[styles.sectionBody, { marginBottom: 12 }]}>{text}</Text> : null;
+
   const renderSectionContent = (sec) => {
     const items = Array.isArray(sec.content?.items) ? sec.content.items : [];
     const text = sec.content?.text;
@@ -270,7 +273,9 @@ export default function ProfileWebsiteView({
       items.length > 0
     ) {
       return (
-        <View style={styles.cardsStack}>
+        <View>
+          {renderSectionText(text)}
+          <View style={styles.cardsStack}>
           {items.map((item, idx) => {
             const title =
               typeof item === 'object' && item !== null
@@ -328,13 +333,16 @@ export default function ProfileWebsiteView({
               </View>
             );
           })}
+          </View>
         </View>
       );
     }
 
     if (sec.type === 'portfolio' && items.length > 0) {
       return (
-        <View style={styles.cardsStack}>
+        <View>
+          {renderSectionText(text)}
+          <View style={styles.cardsStack}>
           {items.map((proj, idx) => {
             const title =
               typeof proj === 'object' && proj !== null
@@ -384,6 +392,7 @@ export default function ProfileWebsiteView({
               </View>
             );
           })}
+          </View>
         </View>
       );
     }
@@ -394,7 +403,9 @@ export default function ProfileWebsiteView({
       items[0] !== null
     ) {
       return (
-        <View style={styles.cardsStack}>
+        <View>
+          {renderSectionText(text)}
+          <View style={styles.cardsStack}>
           {items.map((item, idx) => {
             const title =
               item.role || item.title || item.degree || item.name || '';
@@ -420,13 +431,16 @@ export default function ProfileWebsiteView({
               </View>
             );
           })}
+          </View>
         </View>
       );
     }
 
     if (items.length > 0) {
       return (
-        <View style={styles.checklistWrap}>
+        <View>
+          {renderSectionText(text)}
+          <View style={styles.checklistWrap}>
           {items.map((item, idx) => {
             const label =
               typeof item === 'object' && item !== null
@@ -452,6 +466,7 @@ export default function ProfileWebsiteView({
               </View>
             );
           })}
+          </View>
         </View>
       );
     }
@@ -732,19 +747,32 @@ export default function ProfileWebsiteView({
                   </Text>
                   <Text style={styles.sectionHeading}>{sec.title}</Text>
                   {rendered}
-                  {secImages.length > 0 && (
+                  {secImages.length === 1 && (
+                    <Image
+                      source={{ uri: normalizeMediaUrl(secImages[0], 'image') }}
+                      style={{
+                        width: '100%',
+                        height: 210,
+                        borderRadius: 16,
+                        marginTop: 14,
+                        backgroundColor: '#0f172a',
+                      }}
+                      resizeMode="cover"
+                    />
+                  )}
+                  {secImages.length > 1 && (
                     <ScrollView
                       horizontal
                       showsHorizontalScrollIndicator={false}
-                      style={{ marginTop: 12 }}
+                      style={{ marginTop: 14 }}
                       contentContainerStyle={{ gap: 10 }}
                     >
                       {secImages.map((imgUrl, iIdx) => (
                         <Image
                           key={iIdx}
-                          source={{ uri: imgUrl }}
+                          source={{ uri: normalizeMediaUrl(imgUrl, 'image') }}
                           style={{
-                            width: secImages.length === 1 ? 280 : 200,
+                            width: 220,
                             height: 165,
                             borderRadius: 14,
                             backgroundColor: '#0f172a',

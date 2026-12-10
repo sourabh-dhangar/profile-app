@@ -1237,6 +1237,33 @@ const PublicProfilePage = () => {
                               </div>
                             ))}
                           </div>
+                        ) : secImages.length === 1 && section.content?.text ? (
+                          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                            <div className="lg:col-span-7 space-y-4">
+                              <p className="text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
+                                {section.content.text}
+                              </p>
+                              {Array.isArray(section.content?.items) && section.content.items.length > 0 && (
+                                <div className="flex flex-wrap gap-2">
+                                  {section.content.items.map((item, idx) => (
+                                    <span
+                                      key={idx}
+                                      className="px-3 py-1 rounded-xl bg-slate-950/75 border border-slate-800 text-xs font-semibold text-slate-200"
+                                    >
+                                      {typeof item === 'object' ? item?.title || item?.name || '' : String(item)}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                            <div className="lg:col-span-5 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70 shadow-lg">
+                              <img
+                                src={secImages[0]}
+                                alt={section.title}
+                                className="w-full h-56 sm:h-64 object-cover"
+                              />
+                            </div>
+                          </div>
                         ) : (
                           <>
                             {section.content?.text && (
@@ -1258,7 +1285,7 @@ const PublicProfilePage = () => {
                             )}
                           </>
                         )}
-                        {secImages.length > 0 && (
+                        {secImages.length > 0 && !(secImages.length === 1 && section.content?.text && section.type !== 'experience' && section.type !== 'portfolio') && (
                           <div className={`grid gap-4 pt-2 ${secImages.length === 1 ? 'grid-cols-1 max-w-2xl' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
                             {secImages.map((imgUrl, iIdx) => (
                               <div key={iIdx} className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70">

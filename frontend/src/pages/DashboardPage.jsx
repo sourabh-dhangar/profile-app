@@ -2568,10 +2568,16 @@ const DashboardPage = () => {
                 onChange={(e) => setSectionForm({ ...sectionForm, type: e.target.value })}
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs"
               >
-                <option value="about">About / Narrative</option>
-                <option value="skills">Skills & Tags</option>
+                <option value="about">About Us / Narrative</option>
+                <option value="business_info">Contact &amp; Business Info</option>
+                <option value="skills">Skills &amp; Tags</option>
                 <option value="services">Services Offered</option>
-                <option value="achievements">Achievements & Awards</option>
+                <option value="products">Products &amp; Catalog</option>
+                <option value="portfolio">Portfolio &amp; Projects</option>
+                <option value="experience">Experience &amp; Milestones</option>
+                <option value="education">Education &amp; Certifications</option>
+                <option value="achievements">Achievements &amp; Awards</option>
+                <option value="faq">FAQ &amp; Details</option>
               </select>
             </div>
 
