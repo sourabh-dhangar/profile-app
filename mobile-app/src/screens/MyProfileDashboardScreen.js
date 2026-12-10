@@ -453,7 +453,12 @@ export default function MyProfileDashboardScreen({
                   ) : (
                     <Text style={styles.sectionContentText}>
                       {sec.content?.text ||
-                        (sec.content?.items && sec.content.items.join(', ')) ||
+                        (sec.content?.items &&
+                          Array.isArray(sec.content.items) &&
+                          sec.content.items
+                            .map((it) => (typeof it === 'string' ? it : it?.title || it?.name || it?.role || ''))
+                            .filter(Boolean)
+                            .join(', ')) ||
                         'Section body'}
                     </Text>
                   )}

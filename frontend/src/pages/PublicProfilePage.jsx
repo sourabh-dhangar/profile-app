@@ -1082,12 +1082,36 @@ const PublicProfilePage = () => {
                     </div>
                   ) : (
                     <div className="space-y-6">
-                      {serviceSections.map((section) => (
+                      {serviceSections.map((section) => {
+                        const secImages = Array.isArray(section.content?.images) && section.content.images.length > 0
+                          ? section.content.images
+                          : section.content?.imageUrl
+                          ? [section.content.imageUrl]
+                          : [];
+                        return (
                         <div key={section._id} className="space-y-3">
                           <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
                             <span className={`w-2 h-2 rounded-full ${currentTheme.accentBg}`} />
                             <span>{section.title}</span>
                           </h3>
+                          {section.content?.text && (
+                            <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+                              {section.content.text}
+                            </p>
+                          )}
+                          {secImages.length > 0 && (
+                            <div className={`grid gap-3 ${secImages.length === 1 ? 'grid-cols-1 max-w-xl' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
+                              {secImages.map((imgUrl, iIdx) => (
+                                <div key={iIdx} className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70">
+                                  <img
+                                    src={imgUrl}
+                                    alt={`${section.title} ${iIdx + 1}`}
+                                    className="w-full h-48 sm:h-56 object-cover"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          )}
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             {section.content?.items?.map((item, idx) => {
                               const label =
@@ -1125,7 +1149,8 @@ const PublicProfilePage = () => {
                             })}
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </section>
@@ -1133,7 +1158,13 @@ const PublicProfilePage = () => {
                 {/* Website Section 3: Work, Experience & Portfolio */}
                 {otherSections.length > 0 && (
                   <div id="site-sections" className="space-y-8">
-                    {otherSections.map((section) => (
+                    {otherSections.map((section) => {
+                      const secImages = Array.isArray(section.content?.images) && section.content.images.length > 0
+                        ? section.content.images
+                        : section.content?.imageUrl
+                        ? [section.content.imageUrl]
+                        : [];
+                      return (
                       <section
                         key={section._id}
                         className={`p-6 sm:p-10 rounded-3xl border backdrop-blur-xl space-y-5 ${currentTheme.card}`}
@@ -1207,12 +1238,42 @@ const PublicProfilePage = () => {
                             ))}
                           </div>
                         ) : (
-                          <p className="text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
-                            {section.content?.text}
-                          </p>
+                          <>
+                            {section.content?.text && (
+                              <p className="text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
+                                {section.content.text}
+                              </p>
+                            )}
+                            {Array.isArray(section.content?.items) && section.content.items.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {section.content.items.map((item, idx) => (
+                                  <span
+                                    key={idx}
+                                    className="px-3 py-1 rounded-xl bg-slate-950/75 border border-slate-800 text-xs font-semibold text-slate-200"
+                                  >
+                                    {typeof item === 'object' ? item?.title || item?.name || '' : String(item)}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </>
+                        )}
+                        {secImages.length > 0 && (
+                          <div className={`grid gap-4 pt-2 ${secImages.length === 1 ? 'grid-cols-1 max-w-2xl' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
+                            {secImages.map((imgUrl, iIdx) => (
+                              <div key={iIdx} className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70">
+                                <img
+                                  src={imgUrl}
+                                  alt={`${section.title} ${iIdx + 1}`}
+                                  className="w-full h-52 sm:h-60 object-cover"
+                                />
+                              </div>
+                            ))}
+                          </div>
                         )}
                       </section>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </>

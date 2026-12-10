@@ -718,7 +718,13 @@ export default function ProfileWebsiteView({
           >
             {sections.map((sec, sIdx) => {
               const rendered = renderSectionContent(sec);
-              if (!rendered) return null;
+              const secImages =
+                Array.isArray(sec.content?.images) && sec.content.images.length > 0
+                  ? sec.content.images
+                  : sec.content?.imageUrl
+                  ? [sec.content.imageUrl]
+                  : [];
+              if (!rendered && secImages.length === 0) return null;
               return (
                 <View key={sec._id || sIdx} style={styles.sectionBlock}>
                   <Text style={[styles.sectionEyebrow, { color: theme.text }]}>
@@ -726,6 +732,28 @@ export default function ProfileWebsiteView({
                   </Text>
                   <Text style={styles.sectionHeading}>{sec.title}</Text>
                   {rendered}
+                  {secImages.length > 0 && (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={{ marginTop: 12 }}
+                      contentContainerStyle={{ gap: 10 }}
+                    >
+                      {secImages.map((imgUrl, iIdx) => (
+                        <Image
+                          key={iIdx}
+                          source={{ uri: imgUrl }}
+                          style={{
+                            width: secImages.length === 1 ? 280 : 200,
+                            height: 165,
+                            borderRadius: 14,
+                            backgroundColor: '#0f172a',
+                          }}
+                          resizeMode="cover"
+                        />
+                      ))}
+                    </ScrollView>
+                  )}
                 </View>
               );
             })}

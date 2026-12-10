@@ -1,5 +1,7 @@
 const Section = require('../models/Section');
 const Profile = require('../models/Profile');
+const config = require('../config/env');
+const { cloudinary } = require('../config/cloudinary');
 
 /**
  * Get all sections for current user's profile
@@ -174,10 +176,57 @@ const reorderSections = async (req, res, next) => {
   }
 };
 
+/**
+ * Upload an image for a section
+ * POST /api/v1/profiles/me/sections/upload-image
+ */
+const uploadSectionImage = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'No image uploaded',
+      });
+    }
+
+    const profile = await Profile.findOne({ userId: req.user._id });
+    if (!profile) {
+      return res.status(404).json({
+        success: false,
+        message: 'Profile not found',
+      });
+    }
+
+    let finalImageUrl = `${config.publicUrl}/uploads/photos/${req.file.filename}`;
+    if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY) {
+      try {
+        const cloudUpload = await cloudinary.uploader.upload(req.file.path, {
+          folder: 'sections',
+          resource_type: 'image',
+        });
+        if (cloudUpload?.secure_url) {
+          finalImageUrl = cloudUpload.secure_url;
+        }
+      } catch (cloudErr) {
+        console.warn('Cloudinary section image upload note:', cloudErr.message);
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Section image uploaded successfully',
+      data: { url: finalImageUrl },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getMySections,
   createSection,
   updateSection,
   deleteSection,
   reorderSections,
+  uploadSectionImage,
 };

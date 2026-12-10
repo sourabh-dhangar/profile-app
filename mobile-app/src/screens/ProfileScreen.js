@@ -328,11 +328,13 @@ export default function ProfileScreen({
   const [isSectionModalVisible, setIsSectionModalVisible] = useState(false);
   const [editingSectionId, setEditingSectionId] = useState(null);
   const [savingSection, setSavingSection] = useState(false);
+  const [uploadingSectionImage, setUploadingSectionImage] = useState(false);
   const [sectionForm, setSectionForm] = useState({
     type: 'skills',
     title: '',
     itemsText: '',
     text: '',
+    images: [],
   });
 
   // Inline Quick Add Skill State
@@ -668,6 +670,41 @@ export default function ProfileScreen({
   };
 
   // Section Modal Handlers
+  const handlePickSectionImage = async () => {
+    try {
+      const hasPermission = await ensureMediaLibraryPermission();
+      if (!hasPermission) return;
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        quality: 0.85,
+      });
+
+      if (result.canceled || !result.assets || !result.assets[0]) {
+        return;
+      }
+
+      const asset = result.assets[0];
+      setUploadingSectionImage(true);
+      onShowToast?.('⏳ Uploading section image...', 'info');
+
+      const cloudRes = await uploadToCloudinary(asset);
+      if (cloudRes?.url) {
+        setSectionForm((prev) => ({
+          ...prev,
+          images: [...(prev.images || []), cloudRes.url].slice(0, 6),
+        }));
+        onShowToast?.('📸 Section image uploaded!', 'success');
+      }
+    } catch (err) {
+      console.error('Section image upload error:', err);
+      onShowToast?.(err.message || 'Failed to upload section image', 'error');
+    } finally {
+      setUploadingSectionImage(false);
+    }
+  };
+
   const openAddSectionModal = () => {
     setEditingSectionId(null);
     setSectionForm({
@@ -675,6 +712,7 @@ export default function ProfileScreen({
       title: 'Skills & Tech Stack',
       itemsText: 'React Native, TypeScript, Node.js, UI/UX Design',
       text: '',
+      images: [],
     });
     setIsSectionModalVisible(true);
   };
@@ -702,11 +740,18 @@ export default function ProfileScreen({
         })
         .join(sec.type === 'skills' ? ', ' : '\n');
     }
+    const existingImages =
+      Array.isArray(sec.content?.images) && sec.content.images.length > 0
+        ? sec.content.images
+        : sec.content?.imageUrl
+        ? [sec.content.imageUrl]
+        : [];
     setSectionForm({
       type: sec.type || 'skills',
       title: sec.title || '',
       itemsText: itemsStr,
       text: sec.content?.text || '',
+      images: existingImages,
     });
     setIsSectionModalVisible(true);
   };
@@ -767,6 +812,15 @@ export default function ProfileScreen({
         };
       } else {
         content = { text: sectionForm.text || sectionForm.itemsText };
+      }
+
+      const images = (sectionForm.images || []).filter(Boolean);
+      if (images.length > 0) {
+        content.imageUrl = images[0];
+        content.images = images;
+      }
+      if (sectionForm.text && !content.text) {
+        content.text = sectionForm.text;
       }
 
       if (editingSectionId) {
@@ -2330,6 +2384,39 @@ export default function ProfileScreen({
                     {section.content?.text || 'No description provided.'}
                   </Text>
                 )}
+
+                {/* Section Uploaded Images */}
+                {(() => {
+                  const secImages =
+                    Array.isArray(section.content?.images) && section.content.images.length > 0
+                      ? section.content.images
+                      : section.content?.imageUrl
+                      ? [section.content.imageUrl]
+                      : [];
+                  if (secImages.length === 0) return null;
+                  return (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={{ marginTop: 12 }}
+                      contentContainerStyle={{ gap: 10 }}
+                    >
+                      {secImages.map((imgUrl, iIdx) => (
+                        <Image
+                          key={iIdx}
+                          source={{ uri: imgUrl }}
+                          style={{
+                            width: secImages.length === 1 ? 260 : 180,
+                            height: 150,
+                            borderRadius: 14,
+                            backgroundColor: '#0f172a',
+                          }}
+                          resizeMode="cover"
+                        />
+                      ))}
+                    </ScrollView>
+                  );
+                })()}
               </View>
             );
           })
@@ -2606,6 +2693,75 @@ export default function ProfileScreen({
                   />
                 </View>
               )}
+
+              {/* Optional Section Image Upload */}
+              <View style={{ marginTop: 14 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <Text style={[styles.modalInputLabel, { marginBottom: 0, marginTop: 0 }]}>
+                    SECTION IMAGES (OPTIONAL)
+                  </Text>
+                  <TouchableOpacity
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: 10,
+                      backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                      borderWidth: 1,
+                      borderColor: 'rgba(16, 185, 129, 0.35)',
+                    }}
+                    onPress={handlePickSectionImage}
+                    disabled={uploadingSectionImage || (sectionForm.images?.length || 0) >= 6}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ color: '#34d399', fontSize: 11, fontWeight: '700' }}>
+                      {uploadingSectionImage ? 'Uploading...' : '+ Upload Image'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {sectionForm.images && sectionForm.images.length > 0 ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
+                  >
+                    {sectionForm.images.map((imgUrl, idx) => (
+                      <View key={idx} style={{ position: 'relative' }}>
+                        <Image
+                          source={{ uri: imgUrl }}
+                          style={{ width: 96, height: 72, borderRadius: 10, backgroundColor: '#0f172a' }}
+                          resizeMode="cover"
+                        />
+                        <TouchableOpacity
+                          onPress={() =>
+                            setSectionForm((prev) => ({
+                              ...prev,
+                              images: prev.images.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          style={{
+                            position: 'absolute',
+                            top: -6,
+                            right: -6,
+                            width: 22,
+                            height: 22,
+                            borderRadius: 11,
+                            backgroundColor: '#ef4444',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>✕</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </ScrollView>
+                ) : (
+                  <Text style={{ color: '#64748b', fontSize: 11 }}>
+                    Add photos to showcase your About Us, Services, or work details.
+                  </Text>
+                )}
+              </View>
 
               <View style={{ height: 20 }} />
             </ScrollView>
@@ -3317,6 +3473,75 @@ export default function ProfileScreen({
                 })}
               </View>
 
+              {/* Optional Section Image Upload */}
+              <View style={{ marginTop: 14 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <Text style={[styles.modalInputLabel, { marginBottom: 0, marginTop: 0 }]}>
+                    SECTION IMAGES (OPTIONAL)
+                  </Text>
+                  <TouchableOpacity
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: 10,
+                      backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                      borderWidth: 1,
+                      borderColor: 'rgba(16, 185, 129, 0.35)',
+                    }}
+                    onPress={handlePickSectionImage}
+                    disabled={uploadingSectionImage || (sectionForm.images?.length || 0) >= 6}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ color: '#34d399', fontSize: 11, fontWeight: '700' }}>
+                      {uploadingSectionImage ? 'Uploading...' : '+ Upload Image'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {sectionForm.images && sectionForm.images.length > 0 ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
+                  >
+                    {sectionForm.images.map((imgUrl, idx) => (
+                      <View key={idx} style={{ position: 'relative' }}>
+                        <Image
+                          source={{ uri: imgUrl }}
+                          style={{ width: 96, height: 72, borderRadius: 10, backgroundColor: '#0f172a' }}
+                          resizeMode="cover"
+                        />
+                        <TouchableOpacity
+                          onPress={() =>
+                            setSectionForm((prev) => ({
+                              ...prev,
+                              images: prev.images.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          style={{
+                            position: 'absolute',
+                            top: -6,
+                            right: -6,
+                            width: 22,
+                            height: 22,
+                            borderRadius: 11,
+                            backgroundColor: '#ef4444',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>✕</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </ScrollView>
+                ) : (
+                  <Text style={{ color: '#64748b', fontSize: 11 }}>
+                    Add photos to showcase your About Us, Services, or work details.
+                  </Text>
+                )}
+              </View>
+
               <View style={{ height: 20 }} />
             </ScrollView>
 
@@ -3733,6 +3958,75 @@ export default function ProfileScreen({
                 numberOfLines={4}
               />
 
+              {/* Optional Section Image Upload */}
+              <View style={{ marginTop: 14 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <Text style={[styles.modalInputLabel, { marginBottom: 0, marginTop: 0 }]}>
+                    SECTION IMAGES (OPTIONAL)
+                  </Text>
+                  <TouchableOpacity
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: 10,
+                      backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                      borderWidth: 1,
+                      borderColor: 'rgba(16, 185, 129, 0.35)',
+                    }}
+                    onPress={handlePickSectionImage}
+                    disabled={uploadingSectionImage || (sectionForm.images?.length || 0) >= 6}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ color: '#34d399', fontSize: 11, fontWeight: '700' }}>
+                      {uploadingSectionImage ? 'Uploading...' : '+ Upload Image'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {sectionForm.images && sectionForm.images.length > 0 ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
+                  >
+                    {sectionForm.images.map((imgUrl, idx) => (
+                      <View key={idx} style={{ position: 'relative' }}>
+                        <Image
+                          source={{ uri: imgUrl }}
+                          style={{ width: 96, height: 72, borderRadius: 10, backgroundColor: '#0f172a' }}
+                          resizeMode="cover"
+                        />
+                        <TouchableOpacity
+                          onPress={() =>
+                            setSectionForm((prev) => ({
+                              ...prev,
+                              images: prev.images.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          style={{
+                            position: 'absolute',
+                            top: -6,
+                            right: -6,
+                            width: 22,
+                            height: 22,
+                            borderRadius: 11,
+                            backgroundColor: '#ef4444',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>✕</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </ScrollView>
+                ) : (
+                  <Text style={{ color: '#64748b', fontSize: 11 }}>
+                    Add photos to showcase your About Us, Services, or work details.
+                  </Text>
+                )}
+              </View>
+
               <View style={{ height: 20 }} />
             </ScrollView>
 
@@ -4099,6 +4393,75 @@ export default function ProfileScreen({
                   );
                 });
               })()}
+
+              {/* Optional Section Image Upload */}
+              <View style={{ marginTop: 14 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <Text style={[styles.modalInputLabel, { marginBottom: 0, marginTop: 0 }]}>
+                    SECTION IMAGES (OPTIONAL)
+                  </Text>
+                  <TouchableOpacity
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: 10,
+                      backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                      borderWidth: 1,
+                      borderColor: 'rgba(16, 185, 129, 0.35)',
+                    }}
+                    onPress={handlePickSectionImage}
+                    disabled={uploadingSectionImage || (sectionForm.images?.length || 0) >= 6}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ color: '#34d399', fontSize: 11, fontWeight: '700' }}>
+                      {uploadingSectionImage ? 'Uploading...' : '+ Upload Image'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {sectionForm.images && sectionForm.images.length > 0 ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
+                  >
+                    {sectionForm.images.map((imgUrl, idx) => (
+                      <View key={idx} style={{ position: 'relative' }}>
+                        <Image
+                          source={{ uri: imgUrl }}
+                          style={{ width: 96, height: 72, borderRadius: 10, backgroundColor: '#0f172a' }}
+                          resizeMode="cover"
+                        />
+                        <TouchableOpacity
+                          onPress={() =>
+                            setSectionForm((prev) => ({
+                              ...prev,
+                              images: prev.images.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          style={{
+                            position: 'absolute',
+                            top: -6,
+                            right: -6,
+                            width: 22,
+                            height: 22,
+                            borderRadius: 11,
+                            backgroundColor: '#ef4444',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>✕</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </ScrollView>
+                ) : (
+                  <Text style={{ color: '#64748b', fontSize: 11 }}>
+                    Add photos to showcase your About Us, Services, or work details.
+                  </Text>
+                )}
+              </View>
 
               <View style={{ height: 20 }} />
             </ScrollView>
