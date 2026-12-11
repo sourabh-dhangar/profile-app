@@ -103,6 +103,12 @@ export default function ProfileWebsiteView({
   const scrollRef = useRef(null);
   const [sectionOffsets, setSectionOffsets] = useState({});
   const [menuOpen, setMenuOpen] = useState(false);
+  const [lightboxState, setLightboxState] = useState({
+    visible: false,
+    images: [],
+    index: 0,
+    title: '',
+  });
 
   const theme = THEME_ACCENTS[profile.theme] || THEME_ACCENTS.default;
   const bd = profile.businessDetails || {};
@@ -748,17 +754,29 @@ export default function ProfileWebsiteView({
                   <Text style={styles.sectionHeading}>{sec.title}</Text>
                   {rendered}
                   {secImages.length === 1 && (
-                    <Image
-                      source={{ uri: normalizeMediaUrl(secImages[0], 'image') }}
-                      style={{
-                        width: '100%',
-                        height: 210,
-                        borderRadius: 16,
-                        marginTop: 14,
-                        backgroundColor: '#0f172a',
-                      }}
-                      resizeMode="cover"
-                    />
+                    <TouchableOpacity
+                      activeOpacity={0.9}
+                      onPress={() =>
+                        setLightboxState({
+                          visible: true,
+                          images: secImages,
+                          index: 0,
+                          title: sec.title || '',
+                        })
+                      }
+                    >
+                      <Image
+                        source={{ uri: normalizeMediaUrl(secImages[0], 'image') }}
+                        style={{
+                          width: '100%',
+                          height: 210,
+                          borderRadius: 16,
+                          marginTop: 14,
+                          backgroundColor: '#0f172a',
+                        }}
+                        resizeMode="cover"
+                      />
+                    </TouchableOpacity>
                   )}
                   {secImages.length > 1 && (
                     <ScrollView
@@ -768,17 +786,29 @@ export default function ProfileWebsiteView({
                       contentContainerStyle={{ gap: 10 }}
                     >
                       {secImages.map((imgUrl, iIdx) => (
-                        <Image
+                        <TouchableOpacity
                           key={iIdx}
-                          source={{ uri: normalizeMediaUrl(imgUrl, 'image') }}
-                          style={{
-                            width: 220,
-                            height: 165,
-                            borderRadius: 14,
-                            backgroundColor: '#0f172a',
-                          }}
-                          resizeMode="cover"
-                        />
+                          activeOpacity={0.9}
+                          onPress={() =>
+                            setLightboxState({
+                              visible: true,
+                              images: secImages,
+                              index: iIdx,
+                              title: sec.title || '',
+                            })
+                          }
+                        >
+                          <Image
+                            source={{ uri: normalizeMediaUrl(imgUrl, 'image') }}
+                            style={{
+                              width: 220,
+                              height: 165,
+                              borderRadius: 14,
+                              backgroundColor: '#0f172a',
+                            }}
+                            resizeMode="cover"
+                          />
+                        </TouchableOpacity>
                       ))}
                     </ScrollView>
                   )}
@@ -1368,6 +1398,114 @@ export default function ProfileWebsiteView({
             </View>
           </View>
         </TouchableOpacity>
+      </Modal>
+
+      {/* Gallery Lightbox Modal */}
+      <Modal
+        visible={lightboxState.visible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLightboxState((s) => ({ ...s, visible: false }))}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(2, 6, 23, 0.96)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 16,
+          }}
+        >
+          <View
+            style={{
+              position: 'absolute',
+              top: 48,
+              left: 20,
+              right: 20,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              zIndex: 10,
+            }}
+          >
+            <View style={{ flex: 1, marginRight: 12 }}>
+              {lightboxState.title ? (
+                <Text style={{ color: '#f8fafc', fontSize: 15, fontWeight: '700' }} numberOfLines={1}>
+                  {lightboxState.title}
+                </Text>
+              ) : null}
+              <Text style={{ color: '#94a3b8', fontSize: 12 }}>
+                {lightboxState.index + 1} / {lightboxState.images.length}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setLightboxState((s) => ({ ...s, visible: false }))}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                backgroundColor: 'rgba(255,255,255,0.12)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>✕</Text>
+            </TouchableOpacity>
+          </View>
+
+          {lightboxState.images[lightboxState.index] ? (
+            <Image
+              source={{ uri: normalizeMediaUrl(lightboxState.images[lightboxState.index], 'image') }}
+              style={{ width: '100%', height: '70%', borderRadius: 12 }}
+              resizeMode="contain"
+            />
+          ) : null}
+
+          {lightboxState.images.length > 1 && (
+            <View
+              style={{
+                position: 'absolute',
+                bottom: 44,
+                flexDirection: 'row',
+                gap: 20,
+                alignItems: 'center',
+              }}
+            >
+              <TouchableOpacity
+                onPress={() =>
+                  setLightboxState((s) => ({
+                    ...s,
+                    index: (s.index - 1 + s.images.length) % s.images.length,
+                  }))
+                }
+                style={{
+                  paddingHorizontal: 18,
+                  paddingVertical: 10,
+                  borderRadius: 999,
+                  backgroundColor: 'rgba(255,255,255,0.12)',
+                }}
+              >
+                <Text style={{ color: '#f8fafc', fontSize: 14, fontWeight: '700' }}>‹ Prev</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() =>
+                  setLightboxState((s) => ({
+                    ...s,
+                    index: (s.index + 1) % s.images.length,
+                  }))
+                }
+                style={{
+                  paddingHorizontal: 18,
+                  paddingVertical: 10,
+                  borderRadius: 999,
+                  backgroundColor: 'rgba(255,255,255,0.12)',
+                }}
+              >
+                <Text style={{ color: '#f8fafc', fontSize: 14, fontWeight: '700' }}>Next ›</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
       </Modal>
     </View>
   );

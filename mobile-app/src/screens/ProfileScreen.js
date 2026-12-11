@@ -107,6 +107,21 @@ const SECTION_TYPES = [
   { type: 'faq', label: 'FAQ & Details', icon: '❓' },
 ];
 
+const SECTION_DEFAULT_TITLES = {
+  about: 'About Us',
+  business_info: 'Business Information',
+  services: 'Our Services',
+  products: 'Products & Catalog',
+  rate_card: 'Rate Card & Packages',
+  menu: 'Food & Drink Menu',
+  skills: 'Skills & Expertise',
+  portfolio: 'Portfolio & Projects',
+  experience: 'Experience & Milestones',
+  education: 'Education & Certifications',
+  achievements: 'Achievements & Awards',
+  faq: 'Frequently Asked Questions',
+};
+
 const REEL_PRESETS = [
   {
     label: '📱 Mobile UI Demo',
@@ -332,10 +347,19 @@ export default function ProfileScreen({
   const [editingSectionId, setEditingSectionId] = useState(null);
   const [savingSection, setSavingSection] = useState(false);
   const [uploadingSectionImage, setUploadingSectionImage] = useState(false);
-  const [sectionForm, setSectionForm] = useState({
-    type: 'skills',
+  const [sectionItemInput, setSectionItemInput] = useState('');
+  const [structuredItemDraft, setStructuredItemDraft] = useState({
     title: '',
+    meta: '',
+    period: '',
+    description: '',
+  });
+  const [sectionForm, setSectionForm] = useState({
+    type: 'about',
+    title: 'About Us',
     itemsText: '',
+    itemsList: [],
+    structuredItems: [],
     text: '',
     images: [],
   });
@@ -673,32 +697,67 @@ export default function ProfileScreen({
   };
 
   // Section Modal Handlers
-  const handlePickSectionImage = async () => {
+  const handlePickSectionImage = async (source = 'gallery') => {
     try {
-      const hasPermission = await ensureMediaLibraryPermission();
-      if (!hasPermission) return;
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        quality: 0.85,
-      });
-
-      if (result.canceled || !result.assets || !result.assets[0]) {
+      const currentCount = sectionForm.images?.length || 0;
+      const remainingSlots = Math.max(0, 6 - currentCount);
+      if (remainingSlots === 0) {
+        onShowToast?.('Maximum 6 photos allowed per section.', 'info');
         return;
       }
 
-      const asset = result.assets[0];
-      setUploadingSectionImage(true);
-      onShowToast?.('⏳ Uploading section image...', 'info');
+      let result;
+      if (source === 'camera') {
+        const camPerm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!camPerm.granted) {
+          onShowToast?.('Camera permission is required to take a photo.', 'error');
+          return;
+        }
+        result = await ImagePicker.launchCameraAsync({
+          mediaTypes: ['images'],
+          allowsEditing: true,
+          quality: 0.85,
+        });
+      } else {
+        const hasPermission = await ensureMediaLibraryPermission();
+        if (!hasPermission) return;
 
-      const cloudRes = await uploadToCloudinary(asset);
-      if (cloudRes?.url) {
+        result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          allowsMultipleSelection: true,
+          selectionLimit: remainingSlots,
+          quality: 0.85,
+        });
+      }
+
+      if (result.canceled || !result.assets || result.assets.length === 0) {
+        return;
+      }
+
+      const selectedAssets = result.assets.slice(0, remainingSlots);
+      setUploadingSectionImage(true);
+      onShowToast?.(
+        `⏳ Uploading ${selectedAssets.length} ${selectedAssets.length === 1 ? 'photo' : 'photos'}...`,
+        'info'
+      );
+
+      const uploadedUrls = [];
+      for (const asset of selectedAssets) {
+        const cloudRes = await uploadToCloudinary(asset);
+        if (cloudRes?.url) {
+          uploadedUrls.push(cloudRes.url);
+        }
+      }
+
+      if (uploadedUrls.length > 0) {
         setSectionForm((prev) => ({
           ...prev,
-          images: [...(prev.images || []), cloudRes.url].slice(0, 6),
+          images: [...(prev.images || []), ...uploadedUrls].slice(0, 6),
         }));
-        onShowToast?.('📸 Section image uploaded!', 'success');
+        onShowToast?.(
+          `📸 Uploaded ${uploadedUrls.length} ${uploadedUrls.length === 1 ? 'photo' : 'photos'}!`,
+          'success'
+        );
       }
     } catch (err) {
       console.error('Section image upload error:', err);
@@ -710,10 +769,14 @@ export default function ProfileScreen({
 
   const openAddSectionModal = () => {
     setEditingSectionId(null);
+    setSectionItemInput('');
+    setStructuredItemDraft({ title: '', meta: '', period: '', description: '' });
     setSectionForm({
-      type: 'skills',
-      title: 'Skills & Tech Stack',
-      itemsText: 'React Native, TypeScript, Node.js, UI/UX Design',
+      type: 'about',
+      title: SECTION_DEFAULT_TITLES.about,
+      itemsText: '',
+      itemsList: [],
+      structuredItems: [],
       text: '',
       images: [],
     });
@@ -722,99 +785,164 @@ export default function ProfileScreen({
 
   const openEditSectionModal = (sec) => {
     setEditingSectionId(sec._id);
-    let itemsStr = '';
-    if (Array.isArray(sec.content?.items)) {
-      itemsStr = sec.content.items
-        .map((item) => {
-          if (typeof item === 'object' && item !== null) {
-            if (item.price || item.cost || item.rate) {
-              return [item.title || item.name, item.price || item.cost || item.rate, item.description || item.desc]
-                .filter(Boolean)
-                .join(' | ');
-            }
-            if (item.company || item.period) {
-              return [item.title || item.role, item.company, item.period, item.description]
-                .filter(Boolean)
-                .join(' | ');
-            }
-            return item.title || item.role || item.name || JSON.stringify(item);
-          }
-          return item;
-        })
-        .join(sec.type === 'skills' ? ', ' : '\n');
-    }
+    setSectionItemInput('');
+    setStructuredItemDraft({ title: '', meta: '', period: '', description: '' });
+
+    const secType = sec.type || 'about';
+    const rawItems = Array.isArray(sec.content?.items) ? sec.content.items : [];
+    const parsedTags = [];
+    const parsedStructured = [];
+
+    rawItems.forEach((item) => {
+      if (typeof item === 'object' && item !== null) {
+        const itemTitle = item.title || item.name || item.role || '';
+        const itemMeta = item.price || item.cost || item.rate || item.company || '';
+        const itemPeriod = item.period || '';
+        const itemDesc = item.description || item.desc || item.details || '';
+        if (itemTitle) {
+          parsedTags.push(itemTitle.trim());
+          parsedStructured.push({
+            title: itemTitle.trim(),
+            meta: String(itemMeta || '').trim(),
+            period: String(itemPeriod || '').trim(),
+            description: String(itemDesc || '').trim(),
+          });
+        }
+      } else if (typeof item === 'string' && item.trim()) {
+        const parts = item.split('|').map((p) => p.trim());
+        parsedTags.push(parts[0] || item.trim());
+        parsedStructured.push({
+          title: parts[0] || item.trim(),
+          meta: parts[1] || '',
+          period: parts.length >= 4 ? parts[2] : '',
+          description: parts.length >= 4 ? parts[3] : parts[2] || '',
+        });
+      }
+    });
+
     const existingImages =
       Array.isArray(sec.content?.images) && sec.content.images.length > 0
         ? sec.content.images
         : sec.content?.imageUrl
         ? [sec.content.imageUrl]
         : [];
+
     setSectionForm({
-      type: sec.type || 'skills',
-      title: sec.title || '',
-      itemsText: itemsStr,
+      type: secType,
+      title: sec.title || SECTION_DEFAULT_TITLES[secType] || '',
+      itemsText: parsedTags.join(', '),
+      itemsList: parsedTags,
+      structuredItems: parsedStructured,
       text: sec.content?.text || '',
       images: existingImages,
     });
     setIsSectionModalVisible(true);
   };
 
+  const handleSelectSectionType = (st) => {
+    setSectionForm((prev) => {
+      const currentTitle = (prev.title || '').trim();
+      const isDefaultTitle =
+        !currentTitle || Object.values(SECTION_DEFAULT_TITLES).includes(currentTitle);
+      return {
+        ...prev,
+        type: st.type,
+        title: !editingSectionId || isDefaultTitle ? SECTION_DEFAULT_TITLES[st.type] || st.label : prev.title,
+      };
+    });
+  };
+
+  const handleAddTagItem = () => {
+    const parts = sectionItemInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return;
+    setSectionForm((prev) => {
+      const existing = new Set(prev.itemsList || []);
+      const merged = [...(prev.itemsList || [])];
+      parts.forEach((p) => {
+        if (!existing.has(p)) {
+          existing.add(p);
+          merged.push(p);
+        }
+      });
+      return { ...prev, itemsList: merged, itemsText: merged.join(', ') };
+    });
+    setSectionItemInput('');
+  };
+
+  const handleAddStructuredItem = () => {
+    if (!structuredItemDraft.title.trim()) {
+      onShowToast?.('Please enter an item name first', 'error');
+      return;
+    }
+    const newItem = {
+      title: structuredItemDraft.title.trim(),
+      meta: structuredItemDraft.meta.trim(),
+      period: structuredItemDraft.period.trim(),
+      description: structuredItemDraft.description.trim(),
+    };
+    setSectionForm((prev) => ({
+      ...prev,
+      structuredItems: [...(prev.structuredItems || []), newItem],
+    }));
+    setStructuredItemDraft({ title: '', meta: '', period: '', description: '' });
+  };
+
   const handleSaveSection = async () => {
     if (!sectionForm.title.trim()) {
-      onShowToast('Please provide a section title', 'error');
+      onShowToast('Please provide a section heading', 'error');
       return;
     }
     setSavingSection(true);
     try {
+      const isCatalogType = ['services', 'products', 'rate_card', 'menu'].includes(sectionForm.type);
+      const isExperienceType = ['experience', 'portfolio', 'education'].includes(sectionForm.type);
+      const isTagType = ['skills', 'achievements'].includes(sectionForm.type);
+
       let content = {};
-      if (['services', 'products', 'rate_card', 'menu'].includes(sectionForm.type)) {
-        let items = [];
-        if (sectionForm.itemsText.includes('\n') || sectionForm.itemsText.includes('|')) {
-          items = sectionForm.itemsText
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .map((line) => {
-              const parts = line.split('|').map((p) => p.trim());
-              return {
-                title: parts[0] || line,
-                price: parts[1] || '',
-                description: parts[2] || '',
-              };
-            });
-        } else {
-          items = sectionForm.itemsText
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
-            .map((s) => ({ title: s }));
-        }
-        content = { items };
-      } else if (['skills'].includes(sectionForm.type)) {
-        const items = sectionForm.itemsText
+      if (isCatalogType) {
+        const pendingDraft = structuredItemDraft.title.trim()
+          ? [{
+              title: structuredItemDraft.title.trim(),
+              meta: structuredItemDraft.meta.trim(),
+              description: structuredItemDraft.description.trim(),
+            }]
+          : [];
+        const items = [...(sectionForm.structuredItems || []), ...pendingDraft].map((it) => ({
+          title: it.title,
+          price: it.meta || '',
+          description: it.description || '',
+        }));
+        if (items.length > 0) content.items = items;
+      } else if (isTagType) {
+        const pendingTags = sectionItemInput
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean);
-        content = { items };
-      } else if (['experience', 'portfolio', 'education'].includes(sectionForm.type)) {
-        const items = sectionForm.itemsText
-          .split('\n')
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .map((line) => {
-            const parts = line.split('|').map((p) => p.trim());
-            return {
-              title: parts[0] || line,
-              company: parts[1] || '',
-              period: parts[2] || '',
-              description: parts[3] || '',
-            };
-          });
-        content = {
-          items: items.length > 0 ? items : [{ title: sectionForm.itemsText }],
-        };
-      } else {
-        content = { text: sectionForm.text || sectionForm.itemsText };
+        const items = Array.from(new Set([...(sectionForm.itemsList || []), ...pendingTags]));
+        if (items.length > 0) content.items = items;
+      } else if (isExperienceType) {
+        const pendingDraft = structuredItemDraft.title.trim()
+          ? [{
+              title: structuredItemDraft.title.trim(),
+              meta: structuredItemDraft.meta.trim(),
+              period: structuredItemDraft.period.trim(),
+              description: structuredItemDraft.description.trim(),
+            }]
+          : [];
+        const items = [...(sectionForm.structuredItems || []), ...pendingDraft].map((it) => ({
+          title: it.title,
+          company: it.meta || '',
+          period: it.period || '',
+          description: it.description || '',
+        }));
+        if (items.length > 0) content.items = items;
+      }
+
+      if (sectionForm.text && sectionForm.text.trim()) {
+        content.text = sectionForm.text.trim();
       }
 
       const images = (sectionForm.images || []).filter(Boolean);
@@ -822,15 +950,18 @@ export default function ProfileScreen({
         content.imageUrl = images[0];
         content.images = images;
       }
-      if (sectionForm.text && !content.text) {
-        content.text = sectionForm.text;
+
+      if (!content.text && (!content.items || content.items.length === 0) && images.length === 0) {
+        onShowToast('Please add some content, items, or photos', 'error');
+        setSavingSection(false);
+        return;
       }
 
       if (editingSectionId) {
         if (onUpdateSection) {
           await onUpdateSection(editingSectionId, {
             type: sectionForm.type,
-            title: sectionForm.title,
+            title: sectionForm.title.trim(),
             content,
           });
         }
@@ -838,7 +969,7 @@ export default function ProfileScreen({
         if (onCreateSection) {
           await onCreateSection({
             type: sectionForm.type,
-            title: sectionForm.title,
+            title: sectionForm.title.trim(),
             content,
           });
         }
@@ -2525,8 +2656,12 @@ export default function ProfileScreen({
               keyboardShouldPersistTaps="handled"
             >
               {/* Section Type Selection */}
-              <Text style={styles.modalInputLabel}>SECTION MODULE TYPE</Text>
-              <View style={styles.typeOptionsRow}>
+              <Text style={styles.modalInputLabel}>CHOOSE SECTION CATEGORY</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8, paddingBottom: 10 }}
+              >
                 {SECTION_TYPES.map((st) => {
                   const isSelected = sectionForm.type === st.type;
                   return (
@@ -2539,13 +2674,7 @@ export default function ProfileScreen({
                           backgroundColor: theme.badgeBg,
                         },
                       ]}
-                      onPress={() =>
-                        setSectionForm((prev) => ({
-                          ...prev,
-                          type: st.type,
-                          title: prev.title || st.label,
-                        }))
-                      }
+                      onPress={() => handleSelectSectionType(st)}
                     >
                       <Text
                         style={[
@@ -2558,27 +2687,27 @@ export default function ProfileScreen({
                     </TouchableOpacity>
                   );
                 })}
-              </View>
+              </ScrollView>
 
-              {/* Title */}
-              <Text style={styles.modalInputLabel}>SECTION TITLE</Text>
+              {/* Title / Heading */}
+              <Text style={styles.modalInputLabel}>SECTION HEADING</Text>
               <TextInput
                 style={styles.modalInput}
                 value={sectionForm.title}
                 onChangeText={(text) =>
                   setSectionForm((prev) => ({ ...prev, title: text }))
                 }
-                placeholder="e.g. Featured Projects / Technical Expertise"
+                placeholder="e.g. Our Services, About Us, Portfolio"
                 placeholderTextColor="#64748b"
               />
 
-              {/* Content Items */}
+              {/* 1. Catalog / Services / Products / Rate Card / Menu */}
               {['services', 'products', 'rate_card', 'menu'].includes(sectionForm.type) ? (
-                <View>
+                <View style={{ marginTop: 4 }}>
                   <Text style={styles.modalInputLabel}>
-                    ITEMS / RATE CARD (Title | Price | Description)
+                    ITEMS / SERVICES ({sectionForm.structuredItems?.length || 0})
                   </Text>
-                  
+
                   {/* 1-Tap Quick Fill Presets */}
                   <View style={styles.templatePresetsContainer}>
                     <Text style={styles.templatePresetHintText}>⚡ 1-Tap Business Presets:</Text>
@@ -2589,7 +2718,11 @@ export default function ProfileScreen({
                           setSectionForm((prev) => ({
                             ...prev,
                             title: prev.title || 'Salon & Spa Services',
-                            itemsText: 'Haircut & Styling | ₹350 | Wash, cut and professional styling\nFacial & Glow Care | ₹799 | Herbal organic facial & head massage\nKeratin Hair Treatment | ₹1,499 | Deep hair repair and shine therapy\nBeard Grooming | ₹200 | Hot towel shape & beard oil massage',
+                            structuredItems: [
+                              { title: 'Haircut & Styling', meta: '₹350', period: '', description: 'Wash, cut and professional styling' },
+                              { title: 'Facial & Glow Care', meta: '₹799', period: '', description: 'Herbal organic facial & head massage' },
+                              { title: 'Keratin Hair Treatment', meta: '₹1,499', period: '', description: 'Deep hair repair and shine therapy' },
+                            ],
                           }));
                           onShowToast('Loaded Salon Services template! ✨', 'info');
                         }}
@@ -2603,7 +2736,11 @@ export default function ProfileScreen({
                           setSectionForm((prev) => ({
                             ...prev,
                             title: prev.title || 'Store Products & Catalog',
-                            itemsText: 'Cotton Casual Shirt | ₹899 | 100% pure breathable cotton (Sizes M-XXL)\nStretch Denim Jeans | ₹1,299 | Slim fit durable premium wash\nLeather Formal Wallet | ₹499 | Genuine leather with RFID protection\nCasual Sneakers | ₹1,799 | Lightweight memory foam cushion',
+                            structuredItems: [
+                              { title: 'Cotton Casual Shirt', meta: '₹899', period: '', description: '100% pure breathable cotton (Sizes M-XXL)' },
+                              { title: 'Stretch Denim Jeans', meta: '₹1,299', period: '', description: 'Slim fit durable premium wash' },
+                              { title: 'Leather Formal Wallet', meta: '₹499', period: '', description: 'Genuine leather with RFID protection' },
+                            ],
                           }));
                           onShowToast('Loaded Store Catalog template! 🛍️', 'info');
                         }}
@@ -2617,7 +2754,11 @@ export default function ProfileScreen({
                           setSectionForm((prev) => ({
                             ...prev,
                             title: prev.title || 'Cafe & Food Menu',
-                            itemsText: 'Artisan Cold Brew | ₹180 | Single origin arabica with vanilla foam\nGrilled Paneer Sandwich | ₹220 | Multi-grain sourdough with herb cheese\nBelgian Dark Chocolate Cake | ₹240 | 70% dark cocoa rich truffle slice\nFresh Fruit Smoothie | ₹190 | Banana, strawberry & almond milk',
+                            structuredItems: [
+                              { title: 'Artisan Cold Brew', meta: '₹180', period: '', description: 'Single origin arabica with vanilla foam' },
+                              { title: 'Grilled Paneer Sandwich', meta: '₹220', period: '', description: 'Multi-grain sourdough with herb cheese' },
+                              { title: 'Belgian Dark Chocolate Cake', meta: '₹240', period: '', description: '70% dark cocoa rich truffle slice' },
+                            ],
                           }));
                           onShowToast('Loaded Cafe / Menu template! ☕', 'info');
                         }}
@@ -2631,7 +2772,11 @@ export default function ProfileScreen({
                           setSectionForm((prev) => ({
                             ...prev,
                             title: prev.title || 'Business Services & Rates',
-                            itemsText: 'Business Consultation | ₹2,500/hr | Strategy, financial planning & audit\nGST & Company Registration | ₹4,999 | Complete startup documentation package\nMonthly Accounting & Tax | ₹3,000/mo | Bookkeeping and compliance filing',
+                            structuredItems: [
+                              { title: 'Business Consultation', meta: '₹2,500/hr', period: '', description: 'Strategy, financial planning & audit' },
+                              { title: 'GST & Company Registration', meta: '₹4,999', period: '', description: 'Complete startup documentation package' },
+                              { title: 'Monthly Accounting & Tax', meta: '₹3,000/mo', period: '', description: 'Bookkeeping and compliance filing' },
+                            ],
                           }));
                           onShowToast('Loaded Business Consultation template! 💼', 'info');
                         }}
@@ -2641,59 +2786,287 @@ export default function ProfileScreen({
                     </ScrollView>
                   </View>
 
-                  <TextInput
-                    style={[styles.modalInput, styles.modalBioInput, { height: 130 }]}
-                    value={sectionForm.itemsText}
-                    onChangeText={(text) =>
-                      setSectionForm((prev) => ({ ...prev, itemsText: text }))
-                    }
-                    placeholder={'Haircut & Wash | ₹350 | Wash + Styling\nSkin Facial | ₹799 | Herbal facial\nBeard Trim | ₹150 | Sharp edge cut'}
-                    placeholderTextColor="#64748b"
-                    multiline
-                  />
-                  <Text style={styles.catalogSyntaxHint}>
-                    💡 Format: Item Name | Price | Description (one per line)
-                  </Text>
+                  {/* Added Items List */}
+                  {sectionForm.structuredItems && sectionForm.structuredItems.length > 0 && (
+                    <View style={{ gap: 8, marginBottom: 10 }}>
+                      {sectionForm.structuredItems.map((item, idx) => (
+                        <View
+                          key={idx}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            backgroundColor: 'rgba(255,255,255,0.04)',
+                            borderWidth: 1,
+                            borderColor: 'rgba(255,255,255,0.08)',
+                            borderRadius: 12,
+                            paddingHorizontal: 12,
+                            paddingVertical: 10,
+                          }}
+                        >
+                          <View style={{ flex: 1, marginRight: 10 }}>
+                            <Text style={{ color: '#f8fafc', fontSize: 13, fontWeight: '700' }}>
+                              {item.title} {item.meta ? `• ${item.meta}` : ''}
+                            </Text>
+                            {item.description ? (
+                              <Text style={{ color: '#94a3b8', fontSize: 11, marginTop: 2 }} numberOfLines={2}>
+                                {item.description}
+                              </Text>
+                            ) : null}
+                          </View>
+                          <TouchableOpacity
+                            onPress={() =>
+                              setSectionForm((prev) => ({
+                                ...prev,
+                                structuredItems: prev.structuredItems.filter((_, i) => i !== idx),
+                              }))
+                            }
+                            style={{ padding: 6 }}
+                          >
+                            <Text style={{ color: '#fb7185', fontSize: 13, fontWeight: '800' }}>✕</Text>
+                          </TouchableOpacity>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+
+                  {/* Simple Add Item Mini-Form */}
+                  <View
+                    style={{
+                      backgroundColor: 'rgba(15, 23, 42, 0.7)',
+                      borderWidth: 1,
+                      borderColor: 'rgba(255,255,255,0.08)',
+                      borderRadius: 14,
+                      padding: 12,
+                      gap: 8,
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <TextInput
+                        style={[styles.modalInput, { flex: 1.4, marginBottom: 0 }]}
+                        value={structuredItemDraft.title}
+                        onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, title: v }))}
+                        placeholder="Item / Service name"
+                        placeholderTextColor="#64748b"
+                      />
+                      <TextInput
+                        style={[styles.modalInput, { flex: 0.8, marginBottom: 0 }]}
+                        value={structuredItemDraft.meta}
+                        onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, meta: v }))}
+                        placeholder="Price (₹499)"
+                        placeholderTextColor="#64748b"
+                      />
+                    </View>
+                    <TextInput
+                      style={[styles.modalInput, { marginBottom: 0 }]}
+                      value={structuredItemDraft.description}
+                      onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, description: v }))}
+                      placeholder="Short description (optional)"
+                      placeholderTextColor="#64748b"
+                    />
+                    <TouchableOpacity
+                      style={{
+                        backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(16, 185, 129, 0.35)',
+                        borderRadius: 10,
+                        paddingVertical: 9,
+                        alignItems: 'center',
+                      }}
+                      onPress={handleAddStructuredItem}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ color: '#34d399', fontSize: 12, fontWeight: '700' }}>
+                        + Add Item to List
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              ) : ['skills'].includes(sectionForm.type) ? (
-                <View>
+              ) : ['skills', 'achievements'].includes(sectionForm.type) ? (
+                <View style={{ marginTop: 4 }}>
                   <Text style={styles.modalInputLabel}>
-                    ITEMS (COMMA SEPARATED)
+                    ITEMS / TAGS ({sectionForm.itemsList?.length || 0})
                   </Text>
-                  <TextInput
-                    style={[styles.modalInput, styles.modalBioInput]}
-                    value={sectionForm.itemsText}
-                    onChangeText={(text) =>
-                      setSectionForm((prev) => ({ ...prev, itemsText: text }))
-                    }
-                    placeholder="React, TypeScript, GraphQL, System Design"
-                    placeholderTextColor="#64748b"
-                    multiline
-                  />
+                  <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                    <TextInput
+                      style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
+                      value={sectionItemInput}
+                      onChangeText={setSectionItemInput}
+                      placeholder="Type item (e.g. React Native, Design) & tap Add"
+                      placeholderTextColor="#64748b"
+                      onSubmitEditing={handleAddTagItem}
+                      returnKeyType="done"
+                    />
+                    <TouchableOpacity
+                      style={{
+                        backgroundColor: theme.primary,
+                        borderRadius: 12,
+                        paddingHorizontal: 16,
+                        paddingVertical: 12,
+                      }}
+                      onPress={handleAddTagItem}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ color: '#030712', fontSize: 13, fontWeight: '800' }}>+ Add</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {sectionForm.itemsList && sectionForm.itemsList.length > 0 && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                      {sectionForm.itemsList.map((tag, idx) => (
+                        <View
+                          key={idx}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                            borderWidth: 1,
+                            borderColor: 'rgba(16, 185, 129, 0.3)',
+                            borderRadius: 999,
+                            paddingHorizontal: 12,
+                            paddingVertical: 6,
+                            gap: 6,
+                          }}
+                        >
+                          <Text style={{ color: '#e2e8f0', fontSize: 12, fontWeight: '600' }}>{tag}</Text>
+                          <TouchableOpacity
+                            onPress={() =>
+                              setSectionForm((prev) => {
+                                const next = prev.itemsList.filter((_, i) => i !== idx);
+                                return { ...prev, itemsList: next, itemsText: next.join(', ') };
+                              })
+                            }
+                          >
+                            <Text style={{ color: '#fb7185', fontSize: 12, fontWeight: '800' }}>✕</Text>
+                          </TouchableOpacity>
+                        </View>
+                      ))}
+                    </View>
+                  )}
                 </View>
-              ) : ['experience', 'portfolio', 'education'].includes(
-                  sectionForm.type
-                ) ? (
-                <View>
+              ) : ['experience', 'portfolio', 'education'].includes(sectionForm.type) ? (
+                <View style={{ marginTop: 4 }}>
                   <Text style={styles.modalInputLabel}>
-                    ITEMS (ONE PER LINE: Title | Subtitle | Dates | Details)
+                    ENTRIES ({sectionForm.structuredItems?.length || 0})
                   </Text>
-                  <TextInput
-                    style={[styles.modalInput, styles.modalBioInput]}
-                    value={sectionForm.itemsText}
-                    onChangeText={(text) =>
-                      setSectionForm((prev) => ({ ...prev, itemsText: text }))
-                    }
-                    placeholder="MyProject | Web Demo | 2024 | Built responsive mobile UI"
-                    placeholderTextColor="#64748b"
-                    multiline
-                  />
+
+                  {sectionForm.structuredItems && sectionForm.structuredItems.length > 0 && (
+                    <View style={{ gap: 8, marginBottom: 10 }}>
+                      {sectionForm.structuredItems.map((item, idx) => (
+                        <View
+                          key={idx}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            backgroundColor: 'rgba(255,255,255,0.04)',
+                            borderWidth: 1,
+                            borderColor: 'rgba(255,255,255,0.08)',
+                            borderRadius: 12,
+                            paddingHorizontal: 12,
+                            paddingVertical: 10,
+                          }}
+                        >
+                          <View style={{ flex: 1, marginRight: 10 }}>
+                            <Text style={{ color: '#f8fafc', fontSize: 13, fontWeight: '700' }}>
+                              {item.title}
+                            </Text>
+                            {(item.meta || item.period) ? (
+                              <Text style={{ color: '#38bdf8', fontSize: 11, marginTop: 2 }}>
+                                {[item.meta, item.period].filter(Boolean).join(' • ')}
+                              </Text>
+                            ) : null}
+                            {item.description ? (
+                              <Text style={{ color: '#94a3b8', fontSize: 11, marginTop: 2 }} numberOfLines={2}>
+                                {item.description}
+                              </Text>
+                            ) : null}
+                          </View>
+                          <TouchableOpacity
+                            onPress={() =>
+                              setSectionForm((prev) => ({
+                                ...prev,
+                                structuredItems: prev.structuredItems.filter((_, i) => i !== idx),
+                              }))
+                            }
+                            style={{ padding: 6 }}
+                          >
+                            <Text style={{ color: '#fb7185', fontSize: 13, fontWeight: '800' }}>✕</Text>
+                          </TouchableOpacity>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+
+                  <View
+                    style={{
+                      backgroundColor: 'rgba(15, 23, 42, 0.7)',
+                      borderWidth: 1,
+                      borderColor: 'rgba(255,255,255,0.08)',
+                      borderRadius: 14,
+                      padding: 12,
+                      gap: 8,
+                    }}
+                  >
+                    <TextInput
+                      style={[styles.modalInput, { marginBottom: 0 }]}
+                      value={structuredItemDraft.title}
+                      onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, title: v }))}
+                      placeholder={
+                        sectionForm.type === 'portfolio'
+                          ? 'Project Title'
+                          : sectionForm.type === 'education'
+                          ? 'Degree / Certification'
+                          : 'Role / Milestone Title'
+                      }
+                      placeholderTextColor="#64748b"
+                    />
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <TextInput
+                        style={[styles.modalInput, { flex: 1.2, marginBottom: 0 }]}
+                        value={structuredItemDraft.meta}
+                        onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, meta: v }))}
+                        placeholder={sectionForm.type === 'education' ? 'Institute' : 'Company / Subtitle'}
+                        placeholderTextColor="#64748b"
+                      />
+                      <TextInput
+                        style={[styles.modalInput, { flex: 0.8, marginBottom: 0 }]}
+                        value={structuredItemDraft.period}
+                        onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, period: v }))}
+                        placeholder="Year (2024)"
+                        placeholderTextColor="#64748b"
+                      />
+                    </View>
+                    <TextInput
+                      style={[styles.modalInput, { marginBottom: 0 }]}
+                      value={structuredItemDraft.description}
+                      onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, description: v }))}
+                      placeholder="Short summary (optional)"
+                      placeholderTextColor="#64748b"
+                    />
+                    <TouchableOpacity
+                      style={{
+                        backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(16, 185, 129, 0.35)',
+                        borderRadius: 10,
+                        paddingVertical: 9,
+                        alignItems: 'center',
+                      }}
+                      onPress={handleAddStructuredItem}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ color: '#34d399', fontSize: 12, fontWeight: '700' }}>
+                        + Add Entry
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               ) : null}
 
-              <View>
+              <View style={{ marginTop: 10 }}>
                 <Text style={styles.modalInputLabel}>
-                  {['about', 'business_info', 'achievements', 'faq'].includes(sectionForm.type)
+                  {['about', 'business_info', 'faq'].includes(sectionForm.type)
                     ? 'SECTION DESCRIPTION / CONTENT'
                     : 'DESCRIPTION / DETAILS (OPTIONAL)'}
                 </Text>
@@ -2713,36 +3086,55 @@ export default function ProfileScreen({
                 />
               </View>
 
-              {/* Optional Section Image Upload */}
+              {/* Section Photos Upload (Gallery Multi-Select + Camera) */}
               <View style={{ marginTop: 14 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                   <Text style={[styles.modalInputLabel, { marginBottom: 0, marginTop: 0 }]}>
-                    SECTION IMAGES (OPTIONAL)
+                    PHOTOS ({sectionForm.images?.length || 0}/6)
                   </Text>
-                  <TouchableOpacity
-                    style={{
-                      paddingHorizontal: 12,
-                      paddingVertical: 6,
-                      borderRadius: 10,
-                      backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                      borderWidth: 1,
-                      borderColor: 'rgba(16, 185, 129, 0.35)',
-                    }}
-                    onPress={handlePickSectionImage}
-                    disabled={uploadingSectionImage || (sectionForm.images?.length || 0) >= 6}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={{ color: '#34d399', fontSize: 11, fontWeight: '700' }}>
-                      {uploadingSectionImage ? 'Uploading...' : '+ Upload Image'}
-                    </Text>
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 7,
+                        borderRadius: 10,
+                        backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(16, 185, 129, 0.35)',
+                      }}
+                      onPress={() => handlePickSectionImage('gallery')}
+                      disabled={uploadingSectionImage || (sectionForm.images?.length || 0) >= 6}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ color: '#34d399', fontSize: 11, fontWeight: '700' }}>
+                        {uploadingSectionImage ? 'Uploading...' : '🖼️ Gallery'}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 7,
+                        borderRadius: 10,
+                        backgroundColor: 'rgba(56, 189, 248, 0.14)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(56, 189, 248, 0.3)',
+                      }}
+                      onPress={() => handlePickSectionImage('camera')}
+                      disabled={uploadingSectionImage || (sectionForm.images?.length || 0) >= 6}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ color: '#38bdf8', fontSize: 11, fontWeight: '700' }}>
+                        📷 Camera
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
 
                 {sectionForm.images && sectionForm.images.length > 0 ? (
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
+                    contentContainerStyle={{ gap: 10, paddingVertical: 6 }}
                   >
                     {sectionForm.images.map((imgUrl, idx) => (
                       <View key={idx} style={{ position: 'relative' }}>
@@ -2776,9 +3168,28 @@ export default function ProfileScreen({
                     ))}
                   </ScrollView>
                 ) : (
-                  <Text style={{ color: '#64748b', fontSize: 11 }}>
-                    Add photos to showcase your About Us, Services, or work details.
-                  </Text>
+                  <TouchableOpacity
+                    onPress={() => handlePickSectionImage('gallery')}
+                    disabled={uploadingSectionImage}
+                    activeOpacity={0.8}
+                    style={{
+                      borderWidth: 1,
+                      borderStyle: 'dashed',
+                      borderColor: 'rgba(148, 163, 184, 0.35)',
+                      borderRadius: 14,
+                      paddingVertical: 16,
+                      paddingHorizontal: 14,
+                      alignItems: 'center',
+                      backgroundColor: 'rgba(15, 23, 42, 0.5)',
+                    }}
+                  >
+                    <Text style={{ color: '#cbd5e1', fontSize: 12, fontWeight: '600' }}>
+                      🖼️ Tap to pick photos from your Gallery
+                    </Text>
+                    <Text style={{ color: '#64748b', fontSize: 11, marginTop: 2 }}>
+                      Upload up to 6 photos for this section
+                    </Text>
+                  </TouchableOpacity>
                 )}
               </View>
 
