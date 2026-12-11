@@ -9,6 +9,7 @@ const ProfileHeader = ({
   domainCfg,
   activeTab,
   setActiveTab,
+  activeSection = 'site-hero',
   scrollToSection,
   hasPortfolioSections,
   reelsCount,
@@ -117,7 +118,10 @@ const ProfileHeader = ({
       <div className={`border-t ${currentTheme.pillBarBg}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
           {navItems.map((item) => {
-            const isSelected = item.isTab === 'reels' ? activeTab === 'reels' : item.id === 'site-hero' && activeTab === 'overview';
+            const isSelected =
+              activeTab === 'reels'
+                ? item.isTab === 'reels'
+                : item.id === activeSection;
             return (
               <button
                 key={item.id}
@@ -130,8 +134,8 @@ const ProfileHeader = ({
                     scrollToSection(item.id);
                   }
                 }}
-                className={`px-3.5 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap transition-all ${
-                  isSelected ? currentTheme.pillActive : currentTheme.pillBg
+                className={`px-3.5 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap transition-all duration-200 active:scale-95 ${
+                  isSelected ? `${currentTheme.pillActive} shadow-sm` : currentTheme.pillBg
                 }`}
               >
                 {item.label}

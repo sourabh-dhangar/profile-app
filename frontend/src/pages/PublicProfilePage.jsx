@@ -58,7 +58,9 @@ const PublicProfilePage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('overview'); // overview | reels
+  const [activeSection, setActiveSection] = useState('site-hero');
   const [previewLightMode, setPreviewLightMode] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState(null);
   const [contactForm, setContactForm] = useState({
     senderName: '',
     senderEmail: '',
@@ -308,10 +310,34 @@ const PublicProfilePage = () => {
 
   const scrollToSection = (id) => {
     setActiveTab('overview');
+    setActiveSection(id);
     setTimeout(() => {
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 50);
   };
+
+  useEffect(() => {
+    if (!profile || activeTab !== 'overview') return;
+    const sectionIds = ['site-hero', 'site-about', 'site-services', 'site-sections', 'site-reviews', 'site-contact'];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length > 0) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.3, 0.6] }
+    );
+
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [profile, activeTab, sections]);
 
   const brandDisplayName = profile.businessDetails?.businessName || profile.name;
 
@@ -324,6 +350,7 @@ const PublicProfilePage = () => {
         domainCfg={domainCfg}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        activeSection={activeSection}
         scrollToSection={scrollToSection}
         hasPortfolioSections={sections.some((s) => !['services', 'skills', 'products', 'rate_card', 'menu'].includes(s.type))}
         reelsCount={reels.length}
@@ -691,7 +718,7 @@ const PublicProfilePage = () => {
                                   {section.content.items.map((item, idx) => (
                                     <span
                                       key={idx}
-                                      className="px-3 py-1 rounded-xl ${currentTheme.subCard} border text-xs font-semibold text-slate-200"
+                                      className={`px-3 py-1 rounded-xl ${currentTheme.subCard} border text-xs font-semibold ${currentTheme.bodyText}`}
                                     >
                                       {typeof item === 'object' ? item?.title || item?.name || '' : String(item)}
                                     </span>
@@ -719,7 +746,7 @@ const PublicProfilePage = () => {
                                 {section.content.items.map((item, idx) => (
                                   <span
                                     key={idx}
-                                    className="px-3 py-1 rounded-xl ${currentTheme.subCard} border text-xs font-semibold text-slate-200"
+                                    className={`px-3 py-1 rounded-xl ${currentTheme.subCard} border text-xs font-semibold ${currentTheme.bodyText}`}
                                   >
                                     {typeof item === 'object' ? item?.title || item?.name || '' : String(item)}
                                   </span>
@@ -764,9 +791,11 @@ const PublicProfilePage = () => {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {profile.businessDetails.galleryImages.map((img, gIdx) => (
-                    <div
+                    <button
                       key={gIdx}
-                      className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70 relative group"
+                      type="button"
+                      onClick={() => setLightboxImage(img)}
+                      className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70 relative group text-left cursor-zoom-in transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
                     >
                       <img
                         src={img.url}
@@ -778,7 +807,7 @@ const PublicProfilePage = () => {
                           {img.caption}
                         </div>
                       )}
-                    </div>
+                    </button>
                   ))}
                 </div>
               </section>
@@ -1170,6 +1199,38 @@ const PublicProfilePage = () => {
           </div>
         </div>
       </footer>
+
+      {/* Gallery Lightbox Modal */}
+      {lightboxImage && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setLightboxImage(null)}
+        >
+          <div
+            className="relative max-w-4xl w-full max-h-[88vh] flex flex-col items-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxImage(null)}
+              className="absolute -top-11 right-0 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+              aria-label="Close image preview"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <img
+              src={lightboxImage.url}
+              alt={lightboxImage.caption || 'Gallery preview'}
+              className="max-h-[80vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl border border-white/10"
+            />
+            {lightboxImage.caption && (
+              <p className="mt-3 text-sm font-semibold text-slate-200 text-center">
+                {lightboxImage.caption}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Instagram-Style Reel Video Player Modal */}
       {activeReel && (() => {

@@ -43,7 +43,7 @@ const ProfileBentoOverview = ({
           {customHighlights.map((hl, idx) => (
             <div
               key={idx}
-              className={`p-4 sm:p-5 rounded-2xl border backdrop-blur-xl ${currentTheme.card} space-y-1.5 min-w-0`}
+              className={`p-4 sm:p-5 rounded-2xl border backdrop-blur-xl ${currentTheme.card} space-y-1.5 min-w-0 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg`}
             >
               <span className="text-xl">{hl.icon || '✨'}</span>
               <h3 className={`text-sm font-extrabold break-words ${currentTheme.heading}`}>{hl.title}</h3>
@@ -86,13 +86,13 @@ const ProfileBentoOverview = ({
                 key={reel._id}
                 type="button"
                 onClick={() => onOpenReel(reel)}
-                className="group relative aspect-[9/14] rounded-2xl overflow-hidden bg-slate-900 border border-slate-800/80 text-left shadow-md hover:scale-[1.02] transition-transform"
+                className="group relative aspect-[9/14] rounded-2xl overflow-hidden bg-slate-900 border border-slate-800/80 text-left shadow-md hover:-translate-y-1 hover:shadow-xl active:scale-95 transition-all duration-200"
               >
                 {reel.thumbnailUrl ? (
                   <img
                     src={reel.thumbnailUrl}
                     alt={reel.caption || 'Reel'}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-br from-slate-800 to-slate-950 flex items-center justify-center">

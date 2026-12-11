@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   MapPin,
@@ -12,6 +12,8 @@ import {
   Star,
   ExternalLink,
   CheckCircle,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { CATEGORY_ICONS } from './profileThemes';
 
@@ -31,7 +33,14 @@ const ProfileHero = ({
   onTrackClick,
   onSaveContactToast,
 }) => {
+  const [copiedHandle, setCopiedHandle] = useState(false);
   const whatsappNumber = profile.contactDetails?.whatsapp || profile.businessDetails?.whatsappNumber;
+
+  const handleCopyUsername = () => {
+    navigator.clipboard?.writeText(`@${profile.username}`);
+    setCopiedHandle(true);
+    setTimeout(() => setCopiedHandle(false), 1800);
+  };
 
   return (
     <section
@@ -122,7 +131,7 @@ const ProfileHero = ({
               <button
                 type="button"
                 onClick={onOpenBooking}
-                className={`px-5 sm:px-6 py-3 rounded-xl ${currentTheme.accentBg} font-extrabold text-xs sm:text-sm shadow-lg flex items-center space-x-2 transition-all active:scale-95`}
+                className={`px-5 sm:px-6 py-3 rounded-xl ${currentTheme.accentBg} font-extrabold text-xs sm:text-sm shadow-lg flex items-center space-x-2 transition-all duration-200 hover:-translate-y-0.5 active:scale-95`}
               >
                 <Calendar className="w-4 h-4 shrink-0" />
                 <span>{domainCfg.heroCtaLabel}</span>
@@ -130,7 +139,7 @@ const ProfileHero = ({
 
               <Link
                 to={`/messages/${profile.username}`}
-                className={`px-5 py-3 rounded-xl border font-bold text-xs sm:text-sm flex items-center space-x-2 transition-all ${currentTheme.pillBg}`}
+                className={`px-5 py-3 rounded-xl border font-bold text-xs sm:text-sm flex items-center space-x-2 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${currentTheme.pillBg}`}
               >
                 <MessageSquare className={`w-4 h-4 shrink-0 ${currentTheme.accentText}`} />
                 <span>Live Chat</span>
@@ -171,7 +180,7 @@ const ProfileHero = ({
           </div>
 
           {/* Right Column: Bento Trust & Quick Connect Card (No Duplicate Bio/Avatar) */}
-          <div className={`lg:col-span-5 rounded-3xl border backdrop-blur-xl overflow-hidden shadow-xl ${currentTheme.card}`}>
+          <div className={`lg:col-span-5 rounded-3xl border backdrop-blur-xl overflow-hidden shadow-xl transition-all duration-300 hover:shadow-2xl ${currentTheme.card}`}>
             {profile.businessDetails?.coverPhotoUrl && (
               <div className={`h-44 sm:h-48 w-full overflow-hidden border-b ${currentTheme.divider}`}>
                 <img
@@ -197,17 +206,29 @@ const ProfileHero = ({
                   </p>
                 </div>
 
-                <div className={`p-3.5 rounded-2xl border ${currentTheme.subCard}`}>
-                  <div className="flex items-center space-x-1.5">
-                    <CheckCircle className={`w-4 h-4 ${currentTheme.accentText}`} />
-                    <span className={`text-sm font-black ${currentTheme.heading}`}>
-                      @{profile.username}
-                    </span>
+                <button
+                  type="button"
+                  onClick={handleCopyUsername}
+                  title="Copy handle"
+                  className={`p-3.5 rounded-2xl border text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${currentTheme.subCard}`}
+                >
+                  <div className="flex items-center justify-between space-x-1.5">
+                    <div className="flex items-center space-x-1.5 min-w-0">
+                      <CheckCircle className={`w-4 h-4 shrink-0 ${currentTheme.accentText}`} />
+                      <span className={`text-sm font-black truncate ${currentTheme.heading}`}>
+                        @{profile.username}
+                      </span>
+                    </div>
+                    {copiedHandle ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    ) : (
+                      <Copy className={`w-3.5 h-3.5 shrink-0 opacity-60 ${currentTheme.mutedText}`} />
+                    )}
                   </div>
                   <p className={`text-[11px] mt-0.5 ${currentTheme.mutedText}`}>
-                    {profile.profileType || 'Public Profile'}
+                    {copiedHandle ? 'Handle copied!' : profile.profileType || 'Public Profile'}
                   </p>
-                </div>
+                </button>
               </div>
 
               {/* Hours & Address */}

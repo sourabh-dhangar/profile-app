@@ -128,13 +128,38 @@ const DashboardPage = () => {
   const [newSectionModal, setNewSectionModal] = useState(false);
   const [editingSectionId, setEditingSectionId] = useState(null);
   const [uploadingSectionImages, setUploadingSectionImages] = useState(false);
+  const [sectionItemInput, setSectionItemInput] = useState('');
   const [sectionForm, setSectionForm] = useState({
     type: 'about',
     title: 'About Me',
     text: '',
     itemsString: '',
+    itemsList: [],
     images: [],
   });
+
+  const SECTION_TYPE_DEFAULTS = {
+    about: 'About Us',
+    business_info: 'Business Information',
+    skills: 'Skills & Expertise',
+    services: 'Our Services',
+    products: 'Products & Catalog',
+    portfolio: 'Portfolio & Projects',
+    experience: 'Experience & Milestones',
+    education: 'Education & Certifications',
+    achievements: 'Achievements & Awards',
+    faq: 'Frequently Asked Questions',
+  };
+
+  const ITEM_CAPABLE_TYPES = new Set([
+    'skills',
+    'services',
+    'products',
+    'portfolio',
+    'experience',
+    'education',
+    'achievements',
+  ]);
 
   // Reel modal state
   const [reelModal, setReelModal] = useState(false);
@@ -533,11 +558,13 @@ const DashboardPage = () => {
 
   const openAddSectionModal = () => {
     setEditingSectionId(null);
+    setSectionItemInput('');
     setSectionForm({
       type: 'about',
-      title: 'About Me',
+      title: 'About Us',
       text: '',
       itemsString: '',
+      itemsList: [],
       images: [],
     });
     setNewSectionModal(true);
@@ -549,21 +576,43 @@ const DashboardPage = () => {
       : sec.content?.imageUrl
       ? [sec.content.imageUrl]
       : [];
-    const itemsStr = Array.isArray(sec.content?.items)
+    const parsedItems = Array.isArray(sec.content?.items)
       ? sec.content.items
           .map((it) => (typeof it === 'string' ? it : it?.title || it?.name || it?.role || ''))
+          .map((s) => s.trim())
           .filter(Boolean)
-          .join(', ')
-      : '';
+      : [];
     setEditingSectionId(sec._id);
+    setSectionItemInput('');
     setSectionForm({
       type: sec.type || 'about',
       title: sec.title || '',
       text: sec.content?.text || '',
-      itemsString: itemsStr,
+      itemsString: parsedItems.join(', '),
+      itemsList: parsedItems,
       images: existingImages,
     });
     setNewSectionModal(true);
+  };
+
+  const handleAddSectionItem = () => {
+    const parts = sectionItemInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return;
+    setSectionForm((prev) => {
+      const existing = new Set(prev.itemsList || []);
+      const merged = [...(prev.itemsList || [])];
+      parts.forEach((p) => {
+        if (!existing.has(p)) {
+          existing.add(p);
+          merged.push(p);
+        }
+      });
+      return { ...prev, itemsList: merged, itemsString: merged.join(', ') };
+    });
+    setSectionItemInput('');
   };
 
   const handleSectionImagesUpload = async (e) => {
@@ -605,46 +654,57 @@ const DashboardPage = () => {
 
   const handleAddSection = async (e) => {
     e.preventDefault();
+    if (!sectionForm.title.trim()) {
+      toast.error('Please enter a section title.');
+      return;
+    }
     try {
       const images = (sectionForm.images || []).filter(Boolean);
       const imagePayload = images.length > 0 ? { imageUrl: images[0], images } : {};
+      const pendingItems = sectionItemInput
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const finalItems = Array.from(new Set([...(sectionForm.itemsList || []), ...pendingItems]));
       const content =
-        sectionForm.type === 'skills' || sectionForm.type === 'services'
+        ITEM_CAPABLE_TYPES.has(sectionForm.type) || finalItems.length > 0
           ? {
-              items: sectionForm.itemsString.split(',').map((s) => s.trim()).filter(Boolean),
+              ...(finalItems.length > 0 ? { items: finalItems } : {}),
               ...(sectionForm.text.trim() ? { text: sectionForm.text.trim() } : {}),
               ...imagePayload,
             }
           : {
-              text: sectionForm.text,
+              text: sectionForm.text.trim(),
               ...imagePayload,
             };
 
       if (editingSectionId) {
         const res = await api.put(`/profiles/me/sections/${editingSectionId}`, {
           type: sectionForm.type,
-          title: sectionForm.title,
+          title: sectionForm.title.trim(),
           content,
         });
         if (res.data?.success) {
           setSections(sections.map((s) => (s._id === editingSectionId ? res.data.data : s)));
           setNewSectionModal(false);
           setEditingSectionId(null);
-          setSectionForm({ type: 'about', title: 'About Me', text: '', itemsString: '', images: [] });
+          setSectionItemInput('');
+          setSectionForm({ type: 'about', title: 'About Us', text: '', itemsString: '', itemsList: [], images: [] });
           toast.success('Section updated successfully!');
           fetchProfileData();
         }
       } else {
         const res = await api.post('/profiles/me/sections', {
           type: sectionForm.type,
-          title: sectionForm.title,
+          title: sectionForm.title.trim(),
           content,
         });
 
         if (res.data?.success) {
           setSections([...sections, res.data.data]);
           setNewSectionModal(false);
-          setSectionForm({ type: 'about', title: 'About Me', text: '', itemsString: '', images: [] });
+          setSectionItemInput('');
+          setSectionForm({ type: 'about', title: 'About Us', text: '', itemsString: '', itemsList: [], images: [] });
           toast.success('Section added successfully!');
           fetchProfileData();
         }
@@ -2546,88 +2606,156 @@ const DashboardPage = () => {
 
       {/* MODAL 3: Add / Edit Section Modal */}
       {newSectionModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-lg glass-panel p-6 rounded-2xl border border-slate-800 space-y-4 my-auto">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">
-                {editingSectionId ? 'Edit Modular Section' : 'Add Modular Section'}
-              </h3>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <form
+            onSubmit={handleAddSection}
+            className="w-full max-w-lg glass-panel p-6 rounded-2xl border border-slate-800 space-y-4 my-auto shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  {editingSectionId ? 'Edit Section' : 'Add New Section'}
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Add details, tags, or photos to display on your public profile
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setNewSectionModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-400 mb-1">Section Type</label>
-              <select
-                value={sectionForm.type}
-                onChange={(e) => setSectionForm({ ...sectionForm, type: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs"
-              >
-                <option value="about">About Us / Narrative</option>
-                <option value="business_info">Contact &amp; Business Info</option>
-                <option value="skills">Skills &amp; Tags</option>
-                <option value="services">Services Offered</option>
-                <option value="products">Products &amp; Catalog</option>
-                <option value="portfolio">Portfolio &amp; Projects</option>
-                <option value="experience">Experience &amp; Milestones</option>
-                <option value="education">Education &amp; Certifications</option>
-                <option value="achievements">Achievements &amp; Awards</option>
-                <option value="faq">FAQ &amp; Details</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-400 mb-1">Section Heading / Title</label>
-              <input
-                type="text"
-                value={sectionForm.title}
-                onChange={(e) => setSectionForm({ ...sectionForm, title: e.target.value })}
-                placeholder="e.g. About Us, Our Services, Clinic Facilities"
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs"
-                required
-              />
-            </div>
-
-            {(sectionForm.type === 'skills' || sectionForm.type === 'services') && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Items (comma-separated)
-                </label>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Section Type</label>
+                <select
+                  value={sectionForm.type}
+                  onChange={(e) => {
+                    const nextType = e.target.value;
+                    const isDefaultTitle =
+                      !sectionForm.title.trim() ||
+                      sectionForm.title === 'About Me' ||
+                      Object.values(SECTION_TYPE_DEFAULTS).includes(sectionForm.title);
+                    setSectionForm((prev) => ({
+                      ...prev,
+                      type: nextType,
+                      title: isDefaultTitle ? (SECTION_TYPE_DEFAULTS[nextType] || prev.title) : prev.title,
+                    }));
+                  }}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                >
+                  <option value="about">About Us / Narrative</option>
+                  <option value="business_info">Contact &amp; Business Info</option>
+                  <option value="skills">Skills &amp; Tags</option>
+                  <option value="services">Services Offered</option>
+                  <option value="products">Products &amp; Catalog</option>
+                  <option value="portfolio">Portfolio &amp; Projects</option>
+                  <option value="experience">Experience &amp; Milestones</option>
+                  <option value="education">Education &amp; Certifications</option>
+                  <option value="achievements">Achievements &amp; Awards</option>
+                  <option value="faq">FAQ &amp; Details</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Section Heading *</label>
                 <input
                   type="text"
-                  placeholder="e.g. React, Node.js, UI Design, AWS"
-                  value={sectionForm.itemsString}
-                  onChange={(e) => setSectionForm({ ...sectionForm, itemsString: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs"
+                  value={sectionForm.title}
+                  onChange={(e) => setSectionForm({ ...sectionForm, title: e.target.value })}
+                  placeholder="e.g. Our Services, Key Projects"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  required
                 />
+              </div>
+            </div>
+
+            {ITEM_CAPABLE_TYPES.has(sectionForm.type) && (
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Add Items / Tags <span className="text-slate-500 font-normal">(press Enter or click Add)</span>
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    placeholder={
+                      sectionForm.type === 'services'
+                        ? 'e.g. Web Development, SEO Audit'
+                        : sectionForm.type === 'portfolio'
+                        ? 'e.g. E-Commerce App, Brand Redesign'
+                        : 'Type an item and press Enter...'
+                    }
+                    value={sectionItemInput}
+                    onChange={(e) => setSectionItemInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddSectionItem();
+                      }
+                    }}
+                    className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddSectionItem}
+                    className="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold shrink-0 transition-colors"
+                  >
+                    + Add
+                  </button>
+                </div>
+
+                {(sectionForm.itemsList || []).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {sectionForm.itemsList.map((item, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-xs font-medium text-slate-100"
+                      >
+                        <span>{item}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSectionForm((prev) => {
+                              const next = prev.itemsList.filter((_, i) => i !== idx);
+                              return { ...prev, itemsList: next, itemsString: next.join(', ') };
+                            })
+                          }
+                          className="text-slate-400 hover:text-rose-400 transition-colors"
+                          aria-label={`Remove ${item}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-400 mb-1">
-                {sectionForm.type === 'skills' || sectionForm.type === 'services'
-                  ? 'Description / Details (Optional)'
-                  : 'Text Content'}
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                {ITEM_CAPABLE_TYPES.has(sectionForm.type)
+                  ? 'Description / Overview (Optional)'
+                  : 'Section Content'}
               </label>
               <textarea
                 rows={4}
                 value={sectionForm.text}
                 onChange={(e) => setSectionForm({ ...sectionForm, text: e.target.value })}
-                placeholder="Describe your background, services, or details..."
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs"
+                placeholder="Write a clear summary, details, or story for this section..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 resize-y"
               />
             </div>
 
             {/* Section Image Upload */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-semibold text-slate-400">
-                  Section Images (Optional)
+                <label className="block text-xs font-semibold text-slate-300">
+                  Section Images <span className="text-slate-500 font-normal">(Optional, up to 6)</span>
                 </label>
                 <label className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold hover:bg-emerald-500/25 cursor-pointer transition-colors">
                   <UploadCloud className="w-3.5 h-3.5" />
@@ -2677,24 +2805,23 @@ const DashboardPage = () => {
               )}
             </div>
 
-            <div className="flex items-center justify-end space-x-3 pt-2">
+            <div className="flex items-center justify-end space-x-3 pt-2 border-t border-slate-800/80">
               <button
                 type="button"
                 onClick={() => setNewSectionModal(false)}
-                className="px-4 py-2 text-xs text-slate-400 hover:text-white"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors"
               >
                 Cancel
               </button>
               <button
-                type="button"
-                onClick={handleAddSection}
-                disabled={uploadingSectionImages}
-                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs disabled:opacity-50"
+                type="submit"
+                disabled={uploadingSectionImages || !sectionForm.title.trim()}
+                className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg transition-all active:scale-95 disabled:opacity-50"
               >
                 {editingSectionId ? 'Update Section' : 'Save Section'}
               </button>
             </div>
-          </div>
+          </form>
         </div>
       )}
 
