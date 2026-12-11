@@ -250,6 +250,29 @@ const PublicProfilePage = () => {
     }
   };
 
+  useEffect(() => {
+    if (!profile || activeTab !== 'overview') return;
+    const sectionIds = ['site-hero', 'site-about', 'site-services', 'site-sections', 'site-reviews', 'site-contact'];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length > 0) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.3, 0.6] }
+    );
+
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [profile, activeTab, sections]);
+
   if (loading) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
@@ -315,29 +338,6 @@ const PublicProfilePage = () => {
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 50);
   };
-
-  useEffect(() => {
-    if (!profile || activeTab !== 'overview') return;
-    const sectionIds = ['site-hero', 'site-about', 'site-services', 'site-sections', 'site-reviews', 'site-contact'];
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible.length > 0) {
-          setActiveSection(visible[0].target.id);
-        }
-      },
-      { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.3, 0.6] }
-    );
-
-    sectionIds.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, [profile, activeTab, sections]);
 
   const brandDisplayName = profile.businessDetails?.businessName || profile.name;
 

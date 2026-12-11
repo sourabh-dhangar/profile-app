@@ -527,7 +527,7 @@ const DiscoveryPage = () => {
 
                             {p.businessDetails?.whatsappNumber ? (
                               <a
-                                href={`https://wa.me/${p.businessDetails.whatsappNumber.replace(/[^0-9]/g, '')}?text=Hi%20${encodeURIComponent(p.name)},%20I%20found%20your%20business%20on%20MyProfile!`}
+                                href={`https://wa.me/${String(p.businessDetails.whatsappNumber).replace(/[^0-9]/g, '')}?text=Hi%20${encodeURIComponent(p.name || 'there')},%20I%20found%20your%20business%20on%20MyProfile!`}
                                 target="_blank"
                                 rel="noreferrer"
                                 title="Chat on WhatsApp"
