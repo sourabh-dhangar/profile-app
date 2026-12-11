@@ -45,72 +45,10 @@ import ReviewModal from '../components/ReviewModal';
 import { useToast } from '../components/Toast';
 import { getDomainConfig } from '../config/domainConfig';
 import QRCodeImage from '../components/QRCodeImage';
-
-
-const CATEGORY_ICONS = {
-  'Real Estate': '🏢',
-  'Jobs & Employment': '💼',
-  'Custom Category': '✨',
-  'IT & Software': '💻',
-  'Finance & Accounting': '📊',
-  'Salon & Beauty': '💇',
-  'Fitness & Health': '🏋️',
-  'Doctor & Clinic': '🩺',
-  'Restaurant & Food': '🍕',
-  'Professional Services': '⚖️',
-  'Education & Coaching': '🎓',
-  'Retail & Commerce': '🛍️',
-  'Content Creator & Artist': '🎨',
-  'Other Business': '🏢',
-};
-
-const THEMES = {
-  'default': {
-    wrapper: 'from-slate-900/30 to-slate-950/80',
-    glow: 'from-emerald-500/20',
-    accentText: 'text-emerald-400',
-    accentBg: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950',
-    accentBorder: 'border-emerald-500/20',
-    ring: 'ring-emerald-500/20 shadow-emerald-500/10',
-    card: 'border-slate-800/80 bg-slate-900/50',
-  },
-  'dark-neon': {
-    wrapper: 'from-purple-950/30 to-slate-950/90',
-    glow: 'from-fuchsia-500/25',
-    accentText: 'text-fuchsia-400',
-    accentBg: 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white',
-    accentBorder: 'border-fuchsia-500/30',
-    ring: 'ring-fuchsia-500/30 shadow-fuchsia-500/20',
-    card: 'border-fuchsia-900/40 bg-purple-950/30',
-  },
-  'minimalist-luxe': {
-    wrapper: 'from-amber-950/20 to-black',
-    glow: 'from-amber-400/20',
-    accentText: 'text-amber-300',
-    accentBg: 'bg-amber-400 hover:bg-amber-300 text-slate-950',
-    accentBorder: 'border-amber-400/30',
-    ring: 'ring-amber-400/30 shadow-amber-400/10',
-    card: 'border-zinc-800 bg-zinc-900/60',
-  },
-  'cyberpunk-emerald': {
-    wrapper: 'from-teal-950/30 to-slate-950',
-    glow: 'from-cyan-400/25',
-    accentText: 'text-cyan-400',
-    accentBg: 'bg-cyan-500 hover:bg-cyan-400 text-slate-950',
-    accentBorder: 'border-cyan-400/30',
-    ring: 'ring-cyan-400/30 shadow-cyan-400/20',
-    card: 'border-teal-900/50 bg-teal-950/30',
-  },
-  'sunset-gradient': {
-    wrapper: 'from-rose-950/30 to-slate-950',
-    glow: 'from-rose-500/25',
-    accentText: 'text-rose-400',
-    accentBg: 'bg-rose-500 hover:bg-rose-400 text-white',
-    accentBorder: 'border-rose-500/30',
-    ring: 'ring-rose-500/30 shadow-rose-500/20',
-    card: 'border-rose-900/40 bg-rose-950/30',
-  },
-};
+import { CATEGORY_ICONS, THEMES } from '../components/profile/profileThemes';
+import ProfileHeader from '../components/profile/ProfileHeader';
+import ProfileHero from '../components/profile/ProfileHero';
+import ProfileBentoOverview from '../components/profile/ProfileBentoOverview';
 
 const PublicProfilePage = () => {
   const { username } = useParams();
@@ -120,8 +58,7 @@ const PublicProfilePage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('overview'); // overview | reels
-  const [showSectionMenu, setShowSectionMenu] = useState(true);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [previewLightMode, setPreviewLightMode] = useState(false);
   const [contactForm, setContactForm] = useState({
     senderName: '',
     senderEmail: '',
@@ -151,7 +88,7 @@ const PublicProfilePage = () => {
   
   const getSocialIcon = (platform) => {
     switch (platform?.toLowerCase()) {
-      case 'github': return <Github className="w-3.5 h-3.5 text-slate-100" />;
+      case 'github': return <Github className="w-3.5 h-3.5 text-current" />;
       case 'linkedin': return <Linkedin className="w-3.5 h-3.5 text-sky-400" />;
       case 'instagram': return <Instagram className="w-3.5 h-3.5 text-pink-400" />;
       case 'youtube': return <Youtube className="w-3.5 h-3.5 text-rose-500" />;
@@ -337,7 +274,9 @@ const PublicProfilePage = () => {
     );
   }
 
-  const currentTheme = THEMES[profile.theme] || THEMES.default;
+  const currentTheme = previewLightMode
+    ? THEMES['clean-light']
+    : THEMES[profile.theme] || THEMES.default;
   const domainCfg = getDomainConfig(profile.category);
   const domainFieldsObj = profile.businessDetails?.domainFields || {};
   const filledDomainSpecs = domainCfg.fields
@@ -377,550 +316,54 @@ const PublicProfilePage = () => {
   const brandDisplayName = profile.businessDetails?.businessName || profile.name;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col profile-page-content">
-      {/* Edge-to-Edge Standalone Website Header */}
-      <header className={`sticky top-0 z-40 w-full border-b backdrop-blur-xl bg-slate-950/90 ${currentTheme.accentBorder} print-hide`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Brand Logo & Name */}
-          <button
-            type="button"
-            onClick={() => { setActiveTab('overview'); setMobileNavOpen(false); scrollToSection('site-hero'); }}
-            className="flex items-center space-x-3 min-w-0 text-left group"
-          >
-            <img
-              src={getProfileAvatar(profile.photoUrl, brandDisplayName)}
-              alt={brandDisplayName}
-              className="w-9 h-9 rounded-xl object-cover ring-2 ring-white/10 shrink-0 group-hover:scale-105 transition-transform"
-            />
-            <div className="min-w-0">
-              <div className="flex items-center space-x-1.5">
-                <span className="text-sm sm:text-base font-black text-white truncate">{brandDisplayName}</span>
-                <CheckCircle className={`w-3.5 h-3.5 shrink-0 ${currentTheme.accentText}`} />
-              </div>
-              <p className="text-[11px] text-slate-400 truncate">
-                {profile.subCategory || profile.category || 'Official Website'}
-              </p>
-            </div>
-          </button>
+    <div className={`min-h-screen ${currentTheme.pageBg} flex flex-col profile-page-content transition-colors duration-200`}>
+      <ProfileHeader
+        profile={profile}
+        brandDisplayName={brandDisplayName}
+        currentTheme={currentTheme}
+        domainCfg={domainCfg}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        scrollToSection={scrollToSection}
+        hasPortfolioSections={sections.some((s) => !['services', 'skills', 'products', 'rate_card', 'menu'].includes(s.type))}
+        reelsCount={reels.length}
+        reviewsCount={testimonials.length}
+        onOpenBooking={() => setBookingModal(true)}
+        onOpenQr={() => setQrModal(true)}
+        onShare={handleShare}
+        onTrackClick={handleTrackClick}
+        isLightMode={previewLightMode}
+        onToggleLightMode={() => setPreviewLightMode((prev) => !prev)}
+      />
 
-          {/* Desktop Website Navigation */}
-          <nav className="hidden lg:flex items-center space-x-1 text-xs font-semibold text-slate-300">
-            <button
-              onClick={() => { setActiveTab('overview'); scrollToSection('site-hero'); }}
-              className="px-3 py-2 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
-            >
-              Home
-            </button>
-            <button
-              onClick={() => { setActiveTab('overview'); scrollToSection('site-about'); }}
-              className="px-3 py-2 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
-            >
-              About Us
-            </button>
-            <button
-              onClick={() => { setActiveTab('overview'); scrollToSection('site-services'); }}
-              className="px-3 py-2 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
-            >
-              Services
-            </button>
-            {sections.some((s) => !['services', 'skills', 'products', 'rate_card', 'menu'].includes(s.type)) && (
-              <button
-                onClick={() => { setActiveTab('overview'); scrollToSection('site-sections'); }}
-                className="px-3 py-2 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
-              >
-                Portfolio
-              </button>
-            )}
-            {reels.length > 0 && (
-              <button
-                onClick={() => setActiveTab('reels')}
-                className="px-3 py-2 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
-              >
-                Media ({reels.length})
-              </button>
-            )}
-            <button
-              onClick={() => { setActiveTab('overview'); scrollToSection('site-reviews'); }}
-              className="px-3 py-2 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
-            >
-              Reviews
-            </button>
-            <button
-              onClick={() => { setActiveTab('overview'); scrollToSection('site-contact'); }}
-              className="px-3 py-2 rounded-lg hover:bg-white/5 hover:text-white transition-colors"
-            >
-              Contact
-            </button>
-          </nav>
-
-          {/* Header Right CTAs + Mobile Hamburger */}
-          <div className="flex items-center space-x-2 shrink-0">
-            {profile.contactDetails?.phone && (
-              <a
-                href={`tel:${profile.contactDetails.phone}`}
-                onClick={() => handleTrackClick('Header Phone Call', `tel:${profile.contactDetails.phone}`)}
-                className="hidden sm:inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-bold border border-slate-800 transition-colors"
-              >
-                <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Call</span>
-              </a>
-            )}
-            <button
-              onClick={() => setBookingModal(true)}
-              className={`px-3.5 sm:px-4 py-2 rounded-xl ${currentTheme.accentBg} text-xs font-extrabold shadow-md transition-all`}
-            >
-              {domainCfg.heroCtaLabel}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((o) => !o)}
-              className="lg:hidden p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 hover:text-white"
-              aria-label="Toggle website menu"
-            >
-              {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Website Hamburger Drawer */}
-        {mobileNavOpen && (
-          <div className="lg:hidden border-t border-slate-800 bg-[#020617] px-4 py-4 space-y-1.5 shadow-2xl">
-            <button
-              onClick={() => { setMobileNavOpen(false); scrollToSection('site-hero'); }}
-              className="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-900/70 text-sm font-semibold text-white"
-            >
-              Home
-            </button>
-            <button
-              onClick={() => { setMobileNavOpen(false); scrollToSection('site-about'); }}
-              className="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-900/70 text-sm font-semibold text-slate-300"
-            >
-              About Us
-            </button>
-            <button
-              onClick={() => { setMobileNavOpen(false); scrollToSection('site-services'); }}
-              className="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-900/70 text-sm font-semibold text-slate-300"
-            >
-              Services
-            </button>
-            {reels.length > 0 && (
-              <button
-                onClick={() => { setMobileNavOpen(false); setActiveTab('reels'); }}
-                className="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-900/70 text-sm font-semibold text-slate-300"
-              >
-                Media &amp; Reels ({reels.length})
-              </button>
-            )}
-            <button
-              onClick={() => { setMobileNavOpen(false); scrollToSection('site-reviews'); }}
-              className="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-900/70 text-sm font-semibold text-slate-300"
-            >
-              Reviews ({testimonials.length})
-            </button>
-            <button
-              onClick={() => { setMobileNavOpen(false); scrollToSection('site-contact'); }}
-              className="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-900/70 text-sm font-semibold text-slate-300"
-            >
-              Contact Us
-            </button>
-            <div className="pt-2 flex items-center gap-2">
-              <Link
-                to={`/messages/${profile.username}`}
-                onClick={() => setMobileNavOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-center text-xs font-bold text-teal-300"
-              >
-                Live Chat
-              </Link>
-              <button
-                onClick={() => { setMobileNavOpen(false); setQrModal(true); }}
-                className="flex-1 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-center text-xs font-bold text-slate-200"
-              >
-                QR Code
-              </button>
-            </div>
-          </div>
-        )}
-      </header>
-
-      {/* Full-Bleed Website Split Hero Section */}
-      <section
-        id="site-hero"
-        className={`relative overflow-hidden border-b border-slate-800/80 bg-gradient-to-b ${currentTheme.wrapper} profile-hero-section`}
-      >
-        {profile.businessDetails?.coverPhotoUrl && (
-          <img
-            src={profile.businessDetails.coverPhotoUrl}
-            alt={brandDisplayName}
-            className="absolute inset-0 w-full h-full object-cover opacity-15 pointer-events-none"
-          />
-        )}
-        <div className={`absolute -top-24 left-1/3 w-[36rem] h-72 bg-gradient-to-b ${currentTheme.glow} to-transparent blur-3xl pointer-events-none`} />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Column: Website Headline, Value Prop & Primary CTAs */}
-            <div className="lg:col-span-7 space-y-6">
-              {/* Category & Verified Pill */}
-              <div className="flex flex-wrap items-center gap-2">
-                {profile.category && (
-                  <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 inline-flex items-center space-x-1.5">
-                    <span>{CATEGORY_ICONS[profile.category] || domainCfg.icon || '🏷️'}</span>
-                    <span>{profile.category === 'Custom Category' ? (profile.customCategory || 'Custom') : profile.category}</span>
-                  </span>
-                )}
-                {profile.subCategory && (
-                  <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900/90 text-slate-200 border border-slate-700/70">
-                    {profile.subCategory}
-                  </span>
-                )}
-                {profile.city && (
-                  <span className="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/70 text-slate-300 border border-slate-800 inline-flex items-center space-x-1">
-                    <MapPin className={`w-3.5 h-3.5 ${currentTheme.accentText}`} />
-                    <span>{profile.city}</span>
-                  </span>
-                )}
-              </div>
-
-              {/* Large Website Headline */}
-              <div className="space-y-3">
-                <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-[1.12]">
-                  {profile.businessDetails?.heroHeadline || brandDisplayName}
-                </h1>
-                {profile.businessDetails?.tagline && (
-                  <p className={`text-base sm:text-lg font-semibold ${currentTheme.accentText}`}>
-                    {profile.businessDetails.tagline}
-                  </p>
-                )}
-              </div>
-
-              {/* Bio / Intro */}
-              {profile.bio && (
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                  {profile.bio}
-                </p>
-              )}
-
-              {/* Top Domain Spec Pills */}
-              {allDomainSpecs.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {allDomainSpecs.slice(0, 2).map((spec, sIdx) => (
-                    <span
-                      key={sIdx}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-950/75 text-slate-200 border border-slate-800 inline-flex items-center space-x-1.5"
-                    >
-                      <span>{spec.icon}</span>
-                      <span className="text-slate-400">{spec.label}:</span>
-                      <span className="text-white font-bold">{spec.value}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Primary Website CTA Buttons */}
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 pt-1 print-hide">
-                <button
-                  onClick={() => setBookingModal(true)}
-                  className={`px-4 sm:px-6 py-3 rounded-xl ${currentTheme.accentBg} font-extrabold text-xs sm:text-sm shadow-lg flex items-center justify-center space-x-2 transition-all transform active:scale-95`}
-                >
-                  <Calendar className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{domainCfg.heroCtaLabel}</span>
-                </button>
-
-                <button
-                  onClick={() => scrollToSection('site-contact')}
-                  className="px-4 sm:px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm border border-slate-700/80 flex items-center justify-center space-x-2 transition-all"
-                >
-                  <Mail className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Contact Us</span>
-                </button>
-
-                <Link
-                  to={`/messages/${profile.username}`}
-                  className="px-4 sm:px-5 py-3 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-teal-500/20 flex items-center justify-center space-x-2 transition-all"
-                >
-                  <MessageSquare className="w-4 h-4 shrink-0" />
-                  <span>Live Chat</span>
-                </Link>
-
-                <a
-                  href={`/api/v1/profiles/${profile.username}/vcard`}
-                  download={`${profile.username}.vcf`}
-                  onClick={() => {
-                    handleTrackClick('vCard Download', `/api/v1/profiles/${profile.username}/vcard`);
-                    toast.success('Downloading contact card (.vcf)...');
-                  }}
-                  className="px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold text-xs sm:text-sm border border-slate-700/80 flex items-center justify-center space-x-2 transition-all"
-                >
-                  <Download className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Save Contact</span>
-                </a>
-              </div>
-            </div>
-
-            {/* Right Column: Brand Showcase Visual & Quick Contact Card */}
-            <div className={`lg:col-span-5 rounded-3xl border backdrop-blur-xl overflow-hidden shadow-2xl ${currentTheme.card}`}>
-              {profile.businessDetails?.coverPhotoUrl && (
-                <div className="h-44 sm:h-52 w-full overflow-hidden border-b border-slate-800/80">
-                  <img
-                    src={profile.businessDetails.coverPhotoUrl}
-                    alt={brandDisplayName}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
-              <div className="p-6 space-y-5 bg-slate-950/75">
-                <div className="flex items-center space-x-4">
-                  <img
-                    src={getProfileAvatar(profile.photoUrl, brandDisplayName)}
-                    alt={brandDisplayName}
-                    className={`w-16 h-16 rounded-2xl object-cover ring-2 bg-slate-900 shrink-0 ${currentTheme.ring}`}
-                  />
-                  <div className="min-w-0">
-                    <div className="flex items-center space-x-1.5">
-                      <h2 className="text-lg font-black text-white truncate">{brandDisplayName}</h2>
-                      <CheckCircle className={`w-4 h-4 shrink-0 ${currentTheme.accentText}`} />
-                    </div>
-                    <p className="text-xs text-slate-400 truncate">
-                      {profile.subCategory || profile.category || profile.profileType}
-                    </p>
-                    <p className="text-xs font-extrabold text-amber-400 mt-1">
-                      {avgRating ? `★ ${avgRating} / 5.0 (${testimonials.length} Reviews)` : '★ Verified Business'}
-                    </p>
-                  </div>
-                </div>
-
-                {profile.businessDetails?.timing && (
-                  <div className="text-xs text-slate-300 flex items-start space-x-2 pt-2 border-t border-slate-800/80">
-                    <span className="text-emerald-400 font-bold shrink-0">⏰ Hours:</span>
-                    <span>{profile.businessDetails.timing}</span>
-                  </div>
-                )}
-
-                {profile.businessDetails?.address && (
-                  <div className="text-xs text-slate-300 flex items-start space-x-2">
-                    <span className="text-amber-400 font-bold shrink-0">📍 Address:</span>
-                    <span>
-                      {profile.businessDetails.address}
-                      {profile.businessDetails.googleMapsUrl && (
-                        <a
-                          href={profile.businessDetails.googleMapsUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-emerald-400 hover:underline font-bold ml-1.5"
-                        >
-                          Map ↗
-                        </a>
-                      )}
-                    </span>
-                  </div>
-                )}
-
-                {/* Quick Direct Links */}
-                <div className="flex flex-wrap gap-2 pt-1 print-hide">
-                  {profile.contactDetails?.phone && (
-                    <a
-                      href={`tel:${profile.contactDetails.phone}`}
-                      onClick={() => handleTrackClick('Phone Call', `tel:${profile.contactDetails.phone}`)}
-                      className="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-bold flex items-center justify-center space-x-1.5"
-                    >
-                      <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Call</span>
-                    </a>
-                  )}
-                  {(profile.contactDetails?.whatsapp || profile.businessDetails?.whatsappNumber) && (
-                    <a
-                      href={`https://wa.me/${(profile.contactDetails?.whatsapp || profile.businessDetails?.whatsappNumber).replace(/[^0-9]/g, '')}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => handleTrackClick('WhatsApp Message', 'https://wa.me')}
-                      className="flex-1 py-2 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center space-x-1.5"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span>WhatsApp</span>
-                    </a>
-                  )}
-                  <button
-                    onClick={handleShare}
-                    className="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-semibold flex items-center justify-center space-x-1"
-                    title="Share Website"
-                  >
-                    <Share2 className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Share</span>
-                  </button>
-                  <button
-                    onClick={() => setQrModal(true)}
-                    className="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-semibold flex items-center justify-center space-x-1"
-                    title="QR Code"
-                  >
-                    <QrCode className="w-3.5 h-3.5 text-amber-400" />
-                    <span>QR</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {activeTab === 'reels' && (
-            <div className="flex items-center justify-between border-t border-slate-800/80 mt-8 pt-4 print-hide">
-              <span className="text-xs font-bold text-slate-400">Viewing Media &amp; Reels Gallery</span>
-              <button
-                onClick={() => setActiveTab('overview')}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition-all"
-              >
-                ← Back to Full Website
-              </button>
-            </div>
-          )}
-        </div>
-      </section>
+      <ProfileHero
+        profile={profile}
+        brandDisplayName={brandDisplayName}
+        currentTheme={currentTheme}
+        domainCfg={domainCfg}
+        allDomainSpecs={allDomainSpecs}
+        avgRating={avgRating}
+        testimonialsCount={testimonials.length}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        onOpenBooking={() => setBookingModal(true)}
+        onOpenQr={() => setQrModal(true)}
+        onShare={handleShare}
+        onTrackClick={handleTrackClick}
+        onSaveContactToast={() => toast.success('Downloading contact card (.vcf)...')}
+      />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10 sm:space-y-14">
-
-      {/* Collapsible Quick Section Navigation Card */}
-      <section className={`rounded-2xl sm:rounded-3xl border backdrop-blur-xl p-4 sm:p-5 ${currentTheme.card} print-hide`}>
-        <button
-          type="button"
-          onClick={() => setShowSectionMenu((prev) => !prev)}
-          className="w-full flex items-center justify-between gap-3 text-left"
-        >
-          <div className="flex items-center space-x-2.5 min-w-0">
-            <span className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/15 border border-emerald-500/30 ${currentTheme.accentText}`}>
-              Sections
-            </span>
-            <span className="text-xs sm:text-sm font-extrabold text-white truncate">
-              Jump to Profile Section
-            </span>
-          </div>
-          <span className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] font-bold text-slate-300 hover:text-white shrink-0">
-            <span>{showSectionMenu ? 'Hide' : 'Show'}</span>
-            {showSectionMenu ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </span>
-        </button>
-
-        {showSectionMenu && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 mt-4 pt-4 border-t border-slate-800/80">
-            <button
-              type="button"
-              onClick={() => scrollToSection('site-about')}
-              className="p-3 sm:p-3.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-left transition-all group flex flex-col justify-between gap-1.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-base">ℹ️</span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 transition-colors" />
-              </div>
-              <div>
-                <p className="text-xs font-extrabold text-white group-hover:text-emerald-300">About Us</p>
-                <p className="text-[10px] text-slate-400 truncate">{domainCfg.aboutEyebrow}</p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => scrollToSection('site-services')}
-              className="p-3 sm:p-3.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-left transition-all group flex flex-col justify-between gap-1.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-base">{domainCfg.icon || '🛠️'}</span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 transition-colors" />
-              </div>
-              <div>
-                <p className="text-xs font-extrabold text-white group-hover:text-emerald-300">Services</p>
-                <p className="text-[10px] text-slate-400 truncate">{domainCfg.servicesHeading}</p>
-              </div>
-            </button>
-
-            {sections.some((s) => !['services', 'skills', 'products', 'rate_card', 'menu'].includes(s.type)) && (
-              <button
-                type="button"
-                onClick={() => scrollToSection('site-sections')}
-                className="p-3 sm:p-3.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-left transition-all group flex flex-col justify-between gap-1.5"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-base">💼</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 transition-colors" />
-                </div>
-                <div>
-                  <p className="text-xs font-extrabold text-white group-hover:text-emerald-300">Work &amp; Projects</p>
-                  <p className="text-[10px] text-slate-400 truncate">Portfolio &amp; Track Record</p>
-                </div>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('reels')}
-              className="p-3 sm:p-3.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-left transition-all group flex flex-col justify-between gap-1.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-base">🎬</span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 transition-colors" />
-              </div>
-              <div>
-                <p className="text-xs font-extrabold text-white group-hover:text-emerald-300">Reels ({reels.length})</p>
-                <p className="text-[10px] text-slate-400 truncate">Video Showcase</p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => scrollToSection('site-reviews')}
-              className="p-3 sm:p-3.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-left transition-all group flex flex-col justify-between gap-1.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-base">⭐</span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 transition-colors" />
-              </div>
-              <div>
-                <p className="text-xs font-extrabold text-white group-hover:text-emerald-300">Reviews ({testimonials.length})</p>
-                <p className="text-[10px] text-slate-400 truncate">{avgRating ? `★ ${avgRating} Rating` : 'Client Feedback'}</p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => scrollToSection('site-contact')}
-              className="p-3 sm:p-3.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-left transition-all group flex flex-col justify-between gap-1.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-base">📞</span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 transition-colors" />
-              </div>
-              <div>
-                <p className="text-xs font-extrabold text-white group-hover:text-emerald-300">Contact Us</p>
-                <p className="text-[10px] text-slate-400 truncate">Phone, Email &amp; Map</p>
-              </div>
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* 2x2 / 4-Col Website Highlights Strip */}
-      {(() => {
-        const customHighlights =
-          Array.isArray(profile.businessDetails?.highlights) && profile.businessDetails.highlights.length > 0
-            ? profile.businessDetails.highlights.slice(0, 4)
-            : [
-                profile.category ? { icon: '🏷️', title: profile.customCategory || profile.category, subtitle: profile.subCategory || profile.profileType || 'Category' } : null,
-                profile.city || profile.businessDetails?.timing ? { icon: '📍', title: profile.city || 'Location', subtitle: profile.businessDetails?.timing || 'Active Profile' } : null,
-                sections.length > 0 ? { icon: '📑', title: `${sections.length} Modules`, subtitle: 'Portfolio & Details' } : null,
-                reels.length > 0 ? { icon: '🎬', title: `${reels.length} Reels`, subtitle: 'Video Showcase' } : null,
-              ].filter(Boolean);
-        if (customHighlights.length === 0) return null;
-        return (
-          <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {customHighlights.map((hl, idx) => (
-              <div
-                key={idx}
-                className={`p-4 sm:p-5 rounded-2xl border backdrop-blur-xl ${currentTheme.card} space-y-1.5 min-w-0`}
-              >
-                <span className="text-xl">{hl.icon || '✨'}</span>
-                <h3 className="text-sm font-extrabold text-white break-words">{hl.title}</h3>
-                <p className="text-xs text-slate-400 break-words">{hl.subtitle}</p>
-              </div>
-            ))}
-          </section>
-        );
-      })()}
+      {activeTab === 'overview' && (
+        <ProfileBentoOverview
+          profile={profile}
+          sections={sections}
+          reels={reels}
+          currentTheme={currentTheme}
+          onOpenReel={handleOpenReel}
+          onViewAllReels={() => setActiveTab('reels')}
+        />
+      )}
 
       {/* Main Content Area */}
       {activeTab === 'overview' ? (
@@ -936,11 +379,11 @@ const PublicProfilePage = () => {
                   <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
                     {domainCfg.aboutEyebrow}
                   </p>
-                  <h2 className="text-2xl sm:text-3xl font-black text-white mt-1">
+                  <h2 className={`text-2xl sm:text-3xl font-black mt-1 ${currentTheme.heading}`}>
                     About {profile.businessDetails?.businessName || profile.name}
                   </h2>
                 </div>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
+                <p className={`text-sm sm:text-base leading-relaxed whitespace-pre-line ${currentTheme.bodyText}`}>
                   {profile.bio ||
                     `${profile.name} is a verified ${profile.subCategory || profile.category || profile.profileType || 'professional'} based in ${profile.city || 'India'}. Explore services, portfolio, client reviews, and connect directly below.`}
                 </p>
@@ -963,31 +406,31 @@ const PublicProfilePage = () => {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 rounded-2xl bg-slate-950/75 border border-slate-800/90 p-5 sm:p-6 space-y-4">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-800/80 pb-3">
+              <div className={`lg:col-span-5 rounded-2xl border p-5 sm:p-6 space-y-4 ${currentTheme.subCard}`}>
+                <h3 className={`text-xs font-extrabold uppercase tracking-wider border-b pb-3 ${currentTheme.mutedText} ${currentTheme.divider}`}>
                   {domainCfg.specsHeading}
                 </h3>
                 <div className="space-y-3 text-xs sm:text-sm">
                   {allDomainSpecs.map((spec, idx) => (
-                    <div key={idx} className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 border-b border-slate-800/50 pb-2">
-                      <span className="text-slate-400 shrink-0">{spec.icon} {spec.label}</span>
-                      <span className="text-white font-semibold sm:text-right break-words">{spec.value}</span>
+                    <div key={idx} className={`flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 border-b ${currentTheme.divider} pb-2`}>
+                      <span className={`shrink-0 ${currentTheme.mutedText}`}>{spec.icon} {spec.label}</span>
+                      <span className={`font-semibold sm:text-right break-words ${currentTheme.heading}`}>{spec.value}</span>
                     </div>
                   ))}
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 border-b border-slate-800/50 pb-2">
-                    <span className="text-slate-400 shrink-0">Location</span>
-                    <span className="text-white font-semibold sm:text-right">{profile.city || 'India'}</span>
+                  <div className={`flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 border-b ${currentTheme.divider} pb-2`}>
+                    <span className={`shrink-0 ${currentTheme.mutedText}`}>Location</span>
+                    <span className={`font-semibold sm:text-right ${currentTheme.heading}`}>{profile.city || 'India'}</span>
                   </div>
                   {profile.businessDetails?.timing && (
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 border-b border-slate-800/50 pb-2">
-                      <span className="text-slate-400 shrink-0">Working Hours</span>
-                      <span className="text-white font-semibold sm:text-right break-words">{profile.businessDetails.timing}</span>
+                    <div className={`flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 border-b ${currentTheme.divider} pb-2`}>
+                      <span className={`shrink-0 ${currentTheme.mutedText}`}>Working Hours</span>
+                      <span className={`font-semibold sm:text-right break-words ${currentTheme.heading}`}>{profile.businessDetails.timing}</span>
                     </div>
                   )}
                   {profile.businessDetails?.address && (
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 border-b border-slate-800/50 pb-2">
-                      <span className="text-slate-400 shrink-0">Address</span>
-                      <span className="text-slate-200 sm:text-right break-words">
+                    <div className={`flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 border-b ${currentTheme.divider} pb-2`}>
+                      <span className={`shrink-0 ${currentTheme.mutedText}`}>Address</span>
+                      <span className={`sm:text-right break-words ${currentTheme.bodyText}`}>
                         {profile.businessDetails.address}
                         {profile.businessDetails.googleMapsUrl && (
                           <a
@@ -1002,12 +445,12 @@ const PublicProfilePage = () => {
                       </span>
                     </div>
                   )}
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 border-b border-slate-800/50 pb-2">
-                    <span className="text-slate-400 shrink-0">Verification</span>
+                  <div className={`flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 border-b ${currentTheme.divider} pb-2`}>
+                    <span className={`shrink-0 ${currentTheme.mutedText}`}>Verification</span>
                     <span className="text-emerald-400 font-bold sm:text-right">Verified Official Profile</span>
                   </div>
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3">
-                    <span className="text-slate-400 shrink-0">Client Rating</span>
+                    <span className={`shrink-0 ${currentTheme.mutedText}`}>Client Rating</span>
                     <span className="text-amber-400 font-bold sm:text-right">
                       {avgRating ? `★ ${avgRating} / 5.0 (${testimonials.length} reviews)` : 'Open for Reviews'}
                     </span>
@@ -1029,12 +472,12 @@ const PublicProfilePage = () => {
                   id="site-services"
                   className={`p-6 sm:p-10 rounded-3xl border backdrop-blur-xl space-y-6 ${currentTheme.card}`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+                  <div className={`flex flex-wrap items-center justify-between gap-4 border-b ${currentTheme.divider} pb-4`}>
                     <div>
                       <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
                         {domainCfg.servicesEyebrow}
                       </p>
-                      <h2 className="text-2xl sm:text-3xl font-black text-white mt-0.5">
+                      <h2 className={`text-2xl sm:text-3xl font-black mt-0.5 ${currentTheme.heading}`}>
                         {domainCfg.servicesHeading}
                       </h2>
                     </div>
@@ -1048,18 +491,18 @@ const PublicProfilePage = () => {
 
                   {serviceSections.length === 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="p-5 rounded-2xl bg-slate-950/70 border border-slate-800/90 space-y-2">
+                      <div className={`p-5 rounded-2xl ${currentTheme.subCard} border space-y-2`}>
                         <span className="text-xl">{CATEGORY_ICONS[profile.category] || '✨'}</span>
-                        <h3 className="text-base font-extrabold text-white">
+                        <h3 className={`text-base font-extrabold ${currentTheme.heading}`}>
                           {profile.subCategory || profile.customCategory || profile.category || 'Consultation & Services'}
                         </h3>
                         <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                           Direct {profile.category || 'professional'} services and consultations by {profile.name}. Book an appointment or send an inquiry to get started.
                         </p>
                       </div>
-                      <div className="p-5 rounded-2xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between gap-4">
+                      <div className={`p-5 rounded-2xl ${currentTheme.subCard} border flex flex-col justify-between gap-4`}>
                         <div className="space-y-1.5">
-                          <h3 className="text-base font-extrabold text-white">Custom Requirements & Quotes</h3>
+                          <h3 className={`text-base font-extrabold ${currentTheme.heading}`}>Custom Requirements & Quotes</h3>
                           <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                             Need pricing, availability, or a custom package? Reach out directly via inquiry or live chat.
                           </p>
@@ -1123,7 +566,7 @@ const PublicProfilePage = () => {
                               return (
                                 <div
                                   key={idx}
-                                  className="p-5 rounded-2xl bg-slate-950/75 border border-slate-800/90 hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3 group"
+                                  className="p-5 rounded-2xl ${currentTheme.subCard} border/90 hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3 group"
                                 >
                                   <div className="space-y-2">
                                     <div className="flex items-start justify-between gap-2">
@@ -1169,12 +612,12 @@ const PublicProfilePage = () => {
                         key={section._id}
                         className={`p-6 sm:p-10 rounded-3xl border backdrop-blur-xl space-y-5 ${currentTheme.card}`}
                       >
-                        <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
+                        <div className={`flex items-center justify-between border-b ${currentTheme.divider} pb-4`}>
                           <div>
                             <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
                               {section.type?.replace('_', ' ') || 'Section'}
                             </p>
-                            <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                            <h2 className={`text-xl sm:text-2xl font-black mt-0.5 ${currentTheme.heading}`}>
                               {section.title}
                             </h2>
                           </div>
@@ -1185,10 +628,10 @@ const PublicProfilePage = () => {
                             {section.content?.items?.map((exp, idx) => (
                               <div
                                 key={idx}
-                                className="p-5 rounded-2xl bg-slate-950/70 border border-slate-800/90 space-y-2"
+                                className="p-5 rounded-2xl ${currentTheme.subCard} border space-y-2"
                               >
                                 <div className="flex items-start justify-between gap-2">
-                                  <p className="text-base font-extrabold text-white">
+                                  <p className={`text-base font-extrabold ${currentTheme.heading}`}>
                                     {typeof exp === 'object' ? exp.role : exp}
                                   </p>
                                   {typeof exp === 'object' && exp.period && (
@@ -1201,7 +644,7 @@ const PublicProfilePage = () => {
                                   <p className={`text-xs font-bold ${currentTheme.accentText}`}>{exp.company}</p>
                                 )}
                                 {typeof exp === 'object' && exp.description && (
-                                  <p className="text-xs text-slate-300 leading-relaxed pt-1">{exp.description}</p>
+                                  <p className={`text-xs leading-relaxed pt-1 ${currentTheme.bodyText}`}>{exp.description}</p>
                                 )}
                               </div>
                             ))}
@@ -1211,11 +654,11 @@ const PublicProfilePage = () => {
                             {section.content?.items?.map((proj, idx) => (
                               <div
                                 key={idx}
-                                className="p-5 rounded-2xl bg-slate-950/75 border border-slate-800 hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3"
+                                className="p-5 rounded-2xl ${currentTheme.subCard} border hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3"
                               >
                                 <div className="space-y-1.5">
                                   <div className="flex items-center justify-between gap-2">
-                                    <p className="text-base font-extrabold text-white">
+                                    <p className={`text-base font-extrabold ${currentTheme.heading}`}>
                                       {typeof proj === 'object' ? proj.title : proj}
                                     </p>
                                     {typeof proj === 'object' && proj.link && (
@@ -1231,7 +674,7 @@ const PublicProfilePage = () => {
                                     )}
                                   </div>
                                   {typeof proj === 'object' && proj.description && (
-                                    <p className="text-xs text-slate-300 leading-relaxed">{proj.description}</p>
+                                    <p className={`text-xs leading-relaxed ${currentTheme.bodyText}`}>{proj.description}</p>
                                   )}
                                 </div>
                               </div>
@@ -1240,7 +683,7 @@ const PublicProfilePage = () => {
                         ) : secImages.length === 1 && section.content?.text ? (
                           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                             <div className="lg:col-span-7 space-y-4">
-                              <p className="text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
+                              <p className={`text-sm sm:text-base leading-relaxed whitespace-pre-line ${currentTheme.bodyText}`}>
                                 {section.content.text}
                               </p>
                               {Array.isArray(section.content?.items) && section.content.items.length > 0 && (
@@ -1248,7 +691,7 @@ const PublicProfilePage = () => {
                                   {section.content.items.map((item, idx) => (
                                     <span
                                       key={idx}
-                                      className="px-3 py-1 rounded-xl bg-slate-950/75 border border-slate-800 text-xs font-semibold text-slate-200"
+                                      className="px-3 py-1 rounded-xl ${currentTheme.subCard} border text-xs font-semibold text-slate-200"
                                     >
                                       {typeof item === 'object' ? item?.title || item?.name || '' : String(item)}
                                     </span>
@@ -1267,7 +710,7 @@ const PublicProfilePage = () => {
                         ) : (
                           <>
                             {section.content?.text && (
-                              <p className="text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
+                              <p className={`text-sm sm:text-base leading-relaxed whitespace-pre-line ${currentTheme.bodyText}`}>
                                 {section.content.text}
                               </p>
                             )}
@@ -1276,7 +719,7 @@ const PublicProfilePage = () => {
                                 {section.content.items.map((item, idx) => (
                                   <span
                                     key={idx}
-                                    className="px-3 py-1 rounded-xl bg-slate-950/75 border border-slate-800 text-xs font-semibold text-slate-200"
+                                    className="px-3 py-1 rounded-xl ${currentTheme.subCard} border text-xs font-semibold text-slate-200"
                                   >
                                     {typeof item === 'object' ? item?.title || item?.name || '' : String(item)}
                                   </span>
@@ -1311,11 +754,11 @@ const PublicProfilePage = () => {
           {Array.isArray(profile.businessDetails?.galleryImages) &&
             profile.businessDetails.galleryImages.length > 0 && (
               <section className={`p-6 sm:p-8 rounded-3xl border backdrop-blur-xl space-y-5 ${currentTheme.card}`}>
-                <div className="border-b border-slate-800/80 pb-4">
+                <div className={`border-b ${currentTheme.divider} pb-4`}>
                   <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
                     Inside Our Space
                   </p>
-                  <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                  <h2 className={`text-xl sm:text-2xl font-black mt-0.5 ${currentTheme.heading}`}>
                     Photo Gallery
                   </h2>
                 </div>
@@ -1344,12 +787,12 @@ const PublicProfilePage = () => {
           {/* Featured Reels Website Preview Strip */}
           {reels.length > 0 && (
             <section className={`p-6 sm:p-8 rounded-3xl border backdrop-blur-xl space-y-5 ${currentTheme.card}`}>
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
+              <div className={`flex items-center justify-between border-b ${currentTheme.divider} pb-4`}>
                 <div>
                   <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
                     Media Showcase
                   </p>
-                  <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                  <h2 className={`text-xl sm:text-2xl font-black mt-0.5 ${currentTheme.heading}`}>
                     Featured Reels & Videos
                   </h2>
                 </div>
@@ -1415,8 +858,8 @@ const PublicProfilePage = () => {
             </div>
 
             {testimonials.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-slate-950/60 border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <p className="text-xs sm:text-sm text-slate-400">
+              <div className={`p-6 rounded-2xl ${currentTheme.subCard} border flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
+                <p className={`text-xs sm:text-sm ${currentTheme.mutedText}`}>
                   No reviews yet. Be the first to share your experience with {profile.name}!
                 </p>
                 <button
@@ -1431,13 +874,13 @@ const PublicProfilePage = () => {
                 {testimonials.map((t, idx) => (
                   <div
                     key={t._id || idx}
-                    className="p-5 sm:p-6 rounded-2xl bg-slate-950/75 border border-slate-800 space-y-3"
+                    className="p-5 sm:p-6 rounded-2xl ${currentTheme.subCard} border space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <p className="text-sm sm:text-base font-bold text-white">{t.name}</p>
+                        <p className={`text-sm sm:text-base font-bold ${currentTheme.heading}`}>{t.name}</p>
                         {(t.role || t.company) && (
-                          <p className="text-[11px] text-slate-400">
+                          <p className={`text-[11px] ${currentTheme.mutedText}`}>
                             {[t.role, t.company].filter(Boolean).join(' • ')}
                           </p>
                         )}
@@ -1446,7 +889,7 @@ const PublicProfilePage = () => {
                         {'★'.repeat(Number(t.rating) || 5)}
                       </span>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    <p className={`text-xs sm:text-sm leading-relaxed ${currentTheme.bodyText}`}>
                       "{t.content}"
                     </p>
                   </div>
@@ -1463,11 +906,11 @@ const PublicProfilePage = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left: Contact Information & Socials */}
               <div className="lg:col-span-7 space-y-5">
-                <div className="border-b border-slate-800/80 pb-4">
+                <div className={`border-b ${currentTheme.divider} pb-4`}>
                   <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
                     Contact Us
                   </p>
-                  <h2 className="text-2xl sm:text-3xl font-black text-white mt-0.5">
+                  <h2 className={`text-2xl sm:text-3xl font-black mt-0.5 ${currentTheme.heading}`}>
                     Get in Touch with {profile.businessDetails?.businessName || profile.name}
                   </h2>
                 </div>
@@ -1477,12 +920,12 @@ const PublicProfilePage = () => {
                     <a
                       href={`tel:${profile.contactDetails.phone}`}
                       onClick={() => handleTrackClick('Phone Call', `tel:${profile.contactDetails.phone}`)}
-                      className="p-4 rounded-2xl bg-slate-950/75 border border-slate-800 hover:border-emerald-500/40 flex items-center space-x-3 transition-all"
+                      className="p-4 rounded-2xl ${currentTheme.subCard} border hover:border-emerald-500/40 flex items-center space-x-3 transition-all"
                     >
                       <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
                       <div className="min-w-0">
                         <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Phone</p>
-                        <p className="text-white font-semibold truncate">{profile.contactDetails.phone}</p>
+                        <p className={`font-semibold truncate ${currentTheme.heading}`}>{profile.contactDetails.phone}</p>
                       </div>
                     </a>
                   )}
@@ -1493,7 +936,7 @@ const PublicProfilePage = () => {
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => handleTrackClick('WhatsApp Message', 'https://wa.me')}
-                      className="p-4 rounded-2xl bg-slate-950/75 border border-slate-800 hover:border-emerald-500/40 flex items-center space-x-3 transition-all"
+                      className="p-4 rounded-2xl ${currentTheme.subCard} border hover:border-emerald-500/40 flex items-center space-x-3 transition-all"
                     >
                       <MessageSquare className="w-4 h-4 text-emerald-400 shrink-0" />
                       <div className="min-w-0">
@@ -1509,22 +952,22 @@ const PublicProfilePage = () => {
                     <a
                       href={`mailto:${profile.contactDetails.email}`}
                       onClick={() => handleTrackClick('Send Email', `mailto:${profile.contactDetails.email}`)}
-                      className="p-4 rounded-2xl bg-slate-950/75 border border-slate-800 hover:border-cyan-500/40 flex items-center space-x-3 transition-all"
+                      className="p-4 rounded-2xl ${currentTheme.subCard} border hover:border-cyan-500/40 flex items-center space-x-3 transition-all"
                     >
                       <Mail className="w-4 h-4 text-cyan-400 shrink-0" />
                       <div className="min-w-0">
                         <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Email</p>
-                        <p className="text-white font-semibold truncate">{profile.contactDetails.email}</p>
+                        <p className={`font-semibold truncate ${currentTheme.heading}`}>{profile.contactDetails.email}</p>
                       </div>
                     </a>
                   )}
 
                   {(profile.businessDetails?.address || profile.city) && (
-                    <div className="p-4 rounded-2xl bg-slate-950/75 border border-slate-800 flex items-center space-x-3">
+                    <div className={`p-4 rounded-2xl ${currentTheme.subCard} border flex items-center space-x-3`}>
                       <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
                       <div className="min-w-0">
                         <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Location</p>
-                        <p className="text-slate-200 font-semibold truncate">
+                        <p className={`font-semibold truncate ${currentTheme.bodyText}`}>
                           {profile.businessDetails?.address || profile.city}
                         </p>
                       </div>
@@ -1542,7 +985,7 @@ const PublicProfilePage = () => {
                           href={link.url.startsWith('http') ? link.url : `https://${link.url}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-4 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 text-slate-200 hover:text-white text-xs font-bold flex items-center space-x-2 transition-all hover:scale-105"
+                          className="px-4 py-2 rounded-xl ${currentTheme.pillBg} border text-xs font-bold flex items-center space-x-2 transition-all hover:scale-105"
                           onClick={() => handleTrackClick(link.platform, link.url)}
                         >
                           {getSocialIcon(link.platform)}
@@ -1555,10 +998,10 @@ const PublicProfilePage = () => {
               </div>
 
               {/* Right: Inline Website Contact & Inquiry Form */}
-              <div className="lg:col-span-5 rounded-2xl bg-slate-950/85 border border-slate-800/90 p-6 space-y-4">
+              <div className={`lg:col-span-5 rounded-2xl border p-6 space-y-4 ${currentTheme.subCard}`}>
                 <div>
-                  <h3 className="text-lg font-black text-white">Send a Message</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <h3 className={`text-lg font-black ${currentTheme.heading}`}>Send a Message</h3>
+                  <p className={`text-xs mt-0.5 ${currentTheme.mutedText}`}>
                     Have a question or want to book? Message {brandDisplayName} directly.
                   </p>
                 </div>
@@ -1587,14 +1030,14 @@ const PublicProfilePage = () => {
                         placeholder="Your Name *"
                         value={contactForm.senderName}
                         onChange={(e) => setContactForm({ ...contactForm, senderName: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-emerald-500"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none focus:border-emerald-500 ${currentTheme.inputBg}`}
                       />
                       <input
                         type="tel"
                         placeholder="Phone / WhatsApp"
                         value={contactForm.senderPhone}
                         onChange={(e) => setContactForm({ ...contactForm, senderPhone: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-emerald-500"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none focus:border-emerald-500 ${currentTheme.inputBg}`}
                       />
                     </div>
                     <input
@@ -1602,14 +1045,14 @@ const PublicProfilePage = () => {
                       placeholder="Email Address"
                       value={contactForm.senderEmail}
                       onChange={(e) => setContactForm({ ...contactForm, senderEmail: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-emerald-500"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none focus:border-emerald-500 ${currentTheme.inputBg}`}
                     />
                     <input
                       type="text"
                       placeholder="Subject / Service Interested In"
                       value={contactForm.subject}
                       onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-emerald-500"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none focus:border-emerald-500 ${currentTheme.inputBg}`}
                     />
                     <textarea
                       rows={3}
@@ -1617,7 +1060,7 @@ const PublicProfilePage = () => {
                       placeholder="Your Message *"
                       value={contactForm.message}
                       onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:outline-none focus:border-emerald-500 resize-none"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none focus:border-emerald-500 ${currentTheme.inputBg} resize-none`}
                     />
                     <button
                       type="submit"
@@ -1671,7 +1114,7 @@ const PublicProfilePage = () => {
       </main>
 
       {/* Standalone Branded Website Footer */}
-      <footer className="border-t border-slate-800/80 bg-slate-950/95 py-10 mt-auto print-hide">
+      <footer className={`border-t pt-10 pb-24 sm:pb-14 mt-auto print-hide ${currentTheme.headerBg}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center space-x-3">
@@ -1681,14 +1124,14 @@ const PublicProfilePage = () => {
                 className="w-10 h-10 rounded-xl object-cover ring-2 ring-white/10 shrink-0"
               />
               <div>
-                <p className="text-sm font-black text-white">{brandDisplayName}</p>
-                <p className="text-xs text-slate-400">
+                <p className={`text-sm font-black ${currentTheme.heading}`}>{brandDisplayName}</p>
+                <p className={`text-xs ${currentTheme.mutedText}`}>
                   {profile.subCategory || profile.category || 'Official Website'}{profile.city ? ` • ${profile.city}` : ''}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-400">
+            <div className={`flex flex-wrap items-center gap-4 text-xs font-semibold ${currentTheme.mutedText}`}>
               <button onClick={() => scrollToSection('site-about')} className="hover:text-white transition-colors">
                 About
               </button>
@@ -1716,7 +1159,7 @@ const PublicProfilePage = () => {
             </div>
           </div>
 
-          <div className="pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+          <div className={`pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] ${currentTheme.divider} ${currentTheme.mutedText}`}>
             <p>© {new Date().getFullYear()} {brandDisplayName}. All rights reserved.</p>
             <Link
               to="/"
