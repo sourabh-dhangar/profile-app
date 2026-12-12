@@ -1,7 +1,10 @@
 const Conversation = require('../models/Conversation');
 const ChatMessage = require('../models/ChatMessage');
 const Profile = require('../models/Profile');
+const User = require('../models/User');
 const Notification = require('../models/Notification');
+
+const escapeRegex = (str = '') => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * GET /api/v1/chat/conversations
@@ -282,36 +285,74 @@ exports.getUnreadCount = async (req, res) => {
 
 /**
  * GET /api/v1/chat/search-users?q=...
- * Search registered creators/users to start a new chat with
+ * Search registered creators/users by name, @username, phone number, category, or city
  */
 exports.searchUsers = async (req, res) => {
   try {
     const currentUserId = req.user._id;
-    const query = (req.query.q || '').trim();
+    const rawQuery = (req.query.q || '').trim();
 
     const filter = {
       userId: { $ne: currentUserId },
       status: 'published',
     };
 
-    if (query) {
-      filter.$or = [
-        { name: { $regex: query, $options: 'i' } },
-        { username: { $regex: query, $options: 'i' } },
-        { category: { $regex: query, $options: 'i' } },
-        { subCategory: { $regex: query, $options: 'i' } },
+    if (rawQuery) {
+      const withoutAt = rawQuery.replace(/^@+/, '');
+      const safeRegex = new RegExp(escapeRegex(withoutAt || rawQuery), 'i');
+
+      const orConditions = [
+        { name: safeRegex },
+        { username: safeRegex },
+        { category: safeRegex },
+        { customCategory: safeRegex },
+        { subCategory: safeRegex },
+        { profileType: safeRegex },
+        { city: safeRegex },
+        { 'businessDetails.businessName': safeRegex },
       ];
+
+      const digitsOnly = rawQuery.replace(/[^0-9]/g, '');
+      if (digitsOnly.length >= 3) {
+        const last10 = digitsOnly.length > 10 ? digitsOnly.slice(-10) : digitsOnly;
+        const phonePattern = last10.split('').map(escapeRegex).join('[\\s\\-]*');
+        const phoneRegex = new RegExp(phonePattern, 'i');
+        orConditions.push(
+          { 'contactDetails.phone': phoneRegex },
+          { 'contactDetails.whatsapp': phoneRegex },
+          { 'businessDetails.whatsappNumber': phoneRegex }
+        );
+
+        const matchedUsers = await User.find({
+          _id: { $ne: currentUserId },
+          mobile: phoneRegex,
+          accountStatus: 'active',
+        })
+          .select('_id')
+          .lean();
+        if (matchedUsers.length > 0) {
+          orConditions.push({ userId: { $in: matchedUsers.map((u) => u._id) } });
+        }
+      }
+
+      filter.$or = orConditions;
     }
 
     const profiles = await Profile.find(filter)
-      .select('name username photoUrl category subCategory profileType')
-      .limit(15)
+      .select('name username photoUrl category customCategory subCategory profileType city businessDetails.businessName userId')
+      .populate('userId', 'accountStatus')
+      .sort({ followersCount: -1, updatedAt: -1 })
+      .limit(30)
       .lean();
+
+    const activeUsers = profiles
+      .filter((p) => !p.userId || !p.userId.accountStatus || p.userId.accountStatus === 'active')
+      .map(({ userId, ...rest }) => rest);
 
     res.status(200).json({
       success: true,
       data: {
-        users: profiles,
+        users: activeUsers,
       },
     });
   } catch (error) {

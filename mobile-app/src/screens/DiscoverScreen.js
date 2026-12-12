@@ -318,7 +318,7 @@ export default function DiscoverScreen({
 
                     {/* Bottom Action Row */}
                     <View style={styles.cardFooter}>
-                      <Text style={styles.viewProfilePrompt}>Tap to open digital profile & links</Text>
+                      <Text style={styles.viewProfilePrompt} numberOfLines={1}>Tap to open digital profile &amp; links</Text>
                       <View style={styles.arrowCircle}>
                         <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '900' }}>→</Text>
                       </View>
@@ -784,6 +784,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: '#34d399',
+    flex: 1,
+    marginRight: 8,
   },
   arrowCircle: {
     width: 26,
@@ -804,6 +806,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(16, 185, 129, 0.3)',
     gap: 6,
     marginBottom: 10,
+    maxWidth: '100%',
   },
   shieldIcon: {
     fontSize: 12,

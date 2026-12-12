@@ -136,11 +136,14 @@ const buildAuthResponseData = async (user, fallbackProfileData = {}) => {
       profileModified = true;
     }
     const targetPhone = user.mobile || fallbackProfileData.mobile;
-    if (targetPhone && profile.contactDetails?.phone !== targetPhone) {
+    if (targetPhone && !profile.contactDetails?.phone) {
       profile.contactDetails = {
         ...(profile.contactDetails?.toObject?.() || profile.contactDetails || {}),
         phone: targetPhone,
-        showPhone: true,
+        showPhone:
+          typeof profile.contactDetails?.showPhone === 'boolean'
+            ? profile.contactDetails.showPhone
+            : true,
       };
       profileModified = true;
     }

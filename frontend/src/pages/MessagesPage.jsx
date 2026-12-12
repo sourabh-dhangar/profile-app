@@ -38,6 +38,10 @@ const MessagesPage = () => {
   const [sending, setSending] = useState(false);
 
   // Search & New Chat state
+  const [sidebarQuery, setSidebarQuery] = useState('');
+  const [sidebarPeople, setSidebarPeople] = useState([]);
+  const [searchingSidebar, setSearchingSidebar] = useState(false);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [searching, setSearching] = useState(false);
@@ -105,6 +109,32 @@ const MessagesPage = () => {
     fetchConversations(false);
   }, []);
 
+  // Unified sidebar search for people on MyProfile
+  useEffect(() => {
+    const trimmed = sidebarQuery.trim();
+    if (!trimmed) {
+      setSidebarPeople([]);
+      setSearchingSidebar(false);
+      return;
+    }
+    setSearchingSidebar(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.get(`/chat/search-users?q=${encodeURIComponent(trimmed)}`);
+        if (res.data?.success) {
+          setSidebarPeople(res.data.data.users || []);
+        } else {
+          setSidebarPeople([]);
+        }
+      } catch {
+        setSidebarPeople([]);
+      } finally {
+        setSearchingSidebar(false);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [sidebarQuery]);
+
   // 3. Auto-polling every 2.5s for real-time chat updates
   useEffect(() => {
     const interval = setInterval(() => {
@@ -160,13 +190,9 @@ const MessagesPage = () => {
   // Search creators to start a chat with
   const handleSearchCreators = async (query) => {
     setSearchQuery(query);
-    if (!query.trim()) {
-      setSearchResults([]);
-      return;
-    }
     setSearching(true);
     try {
-      const res = await api.get(`/chat/search-users?q=${encodeURIComponent(query.trim())}`);
+      const res = await api.get(`/chat/search-users?q=${encodeURIComponent((query || '').trim())}`);
       if (res.data?.success) {
         setSearchResults(res.data.data.users || []);
       }
@@ -175,6 +201,11 @@ const MessagesPage = () => {
     } finally {
       setSearching(false);
     }
+  };
+
+  const openNewChatModal = () => {
+    setShowNewChatModal(true);
+    handleSearchCreators('');
   };
 
   const handleSelectUserToChat = (username) => {
@@ -227,7 +258,7 @@ const MessagesPage = () => {
         </div>
 
         <button
-          onClick={() => setShowNewChatModal(true)}
+          onClick={openNewChatModal}
           className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-all shadow-md shadow-emerald-500/20 hover:scale-105"
         >
           <PlusCircle className="w-4 h-4" />
@@ -252,14 +283,14 @@ const MessagesPage = () => {
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search conversations..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-950/70 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
+                placeholder="Search chats or people (name, @username, phone)..."
+                value={sidebarQuery}
+                onChange={(e) => setSidebarQuery(e.target.value)}
+                className="w-full bg-slate-950/70 border border-slate-800 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
               />
-              {searchQuery && (
+              {sidebarQuery && (
                 <button
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => { setSidebarQuery(''); setSidebarPeople([]); }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -275,7 +306,7 @@ const MessagesPage = () => {
                 <RefreshCw className="w-5 h-5 mx-auto animate-spin text-emerald-400" />
                 <p>Loading your messages...</p>
               </div>
-            ) : conversations.length === 0 ? (
+            ) : conversations.length === 0 && !sidebarQuery.trim() ? (
               <div className="p-8 text-center space-y-4">
                 <div className="w-12 h-12 rounded-2xl bg-slate-800/50 flex items-center justify-center mx-auto text-slate-400 border border-slate-700/50">
                   <MessageSquare className="w-6 h-6" />
@@ -283,11 +314,11 @@ const MessagesPage = () => {
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-slate-200">No conversations yet</p>
                   <p className="text-xs text-slate-400 max-w-xs mx-auto">
-                    Start a conversation with any creator from the directory or their public profile.
+                    Search above or click below to message any creator or business right away.
                   </p>
                 </div>
                 <button
-                  onClick={() => setShowNewChatModal(true)}
+                  onClick={openNewChatModal}
                   className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold border border-slate-700 transition-all inline-flex items-center space-x-1.5"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
@@ -295,80 +326,126 @@ const MessagesPage = () => {
                 </button>
               </div>
             ) : (
-              conversations
-                .filter((c) => {
-                  if (!searchQuery) return true;
-                  const q = searchQuery.toLowerCase();
-                  return (
-                    c.otherProfile?.name?.toLowerCase().includes(q) ||
-                    c.otherProfile?.username?.toLowerCase().includes(q) ||
-                    c.lastMessage?.text?.toLowerCase().includes(q)
-                  );
-                })
-                .map((conv) => {
-                  const isActive =
-                    activeUsername &&
-                    conv.otherProfile?.username?.toLowerCase() === activeUsername.toLowerCase();
-                  const otherName = conv.otherProfile?.name || 'Creator';
-                  const otherUsername = conv.otherProfile?.username || 'user';
-                  const avatar = getProfileAvatar(conv.otherProfile?.photoUrl, otherName);
+              <>
+                {conversations
+                  .filter((c) => {
+                    if (!sidebarQuery.trim()) return true;
+                    const q = sidebarQuery.trim().toLowerCase();
+                    return (
+                      c.otherProfile?.name?.toLowerCase().includes(q) ||
+                      c.otherProfile?.username?.toLowerCase().includes(q) ||
+                      c.lastMessage?.text?.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((conv) => {
+                    const isActive =
+                      activeUsername &&
+                      conv.otherProfile?.username?.toLowerCase() === activeUsername.toLowerCase();
+                    const otherName = conv.otherProfile?.name || 'Creator';
+                    const otherUsername = conv.otherProfile?.username || 'user';
+                    const avatar = getProfileAvatar(conv.otherProfile?.photoUrl, otherName);
 
-                  return (
-                    <button
-                      key={conv._id}
-                      onClick={() => {
-                        navigate(`/messages/${otherUsername}`);
-                      }}
-                      className={`w-full text-left p-3 sm:p-4 flex items-center space-x-3 transition-colors ${
-                        isActive
-                          ? 'bg-emerald-500/10 border-l-4 border-emerald-400'
-                          : 'hover:bg-slate-800/40'
-                      }`}
-                    >
-                      <div className="relative shrink-0">
-                        <img
-                          src={avatar}
-                          alt={otherName}
-                          className="w-11 h-11 rounded-2xl object-cover ring-2 ring-slate-800"
-                        />
-                        {conv.unreadCount > 0 && (
-                          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-slate-950 ring-2 ring-slate-950 shadow-md">
-                            {conv.unreadCount}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between mb-0.5">
-                          <h4
-                            className={`text-xs sm:text-sm font-bold truncate ${
-                              isActive ? 'text-emerald-400' : 'text-slate-200'
-                            }`}
-                          >
-                            {otherName}
-                          </h4>
-                          <span className="text-[10px] text-slate-500 shrink-0 ml-1">
-                            {formatTime(conv.lastMessage?.createdAt || conv.updatedAt)}
-                          </span>
+                    return (
+                      <button
+                        key={conv._id}
+                        onClick={() => {
+                          navigate(`/messages/${otherUsername}`);
+                        }}
+                        className={`w-full text-left p-3 sm:p-4 flex items-center space-x-3 transition-colors ${
+                          isActive
+                            ? 'bg-emerald-500/10 border-l-4 border-emerald-400'
+                            : 'hover:bg-slate-800/40'
+                        }`}
+                      >
+                        <div className="relative shrink-0">
+                          <img
+                            src={avatar}
+                            alt={otherName}
+                            className="w-11 h-11 rounded-2xl object-cover ring-2 ring-slate-800"
+                          />
+                          {conv.unreadCount > 0 && (
+                            <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-slate-950 ring-2 ring-slate-950 shadow-md">
+                              {conv.unreadCount}
+                            </span>
+                          )}
                         </div>
 
-                        <p className="text-[11px] text-slate-400 truncate mb-1">
-                          @{otherUsername}
-                        </p>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between mb-0.5">
+                            <h4
+                              className={`text-xs sm:text-sm font-bold truncate ${
+                                isActive ? 'text-emerald-400' : 'text-slate-200'
+                              }`}
+                            >
+                              {otherName}
+                            </h4>
+                            <span className="text-[10px] text-slate-500 shrink-0 ml-1">
+                              {formatTime(conv.lastMessage?.createdAt || conv.updatedAt)}
+                            </span>
+                          </div>
 
-                        <p
-                          className={`text-xs truncate ${
-                            conv.unreadCount > 0
-                              ? 'font-bold text-slate-200'
-                              : 'text-slate-400'
-                          }`}
-                        >
-                          {conv.lastMessage?.text || 'Started a conversation'}
-                        </p>
+                          <p className="text-[11px] text-slate-400 truncate mb-1">
+                            @{otherUsername}
+                          </p>
+
+                          <p
+                            className={`text-xs truncate ${
+                              conv.unreadCount > 0
+                                ? 'font-bold text-slate-200'
+                                : 'text-slate-400'
+                            }`}
+                          >
+                            {conv.lastMessage?.text || 'Started a conversation'}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                {/* Live People Results when searching in sidebar */}
+                {sidebarQuery.trim() && (
+                  <div className="p-3 bg-slate-900/60 space-y-2">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 px-1">
+                      People on MyProfile
+                    </p>
+                    {searchingSidebar ? (
+                      <div className="py-4 text-center text-xs text-slate-400 flex items-center justify-center space-x-2">
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                        <span>Searching people...</span>
                       </div>
-                    </button>
-                  );
-                })
+                    ) : sidebarPeople.length > 0 ? (
+                      sidebarPeople.map((u) => (
+                        <button
+                          key={u._id}
+                          onClick={() => {
+                            setSidebarQuery('');
+                            setSidebarPeople([]);
+                            navigate(`/messages/${u.username}`);
+                          }}
+                          className="w-full text-left p-2.5 rounded-xl hover:bg-slate-800/70 flex items-center space-x-3 transition-colors"
+                        >
+                          <img
+                            src={getProfileAvatar(u.photoUrl, u.name)}
+                            alt={u.name}
+                            className="w-9 h-9 rounded-xl object-cover ring-1 ring-slate-700 shrink-0"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-bold text-white truncate">{u.name}</p>
+                            <p className="text-[11px] text-slate-400 truncate">
+                              @{u.username}{u.category ? ` • ${u.category}` : ''}
+                            </p>
+                          </div>
+                          <span className="text-[11px] font-bold text-emerald-400 shrink-0">Chat →</span>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-xs text-slate-500 px-1 py-2">
+                        No people found matching "{sidebarQuery.trim()}"
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -570,7 +647,7 @@ const MessagesPage = () => {
               </div>
               <div className="flex items-center space-x-3 pt-2">
                 <button
-                  onClick={() => setShowNewChatModal(true)}
+                  onClick={openNewChatModal}
                   className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-all shadow-md shadow-emerald-500/20 flex items-center space-x-1.5"
                 >
                   <PlusCircle className="w-4 h-4" />
@@ -615,7 +692,7 @@ const MessagesPage = () => {
             </div>
 
             <p className="text-xs text-slate-400">
-              Search by name, handle, or business specialty to message any creator directly.
+              Search by name, @username, phone number, or business specialty to message anyone directly.
             </p>
 
             {/* Search Input */}
@@ -624,7 +701,7 @@ const MessagesPage = () => {
               <input
                 type="text"
                 autoFocus
-                placeholder="Search by name, @username, or specialty..."
+                placeholder="Search by name, @username, phone, or specialty..."
                 value={searchQuery}
                 onChange={(e) => handleSearchCreators(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/60"

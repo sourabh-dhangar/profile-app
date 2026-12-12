@@ -38,6 +38,13 @@ const formatRelativeDate = (dateStr) => {
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 };
 
+const QUICK_STARTERS = [
+  '👋 Hi there! Let’s connect.',
+  '💼 Interested in your work/services.',
+  '📅 Are you available for a quick discussion?',
+  '💰 Could you share pricing or details?',
+];
+
 export default function MessagesScreen({
   authToken,
   currentUser,
@@ -56,7 +63,12 @@ export default function MessagesScreen({
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
 
-  // New Chat Search Modal
+  // Inline + Modal People Search State
+  const [inlineQuery, setInlineQuery] = useState('');
+  const [inlinePeople, setInlinePeople] = useState([]);
+  const [searchingInline, setSearchingInline] = useState(false);
+  const [suggestedPeople, setSuggestedPeople] = useState([]);
+
   const [showNewChatModal, setShowNewChatModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -117,7 +129,41 @@ export default function MessagesScreen({
 
   useEffect(() => {
     loadConversations(false);
+    if (authToken) {
+      searchChatUsersApi(authToken, '')
+        .then((res) => {
+          if (res?.success) {
+            setSuggestedPeople(res.data?.users || []);
+          }
+        })
+        .catch(() => {});
+    }
   }, [authToken]);
+
+  // Live debounced search for people directly from the main Messages search bar
+  useEffect(() => {
+    if (!authToken) return;
+    const trimmed = inlineQuery.trim();
+    if (!trimmed) {
+      setInlinePeople([]);
+      setSearchingInline(false);
+      return;
+    }
+    setSearchingInline(true);
+    const timer = setTimeout(() => {
+      searchChatUsersApi(authToken, trimmed)
+        .then((res) => {
+          if (res?.success) {
+            setInlinePeople(res.data?.users || []);
+          } else {
+            setInlinePeople([]);
+          }
+        })
+        .catch(() => setInlinePeople([]))
+        .finally(() => setSearchingInline(false));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [inlineQuery, authToken]);
 
   useEffect(() => {
     if (!authToken) return;
@@ -137,12 +183,15 @@ export default function MessagesScreen({
     loadThread(username, false);
   };
 
-  const handleSendMessage = async () => {
-    const trimmed = inputText.trim();
+  const handleSendMessage = async (overrideText = null) => {
+    const raw = typeof overrideText === 'string' ? overrideText : inputText;
+    const trimmed = raw.trim();
     if (!trimmed || !activeUsername || sending) return;
 
     setSending(true);
-    setInputText('');
+    if (typeof overrideText !== 'string') {
+      setInputText('');
+    }
     try {
       const res = await sendChatMessageApi(authToken, activeUsername, trimmed);
       const createdMessage =
@@ -154,11 +203,11 @@ export default function MessagesScreen({
           flatListRef.current?.scrollToEnd({ animated: true });
         }, 80);
       } else {
-        setInputText(trimmed);
+        if (typeof overrideText !== 'string') setInputText(trimmed);
         onShowToast?.(res?.message || 'Failed to send message', 'error');
       }
     } catch (err) {
-      setInputText(trimmed);
+      if (typeof overrideText !== 'string') setInputText(trimmed);
       onShowToast?.('Network error while sending message', 'error');
     } finally {
       setSending(false);
@@ -182,6 +231,7 @@ export default function MessagesScreen({
   };
 
   const openNewChatModal = () => {
+    setSearchQuery('');
     setShowNewChatModal(true);
     handleSearchUsers('');
   };
@@ -216,7 +266,12 @@ export default function MessagesScreen({
             activeOpacity={0.8}
           >
             <Image
-              source={{ uri: getProfileAvatar(targetProfile || { username: activeUsername }) }}
+              source={{
+                uri: getProfileAvatar(
+                  targetProfile?.photoUrl,
+                  targetProfile?.name || activeUsername
+                ),
+              }}
               style={styles.threadAvatar}
             />
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -296,8 +351,20 @@ export default function MessagesScreen({
                 <Text style={styles.emptyEmoji}>💬</Text>
                 <Text style={styles.emptyTitle}>Start a conversation</Text>
                 <Text style={styles.mutedText}>
-                  Send a direct message to @{activeUsername} regarding their profile or listings.
+                  Tap a quick starter below or type your message to @{activeUsername}.
                 </Text>
+                <View style={styles.quickStarterWrap}>
+                  {QUICK_STARTERS.map((starter) => (
+                    <TouchableOpacity
+                      key={starter}
+                      style={styles.quickStarterChip}
+                      onPress={() => handleSendMessage(starter)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.quickStarterText}>{starter}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
               </View>
             }
           />
@@ -318,7 +385,7 @@ export default function MessagesScreen({
               styles.sendBtn,
               (!inputText.trim() || sending) && styles.sendBtnDisabled,
             ]}
-            onPress={handleSendMessage}
+            onPress={() => handleSendMessage()}
             disabled={!inputText.trim() || sending}
             activeOpacity={0.8}
           >
@@ -336,32 +403,158 @@ export default function MessagesScreen({
   // =====================================
   // CONVERSATIONS LIST VIEW
   // =====================================
+  const trimmedInline = inlineQuery.trim().toLowerCase();
+  const filteredConvs = trimmedInline
+    ? conversations.filter((c) => {
+        const other = c.otherProfile || {};
+        return (
+          other.name?.toLowerCase().includes(trimmedInline) ||
+          other.username?.toLowerCase().includes(trimmedInline) ||
+          c.lastMessage?.text?.toLowerCase().includes(trimmedInline)
+        );
+      })
+    : conversations;
+
+  const existingUsernames = new Set(
+    filteredConvs.map((c) => c.otherProfile?.username?.toLowerCase()).filter(Boolean)
+  );
+  const matchingPeople = inlinePeople.filter(
+    (u) => u.username && !existingUsernames.has(u.username.toLowerCase())
+  );
+
   return (
     <View style={styles.container}>
       <View style={styles.listHeader}>
-        <View>
-          <Text style={styles.screenTitle}>Messages</Text>
-          <Text style={styles.screenSubtitle}>Direct chat with creators & businesses</Text>
+        <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
+          <Text style={styles.screenTitle} numberOfLines={1}>Messages</Text>
+          <Text style={styles.screenSubtitle} numberOfLines={1}>Tap anyone to start a 1-on-1 chat</Text>
         </View>
         <TouchableOpacity
           style={styles.newChatBtn}
           onPress={openNewChatModal}
           activeOpacity={0.8}
         >
-          <Text style={styles.newChatBtnText}>+ New Chat</Text>
+          <Text style={styles.newChatBtnText} numberOfLines={1}>+ New Chat</Text>
         </TouchableOpacity>
       </View>
 
-      {loadingConvs ? (
+      {/* Always-Visible Search Bar (Searches Conversations + All People) */}
+      <View style={styles.inlineSearchWrapper}>
+        <Text style={styles.inlineSearchIcon}>🔍</Text>
+        <TextInput
+          style={styles.inlineSearchInput}
+          value={inlineQuery}
+          onChangeText={setInlineQuery}
+          placeholder="Search people by name, @username, or phone..."
+          placeholderTextColor="#64748b"
+          autoCorrect={false}
+          autoCapitalize="none"
+        />
+        {inlineQuery.length > 0 && (
+          <TouchableOpacity
+            onPress={() => {
+              setInlineQuery('');
+              setInlinePeople([]);
+            }}
+            style={styles.inlineClearBtn}
+          >
+            <Text style={styles.inlineClearText}>✕</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {loadingConvs && conversations.length === 0 ? (
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color="#10b981" />
           <Text style={styles.mutedText}>Loading conversations...</Text>
         </View>
       ) : (
         <FlatList
-          data={conversations}
+          data={filteredConvs}
           keyExtractor={(item) => String(item._id)}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.convListContent}
+          ListHeaderComponent={
+            <>
+              {/* Quick-Connect Strip when not searching */}
+              {!trimmedInline && suggestedPeople.length > 0 && (
+                <View style={styles.quickPeopleSection}>
+                  <Text style={styles.sectionMiniLabel}>QUICK CHAT WITH PEOPLE</Text>
+                  <FlatList
+                    horizontal
+                    data={suggestedPeople.slice(0, 12)}
+                    keyExtractor={(u, idx) => String(u._id || u.username || idx)}
+                    showsHorizontalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
+                    renderItem={({ item: u }) => (
+                      <TouchableOpacity
+                        style={styles.quickPersonPill}
+                        onPress={() => handleOpenConversation(u.username)}
+                        activeOpacity={0.8}
+                      >
+                        <Image
+                          source={{ uri: getProfileAvatar(u.photoUrl, u.name || u.username) }}
+                          style={styles.quickPersonAvatar}
+                        />
+                        <Text style={styles.quickPersonName} numberOfLines={1}>
+                          {u.name || u.username}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  />
+                </View>
+              )}
+
+              {/* People search results directly inline */}
+              {trimmedInline.length > 0 && (
+                <View style={styles.inlinePeopleBox}>
+                  <Text style={styles.sectionMiniLabel}>
+                    PEOPLE MATCHING "{inlineQuery.trim()}"
+                  </Text>
+                  {searchingInline ? (
+                    <ActivityIndicator color="#10b981" style={{ marginVertical: 12 }} />
+                  ) : matchingPeople.length > 0 ? (
+                    matchingPeople.map((u, idx) => (
+                      <TouchableOpacity
+                        key={u._id || u.username || idx}
+                        style={styles.userSearchRow}
+                        onPress={() => handleOpenConversation(u.username)}
+                        activeOpacity={0.75}
+                      >
+                        <Image
+                          source={{ uri: getProfileAvatar(u.photoUrl, u.name || u.username) }}
+                          style={styles.userSearchAvatar}
+                        />
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={styles.userSearchName} numberOfLines={1}>
+                            {u.name}
+                          </Text>
+                          <Text style={styles.userSearchMeta} numberOfLines={1}>
+                            @{u.username}
+                            {u.category ? ` • ${u.category}` : ''}
+                          </Text>
+                        </View>
+                        <View style={styles.inlineChatPill}>
+                          <Text style={styles.inlineChatPillText}>Chat →</Text>
+                        </View>
+                      </TouchableOpacity>
+                    ))
+                  ) : filteredConvs.length === 0 ? (
+                    <Text style={[styles.mutedText, { paddingVertical: 12 }]}>
+                      No people found matching "{inlineQuery.trim()}".
+                    </Text>
+                  ) : null}
+                </View>
+              )}
+
+              {filteredConvs.length > 0 && (
+                <Text style={[styles.sectionMiniLabel, { marginBottom: 8 }]}>
+                  RECENT CONVERSATIONS
+                </Text>
+              )}
+            </>
+          }
           renderItem={({ item }) => {
             const other = item.otherProfile || {};
             const unread = item.unreadCount || 0;
@@ -372,7 +565,7 @@ export default function MessagesScreen({
                 activeOpacity={0.75}
               >
                 <Image
-                  source={{ uri: getProfileAvatar(other) }}
+                  source={{ uri: getProfileAvatar(other.photoUrl, other.name || other.username) }}
                   style={styles.convAvatar}
                 />
                 <View style={styles.convBody}>
@@ -402,19 +595,21 @@ export default function MessagesScreen({
             );
           }}
           ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyEmoji}>💬</Text>
-              <Text style={styles.emptyTitle}>No messages yet</Text>
-              <Text style={styles.mutedText}>
-                Tap "+ New Chat" or visit any profile and tap Message to start chatting.
-              </Text>
-              <TouchableOpacity
-                style={[styles.newChatBtn, { marginTop: 16 }]}
-                onPress={openNewChatModal}
-              >
-                <Text style={styles.newChatBtnText}>Find People to Chat</Text>
-              </TouchableOpacity>
-            </View>
+            trimmedInline ? null : (
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyEmoji}>💬</Text>
+                <Text style={styles.emptyTitle}>No messages yet</Text>
+                <Text style={styles.mutedText}>
+                  Search above or tap any person to start chatting right away.
+                </Text>
+                <TouchableOpacity
+                  style={[styles.newChatBtn, { marginTop: 16 }]}
+                  onPress={openNewChatModal}
+                >
+                  <Text style={styles.newChatBtnText}>Find People to Chat</Text>
+                </TouchableOpacity>
+              </View>
+            )
           }
         />
       )}
@@ -426,8 +621,11 @@ export default function MessagesScreen({
         animationType="slide"
         onRequestClose={() => setShowNewChatModal(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <SafeAreaView style={styles.modalSheet}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Start New Chat</Text>
               <TouchableOpacity
@@ -442,16 +640,19 @@ export default function MessagesScreen({
               style={styles.modalSearchInput}
               value={searchQuery}
               onChangeText={handleSearchUsers}
-              placeholder="Search by name, @username, or category..."
+              placeholder="Search by name, @username, phone, or category..."
               placeholderTextColor="#64748b"
               autoCorrect={false}
+              autoCapitalize="none"
             />
 
             {searching ? (
               <ActivityIndicator color="#10b981" style={{ marginVertical: 20 }} />
             ) : (
               <FlatList
+                style={{ flex: 1 }}
                 data={searchResults}
+                keyboardShouldPersistTaps="handled"
                 keyExtractor={(item, idx) => String(item._id || item.username || idx)}
                 renderItem={({ item }) => (
                   <TouchableOpacity
@@ -460,19 +661,24 @@ export default function MessagesScreen({
                       setShowNewChatModal(false);
                       handleOpenConversation(item.username);
                     }}
+                    activeOpacity={0.75}
                   >
                     <Image
-                      source={{ uri: getProfileAvatar(item) }}
+                      source={{ uri: getProfileAvatar(item.photoUrl, item.name || item.username) }}
                       style={styles.userSearchAvatar}
                     />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.userSearchName}>{item.name}</Text>
-                      <Text style={styles.userSearchMeta}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.userSearchName} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                      <Text style={styles.userSearchMeta} numberOfLines={1}>
                         @{item.username}
                         {item.category ? ` • ${item.category}` : ''}
                       </Text>
                     </View>
-                    <Text style={styles.chatArrow}>💬</Text>
+                    <View style={styles.inlineChatPill}>
+                      <Text style={styles.inlineChatPillText}>Chat →</Text>
+                    </View>
                   </TouchableOpacity>
                 )}
                 ListEmptyComponent={
@@ -482,8 +688,8 @@ export default function MessagesScreen({
                 }
               />
             )}
-          </SafeAreaView>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -548,6 +754,7 @@ const styles = StyleSheet.create({
   },
   convBody: {
     flex: 1,
+    minWidth: 0,
   },
   convTopRow: {
     flexDirection: 'row',
@@ -790,7 +997,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 16,
-    maxHeight: '80%',
+    paddingBottom: Platform.OS === 'ios' ? 28 : 18,
+    height: '78%',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -854,5 +1062,110 @@ const styles = StyleSheet.create({
   chatArrow: {
     fontSize: 18,
     marginLeft: 8,
+  },
+  inlineSearchWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0f172a',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 14,
+    marginHorizontal: 12,
+    marginTop: 10,
+    marginBottom: 4,
+    paddingHorizontal: 12,
+    height: 44,
+  },
+  inlineSearchIcon: {
+    fontSize: 14,
+    marginRight: 8,
+  },
+  inlineSearchInput: {
+    flex: 1,
+    color: '#f8fafc',
+    fontSize: 13,
+    paddingVertical: 6,
+  },
+  inlineClearBtn: {
+    padding: 6,
+  },
+  inlineClearText: {
+    color: '#94a3b8',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  sectionMiniLabel: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#64748b',
+    letterSpacing: 0.9,
+    marginBottom: 6,
+  },
+  quickPeopleSection: {
+    marginBottom: 14,
+  },
+  quickPersonPill: {
+    width: 72,
+    alignItems: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+  },
+  quickPersonAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#1e293b',
+    marginBottom: 6,
+  },
+  quickPersonName: {
+    color: '#e2e8f0',
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  inlinePeopleBox: {
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.2)',
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 14,
+  },
+  inlineChatPill: {
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.4)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    marginLeft: 8,
+  },
+  inlineChatPillText: {
+    color: '#34d399',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  quickStarterWrap: {
+    marginTop: 14,
+    gap: 8,
+    width: '100%',
+  },
+  quickStarterChip: {
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.35)',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+  },
+  quickStarterText: {
+    color: '#34d399',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

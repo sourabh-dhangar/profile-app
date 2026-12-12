@@ -4373,7 +4373,7 @@ export default function ProfileScreen({
                       }}
                       activeOpacity={0.8}
                     >
-                      <Text style={styles.inquiryDirectChatText}>💬 Chat</Text>
+                      <Text style={styles.inquiryDirectChatText} numberOfLines={1}>💬 Chat</Text>
                     </TouchableOpacity>
                   )}
 
@@ -4382,13 +4382,13 @@ export default function ProfileScreen({
                     onPress={() => setIsInquiryModalVisible(false)}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.modalCancelText}>Cancel</Text>
+                    <Text style={styles.modalCancelText} numberOfLines={1}>Cancel</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     style={[
                       styles.modalSaveBtn,
-                      { backgroundColor: theme.primary },
+                      { backgroundColor: theme.primary, flex: 1.4, paddingHorizontal: 10 },
                       sendingInquiry && styles.modalSaveBtnDisabled,
                     ]}
                     onPress={handleSendInquirySubmit}
@@ -4398,7 +4398,9 @@ export default function ProfileScreen({
                     {sendingInquiry ? (
                       <ActivityIndicator size="small" color="#020617" />
                     ) : (
-                      <Text style={styles.modalSaveText}>Send Proposal 🚀</Text>
+                      <Text style={styles.modalSaveText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                        Send Proposal 🚀
+                      </Text>
                     )}
                   </TouchableOpacity>
                 </View>
@@ -4546,11 +4548,11 @@ export default function ProfileScreen({
                                 {(inq.senderName || 'C')[0].toUpperCase()}
                               </Text>
                             </View>
-                            <View>
-                              <Text style={styles.inquirySenderName}>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text style={styles.inquirySenderName} numberOfLines={1}>
                                 {inq.senderName}
                               </Text>
-                              <Text style={styles.inquirySenderMeta}>
+                              <Text style={styles.inquirySenderMeta} numberOfLines={1}>
                                 {inq.senderEmail}
                               </Text>
                             </View>
@@ -7261,6 +7263,8 @@ const styles = StyleSheet.create({
   },
   inquirySenderCol: {
     flex: 1,
+    minWidth: 0,
+    paddingRight: 8,
   },
   inquirySenderHeader: {
     flexDirection: 'row',
@@ -7321,6 +7325,7 @@ const styles = StyleSheet.create({
   inquirySubjectRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 8,
   },
@@ -7351,6 +7356,7 @@ const styles = StyleSheet.create({
   inquiryActionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
   },
   inquiryActionEmailBtn: {

@@ -602,7 +602,7 @@ export default function LoginScreen({
                 {(profileName || 'U').charAt(0).toUpperCase()}
               </Text>
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.settingsProfileName} numberOfLines={1}>
                 {profileName}
               </Text>
@@ -650,8 +650,8 @@ export default function LoginScreen({
             >
               <View style={styles.settingsRowLeft}>
                 <Text style={styles.settingsRowIcon}>🔖</Text>
-                <View>
-                  <Text style={styles.settingsRowTitle}>Saved Reels &amp; Vault</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.settingsRowTitle} numberOfLines={1}>Saved Reels &amp; Vault</Text>
                   <Text style={styles.settingsRowSub}>
                     {loadingSaved
                       ? 'Loading saved items...'
@@ -673,9 +673,11 @@ export default function LoginScreen({
                 ) : (
                   savedReels.slice(0, 4).map((reel, idx) => {
                     const thumb = reel.thumbnailUrl || reel.coverUrl || '';
+                    const creatorObj = (reel.profileId && typeof reel.profileId === 'object' ? reel.profileId : reel.profile) || {};
+                    const creatorUsername = creatorObj.username || '';
                     const creatorName =
-                      reel.profile?.name ||
-                      reel.profile?.username ||
+                      creatorObj.name ||
+                      creatorUsername ||
                       reel.creatorName ||
                       'Creator';
                     return (
@@ -692,12 +694,12 @@ export default function LoginScreen({
                             <Text style={{ fontSize: 16 }}>🎬</Text>
                           </View>
                         )}
-                        <View style={{ flex: 1 }}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={styles.savedItemTitle} numberOfLines={1}>
                             {reel.caption || reel.title || 'Saved Reel'}
                           </Text>
                           <Text style={styles.savedItemMeta} numberOfLines={1}>
-                            @{reel.profile?.username || creatorName}
+                            {creatorUsername ? `@${creatorUsername}` : creatorName}
                           </Text>
                         </View>
                         <Text style={styles.settingsChevron}>→</Text>
@@ -727,7 +729,7 @@ export default function LoginScreen({
           <Text style={styles.settingsSectionLabel}>PRIVACY &amp; VISIBILITY</Text>
           <View style={styles.settingsCard}>
             <View style={styles.settingsToggleRow}>
-              <View style={{ flex: 1, paddingRight: 12 }}>
+              <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
                 <Text style={styles.settingsRowTitle}>Show Phone on Public Profile</Text>
                 <Text style={styles.settingsRowSub}>
                   Allow visitors to see your contact number
@@ -744,7 +746,7 @@ export default function LoginScreen({
             <View style={styles.sessionDivider} />
 
             <View style={styles.settingsToggleRow}>
-              <View style={{ flex: 1, paddingRight: 12 }}>
+              <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
                 <Text style={styles.settingsRowTitle}>Show Email on Public Profile</Text>
                 <Text style={styles.settingsRowSub}>
                   Display your email on your public profile card
@@ -771,9 +773,9 @@ export default function LoginScreen({
             >
               <View style={styles.settingsRowLeft}>
                 <Text style={styles.settingsRowIcon}>🔗</Text>
-                <View>
-                  <Text style={styles.settingsRowTitle}>Share MyProfile Link</Text>
-                  <Text style={styles.settingsRowSub}>Send your digital profile URL</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.settingsRowTitle} numberOfLines={1}>Share MyProfile Link</Text>
+                  <Text style={styles.settingsRowSub} numberOfLines={1}>Send your digital profile URL</Text>
                 </View>
               </View>
               <Text style={styles.settingsChevron}>→</Text>
@@ -788,9 +790,9 @@ export default function LoginScreen({
             >
               <View style={styles.settingsRowLeft}>
                 <Text style={styles.settingsRowIcon}>🛡️</Text>
-                <View>
-                  <Text style={styles.settingsRowTitle}>Privacy Policy &amp; Data Safety</Text>
-                  <Text style={styles.settingsRowSub}>View data protection terms</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.settingsRowTitle} numberOfLines={1}>Privacy Policy &amp; Data Safety</Text>
+                  <Text style={styles.settingsRowSub} numberOfLines={1}>View data protection terms</Text>
                 </View>
               </View>
               <Text style={styles.settingsChevron}>↗</Text>
