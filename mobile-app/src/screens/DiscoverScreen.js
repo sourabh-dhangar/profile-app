@@ -77,8 +77,11 @@ export default function DiscoverScreen({
   };
 
   useEffect(() => {
-    loadDirectoryProfiles(selectedCategory, searchQuery);
-  }, [selectedCategory]);
+    const timer = setTimeout(() => {
+      loadDirectoryProfiles(selectedCategory, searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [selectedCategory, searchQuery]);
 
   const handleSearchSubmit = () => {
     loadDirectoryProfiles(selectedCategory, searchQuery);
@@ -159,7 +162,7 @@ export default function DiscoverScreen({
             <Text style={styles.searchIcon}>🔍</Text>
             <TextInput
               style={styles.directorySearchInput}
-              placeholder="Search by name, skill, category, city..."
+              placeholder="Search by name, @username, phone, city..."
               placeholderTextColor="#64748b"
               value={searchQuery}
               onChangeText={setSearchQuery}

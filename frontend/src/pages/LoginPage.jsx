@@ -35,6 +35,8 @@ const PROFILE_TYPES = [
 const LoginPage = () => {
   // Mode: 'signin' | 'register' | 'forgot'
   const [mode, setMode] = useState('signin');
+  // Sign-in method: 'password' | 'otp'
+  const [signinMethod, setSigninMethod] = useState('password');
   // Step for multi-step flows: 1 = email/details, 2 = OTP & password
   const [step, setStep] = useState(1);
 
@@ -69,6 +71,7 @@ const LoginPage = () => {
   const switchMode = (newMode) => {
     resetMessages();
     setMode(newMode);
+    setSigninMethod('password');
     setStep(1);
     setOtp('');
     setPassword('');
@@ -76,6 +79,13 @@ const LoginPage = () => {
     setMobile('');
     setBio('');
     setCity('');
+  };
+
+  const switchSigninMethod = (method) => {
+    resetMessages();
+    setSigninMethod(method);
+    setStep(1);
+    setOtp('');
   };
 
   // 1. Direct Email + Password Sign In
@@ -106,6 +116,67 @@ const LoginPage = () => {
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 1.5. Sign In with OTP - Request Code
+  const handleSignInRequestOtp = async (e) => {
+    e.preventDefault();
+    resetMessages();
+
+    if (!email.trim() || !email.includes('@')) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await api.post('/auth/login/request-otp', {
+        email: email.trim().toLowerCase(),
+      });
+
+      if (res.data.success) {
+        setStep(2);
+        setOtp('');
+        setSuccessMsg(`Login code sent to ${email.trim()}. Please check your inbox.`);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to send login OTP. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 1.6. Sign In with OTP - Verify Code & Login
+  const handleSignInVerifyOtp = async (e) => {
+    e.preventDefault();
+    resetMessages();
+
+    if (!otp.trim() || otp.trim().length < 4) {
+      setError('Please enter the 6-digit login code');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await api.post('/auth/login/verify-otp', {
+        email: email.trim().toLowerCase(),
+        otp: otp.trim(),
+      });
+
+      if (res.data.success) {
+        const { token, user, profile } = res.data.data;
+        login(token, user, profile);
+        if (user.role === 'admin') {
+          navigate('/admin');
+        } else {
+          navigate('/dashboard');
+        }
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Invalid or expired OTP code.');
     } finally {
       setLoading(false);
     }
@@ -521,76 +592,213 @@ const LoginPage = () => {
 
         {/* -------------------- 1. SIGN IN FORM -------------------- */}
         {mode === 'signin' && (
-          <form onSubmit={handleSignIn} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                Email Address
-              </label>
-              <div className="relative rounded-xl border border-slate-700 bg-slate-900 focus-within:border-emerald-500 transition-colors">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <input
-                  type="email"
-                  placeholder="name@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 bg-transparent text-white text-sm focus:outline-none placeholder-slate-500"
-                  required
-                />
-              </div>
+          <div className="space-y-4">
+            {/* Password / Email OTP Toggle */}
+            <div className="grid grid-cols-2 p-1 bg-slate-900/60 rounded-xl border border-slate-800/80 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => switchSigninMethod('password')}
+                className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+                  signinMethod === 'password'
+                    ? 'bg-slate-800 text-emerald-400 border border-emerald-500/30 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Password</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchSigninMethod('otp')}
+                className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+                  signinMethod === 'otp'
+                    ? 'bg-slate-800 text-emerald-400 border border-emerald-500/30 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>Login with OTP</span>
+              </button>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Password
-                </label>
-                <button
-                  type="button"
-                  onClick={() => switchMode('forgot')}
-                  className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors font-medium"
-                >
-                  Forgot Password?
-                </button>
-              </div>
-              <div className="relative rounded-xl border border-slate-700 bg-slate-900 focus-within:border-emerald-500 transition-colors">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                  <Lock className="w-4 h-4" />
+            {signinMethod === 'password' && (
+              <form onSubmit={handleSignIn} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Email Address
+                  </label>
+                  <div className="relative rounded-xl border border-slate-700 bg-slate-900 focus-within:border-emerald-500 transition-colors">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                      <Mail className="w-4 h-4" />
+                    </div>
+                    <input
+                      type="email"
+                      placeholder="name@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full pl-10 pr-4 py-3 bg-transparent text-white text-sm focus:outline-none placeholder-slate-500"
+                      required
+                    />
+                  </div>
                 </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-10 py-3 bg-transparent text-white text-sm focus:outline-none placeholder-slate-500"
-                  required
-                />
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => switchMode('forgot')}
+                      className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors font-medium"
+                    >
+                      Forgot Password?
+                    </button>
+                  </div>
+                  <div className="relative rounded-xl border border-slate-700 bg-slate-900 focus-within:border-emerald-500 transition-colors">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                      <Lock className="w-4 h-4" />
+                    </div>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full pl-10 pr-10 py-3 bg-transparent text-white text-sm focus:outline-none placeholder-slate-500"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full mt-2 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+                >
+                  {loading ? (
+                    <span>Signing In...</span>
+                  ) : (
+                    <>
+                      <span>Sign In</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
+
+            {signinMethod === 'otp' && step === 1 && (
+              <form onSubmit={handleSignInRequestOtp} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Registered Email Address
+                  </label>
+                  <div className="relative rounded-xl border border-slate-700 bg-slate-900 focus-within:border-emerald-500 transition-colors">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                      <Mail className="w-4 h-4" />
+                    </div>
+                    <input
+                      type="email"
+                      placeholder="name@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full pl-10 pr-4 py-3 bg-transparent text-white text-sm focus:outline-none placeholder-slate-500"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full mt-2 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+                >
+                  {loading ? (
+                    <span>Sending Login OTP...</span>
+                  ) : (
+                    <>
+                      <span>Send Login OTP</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
+
+            {signinMethod === 'otp' && step === 2 && (
+              <form onSubmit={handleSignInVerifyOtp} className="space-y-4">
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      6-Digit Login Code
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleSignInRequestOtp}
+                      disabled={loading}
+                      className="text-[11px] text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>Resend Code</span>
+                    </button>
+                  </div>
+                  <div className="relative rounded-xl border border-slate-700 bg-slate-900 focus-within:border-emerald-500 transition-colors">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                      <KeyRound className="w-4 h-4" />
+                    </div>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="Enter 6-digit OTP"
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
+                      className="w-full pl-10 pr-4 py-3 bg-transparent text-white text-sm tracking-widest font-mono focus:outline-none placeholder-slate-500"
+                      required
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1.5">
+                    Sent to <span className="text-slate-200 font-medium">{email}</span>
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading || !otp.trim()}
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+                >
+                  {loading ? (
+                    <span>Verifying...</span>
+                  ) : (
+                    <>
+                      <span>Verify &amp; Sign In</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300"
+                  onClick={() => {
+                    resetMessages();
+                    setStep(1);
+                    setOtp('');
+                  }}
+                  className="w-full py-2 text-xs text-slate-400 hover:text-white flex items-center justify-center gap-1 transition-colors"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Change Email</span>
                 </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full mt-2 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
-            >
-              {loading ? (
-                <span>Signing In...</span>
-              ) : (
-                <>
-                  <span>Sign In</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
-          </form>
+              </form>
+            )}
+          </div>
         )}
 
         {/* -------------------- 2. REGISTER STEP 1 -------------------- */}

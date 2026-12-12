@@ -103,8 +103,11 @@ const DiscoveryPage = () => {
   };
 
   useEffect(() => {
-    fetchCategoryProfiles(selectedCategory, searchQuery);
-  }, [selectedCategory]);
+    const timer = setTimeout(() => {
+      fetchCategoryProfiles(selectedCategory, searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [selectedCategory, searchQuery]);
 
   const handleBrowseSearchSubmit = (e) => {
     e.preventDefault();
@@ -278,7 +281,7 @@ const DiscoveryPage = () => {
                   <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    placeholder="Search by specialty, business name, service or city (e.g. Bridal Hair, React, Dental Clinic)..."
+                    placeholder="Search by name, @username, phone number, specialty or city..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full pl-12 pr-4 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 placeholder-slate-500 transition-all shadow-inner"

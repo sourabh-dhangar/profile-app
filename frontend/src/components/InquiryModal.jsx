@@ -1,10 +1,14 @@
-import React, { useState } from 'react';
-import { X, Send, Mail, User, Phone, MessageSquare, Sparkles, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { X, Send, Mail, User, Phone, MessageSquare, CheckCircle2, ArrowRight } from 'lucide-react';
 import api from '../api/client';
 import { useToast } from './Toast';
+import { useAuth } from '../context/AuthContext';
 
 const InquiryModal = ({ isOpen, onClose, username, creatorName, accentBg = 'bg-emerald-500' }) => {
   const toast = useToast();
+  const navigate = useNavigate();
+  const { user, profile: myProfile } = useAuth();
   const [formData, setFormData] = useState({
     senderName: '',
     senderEmail: '',
@@ -16,7 +20,26 @@ const InquiryModal = ({ isOpen, onClose, username, creatorName, accentBg = 'bg-e
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (isOpen) {
+      setSubmitted(false);
+      setError('');
+      setFormData((prev) => ({
+        ...prev,
+        senderName: prev.senderName || myProfile?.name || user?.name || '',
+        senderEmail: prev.senderEmail || user?.email || myProfile?.contactDetails?.email || '',
+        senderPhone: prev.senderPhone || myProfile?.contactDetails?.phone || user?.mobile || '',
+      }));
+    }
+  }, [isOpen, myProfile, user]);
+
   if (!isOpen) return null;
+
+  const handleGoToChat = () => {
+    setSubmitted(false);
+    onClose();
+    navigate(`/messages/${username}`);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -31,18 +54,12 @@ const InquiryModal = ({ isOpen, onClose, username, creatorName, accentBg = 'bg-e
       setSubmitting(true);
       await api.post(`/profiles/${username}/inquiries`, formData);
       setSubmitted(true);
-      toast.success('Inquiry sent successfully!');
-      setTimeout(() => {
-        setSubmitted(false);
-        setFormData({
-          senderName: '',
-          senderEmail: '',
-          senderPhone: '',
-          subject: 'Project Inquiry',
-          message: '',
-        });
-        onClose();
-      }, 1800);
+      toast.success('Inquiry sent! You can chat directly now.');
+      setFormData((prev) => ({
+        ...prev,
+        subject: 'Project Inquiry',
+        message: '',
+      }));
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to send inquiry. Please try again.';
       setError(msg);
@@ -68,10 +85,28 @@ const InquiryModal = ({ isOpen, onClose, username, creatorName, accentBg = 'bg-e
             <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="text-xl font-bold text-white">Message Sent!</h3>
+            <h3 className="text-xl font-bold text-white">Inquiry Sent!</h3>
             <p className="text-sm text-slate-300 max-w-xs mx-auto">
-              Your inquiry has been delivered directly to {creatorName}. They will get back to you soon.
+              Your inquiry has been delivered directly to {creatorName}. Want to connect right away?
             </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={handleGoToChat}
+                className="w-full sm:w-auto flex items-center justify-center space-x-2 px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg transition-all"
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>Chat Now with {creatorName}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition-colors"
+              >
+                Done
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -163,22 +198,32 @@ const InquiryModal = ({ isOpen, onClose, username, creatorName, accentBg = 'bg-e
                 />
               </div>
 
-              <div className="flex items-center justify-end space-x-3 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={onClose}
-                  className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  onClick={handleGoToChat}
+                  className="flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 text-xs font-bold transition-colors"
                 >
-                  Cancel
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>Chat Directly Instead</span>
                 </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className={`flex items-center space-x-2 px-6 py-2.5 rounded-xl font-bold text-sm shadow-lg transition-transform active:scale-95 disabled:opacity-50 ${accentBg}`}
-                >
-                  <Send className="w-4 h-4" />
-                  <span>{submitting ? 'Sending...' : 'Send Message'}</span>
-                </button>
+                <div className="flex items-center space-x-2 ml-auto">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className={`flex items-center space-x-2 px-6 py-2.5 rounded-xl font-bold text-sm shadow-lg transition-transform active:scale-95 disabled:opacity-50 ${accentBg}`}
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>{submitting ? 'Sending...' : 'Send Message'}</span>
+                  </button>
+                </div>
               </div>
             </form>
           </>

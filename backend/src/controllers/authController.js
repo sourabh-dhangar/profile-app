@@ -544,6 +544,144 @@ const login = async (req, res, next) => {
 };
 
 /**
+ * 3.5. Login with OTP - Request 6-digit OTP to email
+ * POST /api/v1/auth/login/request-otp
+ * Body: { email }
+ */
+const loginRequestOtp = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!email || !isValidEmail(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid email address is required',
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
+
+    if (!user || !user.isVerified) {
+      return res.status(404).json({
+        success: false,
+        message: 'No verified account found with this email. Please register first.',
+      });
+    }
+
+    if (user.accountStatus && user.accountStatus !== 'active') {
+      return res.status(403).json({
+        success: false,
+        message: `Your account is ${user.accountStatus}. Please contact support.`,
+      });
+    }
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    user.otp = {
+      code,
+      expiresAt,
+      attempts: 0,
+      purpose: 'login',
+    };
+    await user.save();
+
+    await mailer.sendLoginOtp(normalizedEmail, code);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Login OTP sent to your email address. Please check your inbox.',
+      data: {
+        email: normalizedEmail,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * 3.6. Login with OTP - Verify OTP and Sign In
+ * POST /api/v1/auth/login/verify-otp
+ * Body: { email, otp }
+ */
+const loginVerifyOtp = async (req, res, next) => {
+  try {
+    const { email, otp } = req.body;
+    if (!email || !isValidEmail(email) || !otp || !String(otp).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and 6-digit OTP are required',
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
+
+    if (!user || !user.isVerified) {
+      return res.status(404).json({
+        success: false,
+        message: 'No verified account found with this email.',
+      });
+    }
+
+    if (user.accountStatus && user.accountStatus !== 'active') {
+      return res.status(403).json({
+        success: false,
+        message: `Your account is ${user.accountStatus}. Please contact support.`,
+      });
+    }
+
+    if (!user.otp || !user.otp.code || user.otp.purpose !== 'login') {
+      return res.status(400).json({
+        success: false,
+        message: 'No pending login OTP found. Please request a new code.',
+      });
+    }
+
+    if (new Date() > new Date(user.otp.expiresAt)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Login OTP has expired. Please request a new one.',
+      });
+    }
+
+    if (user.otp.attempts >= 5) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many failed verification attempts. Please request a new login code.',
+      });
+    }
+
+    const isDev = config.otpMode === 'dev';
+    const trimmedOtp = String(otp).trim();
+    const isMatch = user.otp.code === trimmedOtp || (isDev && trimmedOtp === '123456');
+
+    if (!isMatch) {
+      user.otp.attempts += 1;
+      await user.save();
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid OTP code. Please check and try again.',
+      });
+    }
+
+    user.otp = undefined;
+    await user.save();
+
+    const authData = await buildAuthResponseData(user);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      data: authData,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * 4. Forgot Password - Send Reset OTP
  * POST /api/v1/auth/forgot-password
  * Body: { email }
@@ -863,6 +1001,8 @@ module.exports = {
   registerValidateOtp,
   registerVerify,
   login,
+  loginRequestOtp,
+  loginVerifyOtp,
   forgotPassword,
   validateResetOtp,
   resetPassword,

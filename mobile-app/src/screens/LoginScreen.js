@@ -8,11 +8,17 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Linking,
+  Switch,
+  Alert,
+  Share,
+  Image,
 } from 'react-native';
 import { COLORS } from '../theme';
 import CategoryDropdown from '../components/CategoryDropdown';
 import {
   loginWithEmailApi,
+  loginRequestOtpApi,
+  loginVerifyOtpApi,
   registerRequestOtpApi,
   registerValidateOtpApi,
   registerVerifyApi,
@@ -20,6 +26,7 @@ import {
   validateResetOtpApi,
   resetPasswordWithOtpApi,
   prewarmApi,
+  fetchSavedReels,
 } from '../services/api';
 
 const CATEGORIES = [
@@ -43,10 +50,15 @@ export default function LoginScreen({
   onLogout,
   onNavigateToProfile,
   onNavigateToAdmin,
+  onOpenSavedVault,
+  onUpdateProfile,
+  onDeleteAccount,
   onShowToast,
 }) {
   // Modes: 'signin' | 'signup' | 'forgot'
   const [authMode, setAuthMode] = useState('signin');
+  // Sign-in method: 'password' | 'otp'
+  const [signinMethod, setSigninMethod] = useState('password');
   // Steps for signup / forgot: 1 = email/details, 2 = OTP + password
   const [step, setStep] = useState(1);
 
@@ -71,12 +83,52 @@ export default function LoginScreen({
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
+  // Settings State (when logged in)
+  const [savedReels, setSavedReels] = useState([]);
+  const [loadingSaved, setLoadingSaved] = useState(false);
+  const [showSavedInline, setShowSavedInline] = useState(true);
+  const [showPhonePublic, setShowPhonePublic] = useState(
+    Boolean(currentUser?.profile?.contactDetails?.showPhone)
+  );
+  const [showEmailPublic, setShowEmailPublic] = useState(
+    Boolean(currentUser?.profile?.contactDetails?.showEmail)
+  );
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
   // Pre-warm serverless API when entering OTP verification step
   useEffect(() => {
     if (step === 2) {
       prewarmApi();
     }
   }, [step]);
+
+  // Sync privacy toggles and load saved items when Settings screen is active
+  useEffect(() => {
+    const token = authToken || currentUser?.token;
+    if (!token) return;
+
+    setShowPhonePublic(Boolean(currentUser?.profile?.contactDetails?.showPhone));
+    setShowEmailPublic(Boolean(currentUser?.profile?.contactDetails?.showEmail));
+
+    let mounted = true;
+    setLoadingSaved(true);
+    fetchSavedReels(token, 1, 20)
+      .then((res) => {
+        if (!mounted) return;
+        const list = res?.data?.reels || res?.data || [];
+        setSavedReels(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (mounted) setSavedReels([]);
+      })
+      .finally(() => {
+        if (mounted) setLoadingSaved(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [authToken, currentUser?.token, currentUser?.profile?.contactDetails?.showPhone, currentUser?.profile?.contactDetails?.showEmail]);
 
   const resetFeedback = () => {
     setErrorMsg('');
@@ -86,12 +138,20 @@ export default function LoginScreen({
   const switchMode = (mode) => {
     resetFeedback();
     setAuthMode(mode);
+    setSigninMethod('password');
     setStep(1);
     setPassword('');
     setConfirmPassword('');
     setOtp('');
     setMobile('');
     setCity('');
+  };
+
+  const switchSigninMethod = (method) => {
+    resetFeedback();
+    setSigninMethod(method);
+    setStep(1);
+    setOtp('');
   };
 
   const toast = (msg, type = 'info') => {
@@ -125,6 +185,70 @@ export default function LoginScreen({
         }
       } else {
         const msg = res.message || 'Login failed. Please check your credentials.';
+        setErrorMsg(msg);
+        toast(msg, 'error');
+      }
+    } catch (err) {
+      const msg = err.message || 'Network error. Please check your connection.';
+      setErrorMsg(msg);
+      toast(msg, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ==========================================
+  // 1.5. SIGN IN WITH OTP (Request & Verify)
+  // ==========================================
+  const handleSignInRequestOtp = async () => {
+    resetFeedback();
+
+    if (!email.trim() || !email.includes('@')) {
+      setErrorMsg('Please enter a valid email address');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await loginRequestOtpApi(email);
+      if (res.success) {
+        setStep(2);
+        setOtp('');
+        const msg = `Login OTP sent to ${email.trim()}. Check your inbox!`;
+        setSuccessMsg(msg);
+        toast(msg, 'success');
+      } else {
+        const msg = res.message || 'Failed to send login OTP.';
+        setErrorMsg(msg);
+        toast(msg, 'error');
+      }
+    } catch (err) {
+      const msg = err.message || 'Network error. Please check your connection.';
+      setErrorMsg(msg);
+      toast(msg, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignInVerifyOtp = async () => {
+    resetFeedback();
+
+    if (!otp.trim() || otp.trim().length < 4) {
+      setErrorMsg('Please enter the 6-digit login code');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await loginVerifyOtpApi(email, otp);
+      if (res.success && res.data) {
+        toast('Login successful!', 'success');
+        if (onAuthSuccess) {
+          await onAuthSuccess(res.data);
+        }
+      } else {
+        const msg = res.message || 'Invalid or expired login OTP.';
         setErrorMsg(msg);
         toast(msg, 'error');
       }
@@ -392,13 +516,69 @@ export default function LoginScreen({
   };
 
   // ==========================================
-  // LOGGED IN SESSION CARD
+  // LOGGED IN SETTINGS SCREEN
   // ==========================================
   if (authToken || currentUser?.token) {
     const isAdmin = currentUser?.user?.role === 'admin';
     const profileName = currentUser?.profile?.name || currentUser?.user?.name || 'Verified Creator';
-    const profileHandle = currentUser?.profile?.username ? `@${currentUser.profile.username}` : '';
+    const profileUsername = currentUser?.profile?.username || '';
+    const profileHandle = profileUsername ? `@${profileUsername}` : '';
     const emailDisplay = currentUser?.user?.email || email || 'Verified Account';
+    const existingContact = currentUser?.profile?.contactDetails || {};
+
+    const handleTogglePrivacy = async (field, nextVal) => {
+      if (field === 'showPhone') setShowPhonePublic(nextVal);
+      if (field === 'showEmail') setShowEmailPublic(nextVal);
+      if (onUpdateProfile) {
+        const ok = await onUpdateProfile({
+          contactDetails: {
+            ...existingContact,
+            [field]: nextVal,
+          },
+        });
+        if (!ok) {
+          if (field === 'showPhone') setShowPhonePublic(!nextVal);
+          if (field === 'showEmail') setShowEmailPublic(!nextVal);
+        }
+      }
+    };
+
+    const handleShareProfile = async () => {
+      const shareUrl = profileUsername
+        ? `https://myprofile-official-web.vercel.app/p/${profileUsername}`
+        : 'https://myprofile-official-web.vercel.app';
+      try {
+        await Share.share({
+          message: `Check out ${profileName}'s profile on MyProfile: ${shareUrl}`,
+          url: shareUrl,
+        });
+      } catch (e) {
+        toast('Could not open share sheet', 'error');
+      }
+    };
+
+    const handleConfirmDeleteAccount = () => {
+      Alert.alert(
+        'Delete Account?',
+        'This will permanently deactivate your account and remove your profile, sections, and reels. This cannot be undone.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Delete Account',
+            style: 'destructive',
+            onPress: async () => {
+              if (!onDeleteAccount) return;
+              setDeletingAccount(true);
+              try {
+                await onDeleteAccount();
+              } finally {
+                setDeletingAccount(false);
+              }
+            },
+          },
+        ]
+      );
+    };
 
     return (
       <ScrollView
@@ -406,62 +586,248 @@ export default function LoginScreen({
         contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.signedInCard}>
-          <View style={styles.signedInAvatarRing}>
-            <Text style={styles.signedInCheckIcon}>✓</Text>
-          </View>
-
-          <Text style={styles.signedInTitle}>Session Active</Text>
-          <Text style={styles.signedInSubtitle}>
-            Logged in as {profileName} {profileHandle ? `(${profileHandle})` : ''}
+        {/* Settings Header */}
+        <View style={styles.settingsHeader}>
+          <Text style={styles.settingsTitle}>⚙️ Settings</Text>
+          <Text style={styles.settingsSubtitle}>
+            Manage your saved items, privacy, and account preferences
           </Text>
+        </View>
 
-          <View style={styles.sessionDetailsBox}>
-            <View style={styles.sessionRow}>
-              <Text style={styles.sessionLabel}>EMAIL ADDRESS</Text>
-              <Text style={styles.sessionValue}>{emailDisplay}</Text>
+        {/* Account Summary Card */}
+        <View style={styles.settingsCard}>
+          <View style={styles.settingsProfileRow}>
+            <View style={styles.settingsAvatar}>
+              <Text style={styles.settingsAvatarText}>
+                {(profileName || 'U').charAt(0).toUpperCase()}
+              </Text>
             </View>
-            <View style={styles.sessionDivider} />
-            <View style={styles.sessionRow}>
-              <Text style={styles.sessionLabel}>STATUS</Text>
-              <Text style={styles.sessionStatusText}>● SECURE SESSION ACTIVE</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.settingsProfileName} numberOfLines={1}>
+                {profileName}
+              </Text>
+              <Text style={styles.settingsProfileMeta} numberOfLines={1}>
+                {profileHandle ? `${profileHandle} • ` : ''}{emailDisplay}
+              </Text>
+              <View style={styles.settingsBadgeRow}>
+                <Text style={styles.sessionStatusText}>● ACTIVE SESSION</Text>
+                {isAdmin && (
+                  <Text style={[styles.sessionStatusText, { color: '#facc15', marginLeft: 8 }]}>
+                    👑 ADMIN
+                  </Text>
+                )}
+              </View>
             </View>
-            {isAdmin && (
-              <>
-                <View style={styles.sessionDivider} />
-                <View style={styles.sessionRow}>
-                  <Text style={styles.sessionLabel}>PRIVILEGES</Text>
-                  <Text style={[styles.sessionStatusText, { color: '#facc15' }]}>👑 SUPER ADMIN</Text>
-                </View>
-              </>
-            )}
           </View>
-
-          {isAdmin && (
-            <TouchableOpacity
-              style={[styles.primaryActionBtn, styles.adminDashboardBtn]}
-              onPress={onNavigateToAdmin}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.adminDashboardBtnText}>👑 Open Super Admin Console →</Text>
-            </TouchableOpacity>
-          )}
 
           <TouchableOpacity
             style={styles.primaryActionBtn}
             onPress={onNavigateToProfile}
             activeOpacity={0.8}
           >
-            <Text style={styles.primaryActionText}>View My Profile Screen →</Text>
+            <Text style={styles.primaryActionText}>View My Profile →</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.logoutBtn}
-            onPress={onLogout}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.logoutText}>Sign Out of Session</Text>
-          </TouchableOpacity>
+          {isAdmin && (
+            <TouchableOpacity
+              style={[styles.primaryActionBtn, styles.adminDashboardBtn, { marginTop: 10 }]}
+              onPress={onNavigateToAdmin}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.adminDashboardBtnText}>👑 Open Super Admin Console →</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Saved Items Section */}
+        <View style={styles.settingsSection}>
+          <Text style={styles.settingsSectionLabel}>SAVED ITEMS</Text>
+          <View style={styles.settingsCard}>
+            <TouchableOpacity
+              style={styles.settingsRowBtn}
+              onPress={() => setShowSavedInline((prev) => !prev)}
+              activeOpacity={0.8}
+            >
+              <View style={styles.settingsRowLeft}>
+                <Text style={styles.settingsRowIcon}>🔖</Text>
+                <View>
+                  <Text style={styles.settingsRowTitle}>Saved Reels &amp; Vault</Text>
+                  <Text style={styles.settingsRowSub}>
+                    {loadingSaved
+                      ? 'Loading saved items...'
+                      : `${savedReels.length} saved ${savedReels.length === 1 ? 'item' : 'items'}`}
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.settingsChevron}>{showSavedInline ? '▾' : '▸'}</Text>
+            </TouchableOpacity>
+
+            {showSavedInline && (
+              <View style={styles.savedPreviewBox}>
+                {loadingSaved ? (
+                  <ActivityIndicator size="small" color={COLORS.primary} style={{ marginVertical: 10 }} />
+                ) : savedReels.length === 0 ? (
+                  <Text style={styles.savedEmptyText}>
+                    No saved reels yet. Tap the bookmark icon on any reel to save it here.
+                  </Text>
+                ) : (
+                  savedReels.slice(0, 4).map((reel, idx) => {
+                    const thumb = reel.thumbnailUrl || reel.coverUrl || '';
+                    const creatorName =
+                      reel.profile?.name ||
+                      reel.profile?.username ||
+                      reel.creatorName ||
+                      'Creator';
+                    return (
+                      <TouchableOpacity
+                        key={reel._id || reel.id || idx}
+                        style={styles.savedItemRow}
+                        onPress={() => onOpenSavedVault && onOpenSavedVault()}
+                        activeOpacity={0.75}
+                      >
+                        {thumb ? (
+                          <Image source={{ uri: thumb }} style={styles.savedThumb} />
+                        ) : (
+                          <View style={[styles.savedThumb, styles.savedThumbPlaceholder]}>
+                            <Text style={{ fontSize: 16 }}>🎬</Text>
+                          </View>
+                        )}
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.savedItemTitle} numberOfLines={1}>
+                            {reel.caption || reel.title || 'Saved Reel'}
+                          </Text>
+                          <Text style={styles.savedItemMeta} numberOfLines={1}>
+                            @{reel.profile?.username || creatorName}
+                          </Text>
+                        </View>
+                        <Text style={styles.settingsChevron}>→</Text>
+                      </TouchableOpacity>
+                    );
+                  })
+                )}
+
+                {Boolean(onOpenSavedVault) && (
+                  <TouchableOpacity
+                    style={styles.openSavedVaultBtn}
+                    onPress={onOpenSavedVault}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.openSavedVaultText}>
+                      Open Saved Reels Vault →
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
+          </View>
+        </View>
+
+        {/* Privacy & Visibility Section */}
+        <View style={styles.settingsSection}>
+          <Text style={styles.settingsSectionLabel}>PRIVACY &amp; VISIBILITY</Text>
+          <View style={styles.settingsCard}>
+            <View style={styles.settingsToggleRow}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={styles.settingsRowTitle}>Show Phone on Public Profile</Text>
+                <Text style={styles.settingsRowSub}>
+                  Allow visitors to see your contact number
+                </Text>
+              </View>
+              <Switch
+                value={showPhonePublic}
+                onValueChange={(val) => handleTogglePrivacy('showPhone', val)}
+                trackColor={{ false: '#334155', true: 'rgba(16, 185, 129, 0.5)' }}
+                thumbColor={showPhonePublic ? '#10b981' : '#94a3b8'}
+              />
+            </View>
+
+            <View style={styles.sessionDivider} />
+
+            <View style={styles.settingsToggleRow}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={styles.settingsRowTitle}>Show Email on Public Profile</Text>
+                <Text style={styles.settingsRowSub}>
+                  Display your email on your public profile card
+                </Text>
+              </View>
+              <Switch
+                value={showEmailPublic}
+                onValueChange={(val) => handleTogglePrivacy('showEmail', val)}
+                trackColor={{ false: '#334155', true: 'rgba(16, 185, 129, 0.5)' }}
+                thumbColor={showEmailPublic ? '#10b981' : '#94a3b8'}
+              />
+            </View>
+          </View>
+        </View>
+
+        {/* Tools & Support Section */}
+        <View style={styles.settingsSection}>
+          <Text style={styles.settingsSectionLabel}>TOOLS &amp; SUPPORT</Text>
+          <View style={styles.settingsCard}>
+            <TouchableOpacity
+              style={styles.settingsRowBtn}
+              onPress={handleShareProfile}
+              activeOpacity={0.8}
+            >
+              <View style={styles.settingsRowLeft}>
+                <Text style={styles.settingsRowIcon}>🔗</Text>
+                <View>
+                  <Text style={styles.settingsRowTitle}>Share MyProfile Link</Text>
+                  <Text style={styles.settingsRowSub}>Send your digital profile URL</Text>
+                </View>
+              </View>
+              <Text style={styles.settingsChevron}>→</Text>
+            </TouchableOpacity>
+
+            <View style={styles.sessionDivider} />
+
+            <TouchableOpacity
+              style={styles.settingsRowBtn}
+              onPress={() => Linking.openURL('https://myprofile-official-web.vercel.app/privacy')}
+              activeOpacity={0.8}
+            >
+              <View style={styles.settingsRowLeft}>
+                <Text style={styles.settingsRowIcon}>🛡️</Text>
+                <View>
+                  <Text style={styles.settingsRowTitle}>Privacy Policy &amp; Data Safety</Text>
+                  <Text style={styles.settingsRowSub}>View data protection terms</Text>
+                </View>
+              </View>
+              <Text style={styles.settingsChevron}>↗</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Session & Danger Zone */}
+        <View style={styles.settingsSection}>
+          <Text style={styles.settingsSectionLabel}>ACCOUNT SESSION</Text>
+          <View style={styles.settingsCard}>
+            <TouchableOpacity
+              style={styles.settingsLogoutBtn}
+              onPress={onLogout}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.logoutText}>Sign Out of Session</Text>
+            </TouchableOpacity>
+
+            {Boolean(onDeleteAccount) && (
+              <>
+                <View style={styles.sessionDivider} />
+                <TouchableOpacity
+                  style={styles.settingsDeleteBtn}
+                  onPress={handleConfirmDeleteAccount}
+                  disabled={deletingAccount}
+                  activeOpacity={0.8}
+                >
+                  {deletingAccount ? (
+                    <ActivityIndicator size="small" color="#f87171" />
+                  ) : (
+                    <Text style={styles.settingsDeleteText}>Delete Account Permanently</Text>
+                  )}
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
         </View>
       </ScrollView>
     );
@@ -625,66 +991,193 @@ export default function LoginScreen({
         {/* ==================================================== */}
         {authMode === 'signin' && (
           <View style={styles.formContainer}>
-            <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>EMAIL ADDRESS</Text>
-              <View style={styles.standardInputWrapper}>
-                <TextInput
-                  style={styles.standardInput}
-                  placeholder="name@example.com"
-                  placeholderTextColor="#64748b"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </View>
+            {/* Password / Login with OTP Switcher */}
+            <View style={styles.signinMethodRow}>
+              <TouchableOpacity
+                style={[
+                  styles.signinMethodBtn,
+                  signinMethod === 'password' && styles.signinMethodBtnActive,
+                ]}
+                onPress={() => switchSigninMethod('password')}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.signinMethodText,
+                    signinMethod === 'password' && styles.signinMethodTextActive,
+                  ]}
+                >
+                  🔒 Password
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.signinMethodBtn,
+                  signinMethod === 'otp' && styles.signinMethodBtnActive,
+                ]}
+                onPress={() => switchSigninMethod('otp')}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.signinMethodText,
+                    signinMethod === 'otp' && styles.signinMethodTextActive,
+                  ]}
+                >
+                  🔑 Login with OTP
+                </Text>
+              </TouchableOpacity>
             </View>
 
-            <View style={styles.fieldGroup}>
-              <View style={styles.labelRow}>
-                <Text style={styles.inputLabel}>PASSWORD</Text>
+            {signinMethod === 'password' && (
+              <>
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.inputLabel}>EMAIL ADDRESS</Text>
+                  <View style={styles.standardInputWrapper}>
+                    <TextInput
+                      style={styles.standardInput}
+                      placeholder="name@example.com"
+                      placeholderTextColor="#64748b"
+                      value={email}
+                      onChangeText={setEmail}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <View style={styles.labelRow}>
+                    <Text style={styles.inputLabel}>PASSWORD</Text>
+                    <TouchableOpacity
+                      onPress={() => switchMode('forgot')}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.forgotPasswordLink}>Forgot Password?</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <View style={styles.passwordInputWrapper}>
+                    <TextInput
+                      style={styles.passwordInput}
+                      placeholder="••••••••"
+                      placeholderTextColor="#64748b"
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                    />
+                    <TouchableOpacity
+                      style={styles.eyeBtn}
+                      onPress={() => setShowPassword(!showPassword)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.eyeIcon}>{showPassword ? '🔒' : '👁️'}</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
                 <TouchableOpacity
-                  onPress={() => switchMode('forgot')}
-                  activeOpacity={0.7}
+                  style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
+                  onPress={handleSignIn}
+                  disabled={loading}
+                  activeOpacity={0.8}
                 >
-                  <Text style={styles.forgotPasswordLink}>Forgot Password?</Text>
+                  {loading ? (
+                    <ActivityIndicator size="small" color="#020617" />
+                  ) : (
+                    <Text style={styles.submitBtnText}>Sign In →</Text>
+                  )}
                 </TouchableOpacity>
-              </View>
-              <View style={styles.passwordInputWrapper}>
-                <TextInput
-                  style={styles.passwordInput}
-                  placeholder="••••••••"
-                  placeholderTextColor="#64748b"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                />
+              </>
+            )}
+
+            {signinMethod === 'otp' && step === 1 && (
+              <>
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.inputLabel}>REGISTERED EMAIL ADDRESS</Text>
+                  <View style={styles.standardInputWrapper}>
+                    <TextInput
+                      style={styles.standardInput}
+                      placeholder="name@example.com"
+                      placeholderTextColor="#64748b"
+                      value={email}
+                      onChangeText={setEmail}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+                </View>
+
                 <TouchableOpacity
-                  style={styles.eyeBtn}
-                  onPress={() => setShowPassword(!showPassword)}
-                  activeOpacity={0.7}
+                  style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
+                  onPress={handleSignInRequestOtp}
+                  disabled={loading}
+                  activeOpacity={0.8}
                 >
-
-
-                  <Text style={styles.eyeIcon}>{showPassword ? '🔒' : '👁️'}</Text>
+                  {loading ? (
+                    <ActivityIndicator size="small" color="#020617" />
+                  ) : (
+                    <Text style={styles.submitBtnText}>Send Login OTP →</Text>
+                  )}
                 </TouchableOpacity>
-              </View>
-            </View>
+              </>
+            )}
 
-            <TouchableOpacity
-              style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
-              onPress={handleSignIn}
-              disabled={loading}
-              activeOpacity={0.8}
-            >
-              {loading ? (
-                <ActivityIndicator size="small" color="#020617" />
-              ) : (
-                <Text style={styles.submitBtnText}>Sign In →</Text>
-              )}
-            </TouchableOpacity>
+            {signinMethod === 'otp' && step === 2 && (
+              <>
+                <View style={styles.fieldGroup}>
+                  <View style={styles.labelRow}>
+                    <Text style={styles.inputLabel}>6-DIGIT LOGIN CODE</Text>
+                    <TouchableOpacity onPress={handleSignInRequestOtp} disabled={loading}>
+                      <Text style={styles.forgotPasswordLink}>↻ Resend Code</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <View style={styles.otpInputWrapper}>
+                    <TextInput
+                      style={styles.otpInput}
+                      placeholder="000000"
+                      placeholderTextColor="#475569"
+                      value={otp}
+                      onChangeText={(text) => setOtp(text.replace(/[^0-9]/g, ''))}
+                      keyboardType="number-pad"
+                      maxLength={6}
+                    />
+                  </View>
+                  <Text style={styles.helperText}>
+                    Sent to {email.trim()}
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  style={[
+                    styles.submitBtn,
+                    (!otp.trim() || loading) && styles.submitBtnDisabled,
+                  ]}
+                  onPress={handleSignInVerifyOtp}
+                  disabled={loading || !otp.trim()}
+                  activeOpacity={0.8}
+                >
+                  {loading ? (
+                    <ActivityIndicator size="small" color="#020617" />
+                  ) : (
+                    <Text style={styles.submitBtnText}>Verify & Sign In →</Text>
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.backBtn}
+                  onPress={() => {
+                    resetFeedback();
+                    setStep(1);
+                    setOtp('');
+                  }}
+                >
+                  <Text style={styles.backBtnText}>← Change Email</Text>
+                </TouchableOpacity>
+              </>
+            )}
 
             <TouchableOpacity
               style={styles.switchModeRow}
@@ -1302,6 +1795,40 @@ const styles = StyleSheet.create({
   modeToggleTextActive: {
     color: '#020617',
   },
+  signinMethodRow: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(2, 6, 23, 0.7)',
+    borderRadius: 12,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    gap: 4,
+  },
+  signinMethodBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  signinMethodBtnActive: {
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.35)',
+  },
+  signinMethodText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#94a3b8',
+  },
+  signinMethodTextActive: {
+    color: '#34d399',
+  },
+  helperText: {
+    fontSize: 11,
+    color: '#94a3b8',
+    marginTop: 4,
+  },
   stepsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1730,5 +2257,179 @@ const styles = StyleSheet.create({
     color: '#10b981',
     fontWeight: '700',
     textDecorationLine: 'underline',
+  },
+  settingsHeader: {
+    marginBottom: 16,
+  },
+  settingsTitle: {
+    fontSize: 24,
+    fontWeight: '900',
+    color: '#ffffff',
+    letterSpacing: -0.5,
+  },
+  settingsSubtitle: {
+    fontSize: 13,
+    color: '#94a3b8',
+    marginTop: 4,
+  },
+  settingsSection: {
+    marginTop: 18,
+  },
+  settingsSectionLabel: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#64748b',
+    letterSpacing: 1,
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  settingsCard: {
+    backgroundColor: 'rgba(15, 23, 42, 0.8)',
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  settingsProfileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 14,
+  },
+  settingsAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(16, 185, 129, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  settingsAvatarText: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#34d399',
+  },
+  settingsProfileName: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  settingsProfileMeta: {
+    fontSize: 12,
+    color: '#94a3b8',
+    marginTop: 2,
+  },
+  settingsBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  settingsRowBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+  },
+  settingsRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  settingsRowIcon: {
+    fontSize: 18,
+  },
+  settingsRowTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#f1f5f9',
+  },
+  settingsRowSub: {
+    fontSize: 11,
+    color: '#94a3b8',
+    marginTop: 2,
+  },
+  settingsChevron: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#34d399',
+    marginLeft: 8,
+  },
+  settingsToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+  },
+  savedPreviewBox: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    gap: 10,
+  },
+  savedEmptyText: {
+    fontSize: 12,
+    color: '#94a3b8',
+    lineHeight: 17,
+  },
+  savedItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: 'rgba(2, 6, 23, 0.65)',
+    padding: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.06)',
+  },
+  savedThumb: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    backgroundColor: '#0f172a',
+  },
+  savedThumbPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  savedItemTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#f8fafc',
+  },
+  savedItemMeta: {
+    fontSize: 11,
+    color: '#94a3b8',
+    marginTop: 2,
+  },
+  openSavedVaultBtn: {
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.35)',
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  openSavedVaultText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#34d399',
+  },
+  settingsLogoutBtn: {
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  settingsDeleteBtn: {
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  settingsDeleteText: {
+    color: '#ef4444',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

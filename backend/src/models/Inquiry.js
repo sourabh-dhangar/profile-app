@@ -7,6 +7,18 @@ const InquirySchema = new mongoose.Schema({
     required: [true, 'Profile reference is required'],
     index: true,
   },
+  senderUserId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+    index: true,
+  },
+  senderUsername: {
+    type: String,
+    trim: true,
+    lowercase: true,
+    default: '',
+  },
   senderName: {
     type: String,
     required: [true, 'Sender name is required'],

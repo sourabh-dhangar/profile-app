@@ -5,6 +5,8 @@ const {
   registerValidateOtp,
   registerVerify,
   login,
+  loginRequestOtp,
+  loginVerifyOtp,
   forgotPassword,
   validateResetOtp,
   resetPassword,
@@ -22,6 +24,8 @@ router.post('/register/verify', registerVerify);
 
 // Login & Password Flow
 router.post('/login', login);
+router.post('/login/request-otp', otpLimiter, loginRequestOtp);
+router.post('/login/verify-otp', otpLimiter, loginVerifyOtp);
 router.post('/forgot-password', otpLimiter, forgotPassword);
 router.post('/forgot-password/validate-otp', otpLimiter, validateResetOtp);
 router.post('/validate-reset-otp', otpLimiter, validateResetOtp);

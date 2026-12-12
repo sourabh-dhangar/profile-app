@@ -54,7 +54,7 @@ const UserSchema = new mongoose.Schema({
     attempts: { type: Number, default: 0 },
     purpose: {
       type: String,
-      enum: ['registration', 'forgot_password', 'verification', null],
+      enum: ['registration', 'forgot_password', 'login', 'verification', null],
       default: null,
     },
   },

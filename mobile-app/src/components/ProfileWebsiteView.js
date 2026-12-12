@@ -137,6 +137,7 @@ export default function ProfileWebsiteView({
   const [bookService, setBookService] = useState('');
   const [bookMessage, setBookMessage] = useState('');
   const [submittingBook, setSubmittingBook] = useState(false);
+  const [bookSentSuccess, setBookSentSuccess] = useState(false);
 
   const brandName = bd.businessName || profile.name || 'Digital Profile';
   const categoryDisplay =
@@ -255,6 +256,7 @@ export default function ProfileWebsiteView({
         if (res && res.success) {
           setBookMessage('');
           setBookService('');
+          setBookSentSuccess(true);
         }
       } else if (whatsappClean) {
         const waText = encodeURIComponent(
@@ -1092,6 +1094,20 @@ export default function ProfileWebsiteView({
               </Text>
             )}
           </TouchableOpacity>
+
+          {Boolean(onStartChat) && (
+            <TouchableOpacity
+              style={styles.inlineChatDirectBtn}
+              onPress={() => onStartChat(profile.username)}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.inlineChatDirectText}>
+                {bookSentSuccess
+                  ? `✓ Inquiry Sent! 💬 Chat Now with ${brandName} →`
+                  : `💬 Chat Directly with ${brandName}`}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* 9. CONTACT, TRUST BADGES, SOCIAL LINKS & FOOTER */}
@@ -2183,6 +2199,22 @@ const styles = StyleSheet.create({
     color: '#020617',
     fontSize: 14,
     fontWeight: '900',
+  },
+  inlineChatDirectBtn: {
+    marginTop: 10,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.4)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlineChatDirectText: {
+    color: '#34d399',
+    fontSize: 13,
+    fontWeight: '800',
   },
   contactCard: {
     backgroundColor: COLORS.surfaceSolid,

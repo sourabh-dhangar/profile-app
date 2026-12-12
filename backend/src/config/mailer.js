@@ -233,8 +233,61 @@ const sendPasswordResetOtp = async (email, otp) => {
   return sendMail({ to: email, subject, text, html, otp });
 };
 
+/**
+ * Send 6-Digit Login OTP
+ */
+const sendLoginOtp = async (email, otp) => {
+  const subject = `${otp} is your MyProfile login code`;
+  const text = `Sign in to MyProfile\n\nYour 6-digit login code is: ${otp}\n\nThis code will expire in 10 minutes. If you did not request this, please ignore this email.`;
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>${subject}</title>
+      <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0b0f19; color: #f1f5f9; margin: 0; padding: 24px; }
+        .card { max-width: 520px; margin: 0 auto; background: #131b2e; border: 1px solid #1e293b; border-radius: 20px; padding: 36px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+        .brand { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: #10b981; letter-spacing: -0.5px; margin-bottom: 24px; }
+        h1 { font-size: 22px; font-weight: 700; color: #ffffff; margin-bottom: 12px; }
+        p { font-size: 14px; line-height: 1.6; color: #94a3b8; margin: 0 0 20px 0; }
+        .otp-box { background: #0b0f19; border: 2px dashed #10b981; border-radius: 12px; text-align: center; padding: 18px; margin: 24px 0; }
+        .otp-code { font-family: 'Courier New', Courier, monospace; font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #10b981; }
+        .expiry { font-size: 12px; color: #64748b; margin-top: 6px; }
+        .footer { border-top: 1px solid #1e293b; padding-top: 18px; font-size: 11px; color: #64748b; text-align: center; }
+      </style>
+    </head>
+    <body>
+      <div class="card">
+        <div class="brand">✨ MyProfile</div>
+        <h1>Your Login Code</h1>
+        <p>Use the 6-digit one-time code below to sign in to your MyProfile account:</p>
+        
+        <div class="otp-box">
+          <div class="otp-code">${otp}</div>
+          <div class="expiry">Valid for 10 minutes • Expires soon</div>
+        </div>
+        
+        <p style="font-size: 12px; color: #64748b;">
+          If you did not request this login code, you can safely ignore this email.
+        </p>
+        
+        <div class="footer">
+          &copy; ${new Date().getFullYear()} MyProfile. Empowering digital identities & creators worldwide.
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  return sendMail({ to: email, subject, text, html, otp });
+};
+
 module.exports = {
   sendMail,
   sendRegistrationOtp,
   sendPasswordResetOtp,
+  sendLoginOtp,
 };

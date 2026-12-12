@@ -45,7 +45,7 @@ router.get('/:username/qr', getProfileQR);
 router.get('/:username/vcard', getVCard);
 router.post('/:username/view', trackProfileView);
 router.post('/:username/click', trackLinkClick);
-router.post('/:username/inquiries', createInquiry);
+router.post('/:username/inquiries', optionalAuth, createInquiry);
 router.post('/:username/testimonials', addTestimonial);
 router.post('/:username/skills/vouch', optionalAuth, vouchSkill);
 

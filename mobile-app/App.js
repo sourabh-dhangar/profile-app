@@ -52,6 +52,7 @@ import {
   vouchSkill,
   fetchUnreadChatCountApi,
   fetchReelByIdApi,
+  deleteMyAccountApi,
 } from './src/services/api';
 
 
@@ -1260,7 +1261,8 @@ function MainApp() {
 
   const handleSendInquiry = async (username, inquiryData) => {
     try {
-      const res = await sendInquiry(username, inquiryData);
+      const effectiveToken = authToken || currentUser?.token || null;
+      const res = await sendInquiry(username, inquiryData, effectiveToken);
       if (res.success) {
         showToast('Proposal / Inquiry sent directly to creator! 💼✨', 'success');
         return { success: true, data: res.data };
@@ -1670,6 +1672,27 @@ function MainApp() {
                   onNavigateToAdmin={() => {
                     loadAdminData(authToken);
                     setActiveTab('admin');
+                  }}
+                  onOpenSavedVault={() => {
+                    setReelsFeedTab('saved');
+                    setActiveTab('reels');
+                    loadReels('saved');
+                  }}
+                  onUpdateProfile={handleUpdateProfile}
+                  onDeleteAccount={async () => {
+                    const effectiveToken = authToken || currentUser?.token;
+                    if (!effectiveToken) return;
+                    try {
+                      const res = await deleteMyAccountApi(effectiveToken);
+                      if (res?.success) {
+                        showToast('Account deactivated and deleted', 'info');
+                        await handleLogout();
+                      } else {
+                        showToast(res?.message || 'Failed to delete account', 'error');
+                      }
+                    } catch (e) {
+                      showToast(e?.message || 'Network error while deleting account', 'error');
+                    }
                   }}
                   onShowToast={showToast}
                 />

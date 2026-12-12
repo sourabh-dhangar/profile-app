@@ -109,6 +109,27 @@ export const loginWithEmailApi = async (email, password) => {
   });
 };
 
+export const loginRequestOtpApi = async (email) => {
+  return fetchWithTimeout(`${API_BASE_URL}/auth/login/request-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+    }),
+  }, 20000);
+};
+
+export const loginVerifyOtpApi = async (email, otp) => {
+  return fetchWithTimeout(`${API_BASE_URL}/auth/login/verify-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      otp: otp?.trim() || '',
+    }),
+  }, 15000);
+};
+
 export const registerRequestOtpApi = async (email, name) => {
   return fetchWithTimeout(`${API_BASE_URL}/auth/register/request-otp`, {
     method: 'POST',
@@ -359,12 +380,16 @@ export const fetchProfileAnalytics = async (token) => {
   return res.json();
 };
 
-export const sendInquiry = async (username, inquiryData) => {
+export const sendInquiry = async (username, inquiryData, token = null) => {
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   const res = await fetch(`${API_BASE_URL}/profiles/${username}/inquiries`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers,
     body: JSON.stringify(inquiryData),
   });
   return res.json();
@@ -686,6 +711,16 @@ export const fetchUnreadChatCountApi = async (token) => {
 
 export const searchChatUsersApi = async (token, query = '') => {
   const res = await fetch(`${API_BASE_URL}/chat/search-users?q=${encodeURIComponent(query)}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return res.json();
+};
+
+export const deleteMyAccountApi = async (token) => {
+  const res = await fetch(`${API_BASE_URL}/profiles/me/account`, {
+    method: 'DELETE',
     headers: {
       Authorization: `Bearer ${token}`,
     },

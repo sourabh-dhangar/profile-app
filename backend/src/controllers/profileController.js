@@ -3,6 +3,9 @@ const Section = require('../models/Section');
 const Reel = require('../models/Reel');
 const Inquiry = require('../models/Inquiry');
 const Follow = require('../models/Follow');
+const User = require('../models/User');
+const Conversation = require('../models/Conversation');
+const ChatMessage = require('../models/ChatMessage');
 const { createNotificationHelper } = require('./notificationController');
 const config = require('../config/env');
 const { cloudinary } = require('../config/cloudinary');
@@ -656,14 +659,73 @@ const createInquiry = async (req, res, next) => {
       });
     }
 
+    let senderUserId = req.user?._id || null;
+    let senderUsername = '';
+
+    if (senderUserId) {
+      const senderProf = await Profile.findOne({ userId: senderUserId }).select('username').lean();
+      if (senderProf?.username) {
+        senderUsername = senderProf.username;
+      }
+    } else if (senderEmail) {
+      const matchedUser = await User.findOne({ email: senderEmail.trim().toLowerCase() }).select('_id').lean();
+      if (matchedUser?._id) {
+        senderUserId = matchedUser._id;
+        const matchedProf = await Profile.findOne({ userId: matchedUser._id }).select('username').lean();
+        if (matchedProf?.username) {
+          senderUsername = matchedProf.username;
+        }
+      }
+    }
+
     const inquiry = await Inquiry.create({
       profileId: profile._id,
+      senderUserId,
+      senderUsername,
       senderName,
       senderEmail,
       senderPhone: senderPhone || '',
       subject: subject || 'General Inquiry',
       message,
     });
+
+    // When an authenticated user sends an inquiry, auto-create/sync the 1-on-1 chat thread so both sides can connect immediately
+    if (req.user?._id && profile.userId && req.user._id.toString() !== profile.userId.toString()) {
+      try {
+        let conv = await Conversation.findOne({
+          participants: { $all: [req.user._id, profile.userId] },
+        });
+        if (!conv) {
+          conv = await Conversation.create({
+            participants: [req.user._id, profile.userId],
+            unreadCounts: {},
+          });
+        }
+        const inquiryChatText = `📋 Inquiry (${subject || 'General Inquiry'}): ${message}`;
+        await ChatMessage.create({
+          conversationId: conv._id,
+          senderId: req.user._id,
+          recipientId: profile.userId,
+          text: inquiryChatText.slice(0, 2000),
+          read: false,
+        });
+        const currentUnread =
+          conv.unreadCounts && conv.unreadCounts.get
+            ? conv.unreadCounts.get(profile.userId.toString()) || 0
+            : 0;
+        if (conv.unreadCounts && conv.unreadCounts.set) {
+          conv.unreadCounts.set(profile.userId.toString(), currentUnread + 1);
+        }
+        conv.lastMessage = {
+          text: inquiryChatText.slice(0, 200),
+          senderId: req.user._id,
+          createdAt: new Date(),
+        };
+        await conv.save();
+      } catch (chatErr) {
+        console.error('Auto-sync inquiry chat error:', chatErr.message);
+      }
+    }
 
     // Trigger notification to creator
     try {
@@ -675,7 +737,7 @@ const createInquiry = async (req, res, next) => {
         message: `${senderName} submitted a "${subject || 'General Proposal'}" proposal`,
         entityId: inquiry._id,
         entityType: 'Inquiry',
-        metadata: { senderEmail, senderName, subject },
+        metadata: { senderEmail, senderName, senderUsername, subject },
       });
     } catch (notifErr) {
       console.error('Notification inquiry error:', notifErr.message);
@@ -708,7 +770,45 @@ const getMyInquiries = async (req, res, next) => {
       query.status = status;
     }
 
-    const inquiries = await Inquiry.find(query).sort({ createdAt: -1 });
+    const rawInquiries = await Inquiry.find(query).sort({ createdAt: -1 }).lean();
+
+    // Enrich inquiries missing senderUsername so creator can jump straight into 1-on-1 chat
+    const missingEmails = [
+      ...new Set(
+        rawInquiries
+          .filter((inq) => !inq.senderUsername && inq.senderEmail)
+          .map((inq) => inq.senderEmail.trim().toLowerCase())
+      ),
+    ];
+
+    const emailToUsername = {};
+    if (missingEmails.length > 0) {
+      const matchedUsers = await User.find({ email: { $in: missingEmails } })
+        .select('_id email')
+        .lean();
+      if (matchedUsers.length > 0) {
+        const userIds = matchedUsers.map((u) => u._id);
+        const matchedProfiles = await Profile.find({ userId: { $in: userIds } })
+          .select('userId username')
+          .lean();
+        const userIdToUsername = {};
+        matchedProfiles.forEach((p) => {
+          userIdToUsername[p.userId.toString()] = p.username;
+        });
+        matchedUsers.forEach((u) => {
+          const uname = userIdToUsername[u._id.toString()];
+          if (uname) emailToUsername[u.email.toLowerCase()] = uname;
+        });
+      }
+    }
+
+    const inquiries = rawInquiries.map((inq) => ({
+      ...inq,
+      senderUsername:
+        inq.senderUsername ||
+        (inq.senderEmail ? emailToUsername[inq.senderEmail.trim().toLowerCase()] || '' : ''),
+    }));
+
     const unreadCount = await Inquiry.countDocuments({ profileId: profile._id, status: 'unread' });
 
     res.status(200).json({

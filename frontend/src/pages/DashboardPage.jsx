@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
 import { getDomainConfig } from '../config/domainConfig';
@@ -53,6 +54,7 @@ import { uploadToCloudinary } from '../utils/cloudinary';
 const DashboardPage = () => {
   const { user, profile, updateProfileState, logout } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -2335,7 +2337,27 @@ const DashboardPage = () => {
                         <p className="text-xs text-slate-300 mt-2 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800 leading-relaxed">
                           {inq.message}
                         </p>
-                        <div className="flex items-center justify-end space-x-2 mt-3 pt-1">
+                        <div className="flex flex-wrap items-center justify-end gap-2 mt-3 pt-1">
+                          {inq.senderUsername && (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/messages/${inq.senderUsername}`)}
+                              className="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold flex items-center space-x-1 shadow-sm transition-colors"
+                            >
+                              <MessageSquare className="w-3 h-3" />
+                              <span>Chat Now</span>
+                            </button>
+                          )}
+                          {inq.senderPhone && (
+                            <a
+                              href={`https://wa.me/${String(inq.senderPhone).replace(/[^0-9]/g, '')}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-2.5 py-1 rounded-lg bg-teal-500/10 border border-teal-500/30 text-teal-400 text-[11px] font-bold"
+                            >
+                              WhatsApp
+                            </a>
+                          )}
                           <a
                             href={`mailto:${inq.senderEmail}?subject=Re: Inquiry from MyProfile`}
                             className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold"

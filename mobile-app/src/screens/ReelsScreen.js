@@ -32,18 +32,6 @@ import {
   shareReelApi,
 } from '../services/api';
 
-const TOPIC_CHIPS = [
-  { key: 'all', label: '🌐 All' },
-  { key: 'realestate', label: '🏢 Real Estate' },
-  { key: 'jobs', label: '💼 Jobs & Career' },
-  { key: 'code', label: '💻 Code' },
-  { key: 'uiux', label: '🎨 UI/UX' },
-  { key: 'ai', label: '🤖 AI & ML' },
-  { key: 'mobile', label: '📱 Mobile' },
-  { key: 'career', label: '📈 Career' },
-  { key: '3d', label: '☁️ 3D & Cloud' },
-];
-
 const ANDROID_STATUS_BAR = Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0;
 
 function ReelMediaItem({
@@ -176,7 +164,6 @@ export default function ReelsScreen({
   const [likesCountMap, setLikesCountMap] = useState({});
   const [bookmarkedMap, setBookmarkedMap] = useState({});
   const [bookmarksCountMap, setBookmarksCountMap] = useState({});
-  const [selectedTopic, setSelectedTopic] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showHeartBurst, setShowHeartBurst] = useState(false);
   const [showPlayState, setShowPlayState] = useState(false);
@@ -299,13 +286,6 @@ export default function ReelsScreen({
         setBookmarkedMap((prev) => ({ ...prev, [id]: res.isBookmarked }));
         setBookmarksCountMap((prev) => ({ ...prev, [id]: res.bookmarksCount }));
       }
-    }
-  };
-
-  const handleSelectTopic = (topicKey) => {
-    setSelectedTopic(topicKey);
-    if (onSwitchFeedTab) {
-      onSwitchFeedTab(activeFeedTab, topicKey === 'all' ? '' : topicKey, searchQuery);
     }
   };
 
@@ -570,12 +550,12 @@ export default function ReelsScreen({
 
   return (
     <View style={styles.container}>
-      {/* Top Floating Feed Tabs & Categories (Instagram Overlay Style) */}
+      {/* Top Floating Feed Tabs (Instagram Overlay Style) */}
       <View style={styles.topFloatingOverlay} pointerEvents="box-none">
         <View style={styles.feedTabsHeader}>
           <TouchableOpacity
             style={[styles.feedTabBtn, activeFeedTab === 'forYou' && styles.feedTabBtnActive]}
-            onPress={() => onSwitchFeedTab && onSwitchFeedTab('forYou', selectedTopic === 'all' ? '' : selectedTopic, searchQuery)}
+            onPress={() => onSwitchFeedTab && onSwitchFeedTab('forYou', '', searchQuery)}
             activeOpacity={0.8}
           >
             <Text
@@ -647,39 +627,6 @@ export default function ReelsScreen({
             <Text style={styles.postReelHeaderText}>+ Post</Text>
           </TouchableOpacity>
         </View>
-
-        {/* Topic Filter Chips & Search Bar (Active on For You tab) */}
-        {activeFeedTab === 'forYou' && (
-          <View style={styles.topicFilterContainer} pointerEvents="box-none">
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.topicScrollView}
-              contentContainerStyle={styles.topicChipsScroll}
-            >
-              {TOPIC_CHIPS.map((chip) => {
-                const isSelected = selectedTopic === chip.key;
-                return (
-                  <TouchableOpacity
-                    key={chip.key}
-                    style={[styles.topicChip, isSelected && styles.topicChipActive]}
-                    onPress={() => handleSelectTopic(chip.key)}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.topicChipText,
-                        isSelected && styles.topicChipTextActive,
-                      ]}
-                    >
-                      {chip.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-        )}
       </View>
 
       {/* Empty State for current feed */}

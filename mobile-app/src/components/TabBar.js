@@ -19,7 +19,7 @@ export default function TabBar({
         ...(isAdmin || activeTab === 'admin'
           ? [{ id: 'admin', label: 'Admin', icon: '⚡', glyph: '⚡' }]
           : []),
-        { id: 'login', label: 'Account', icon: '⚙️', glyph: '⚙️' },
+        { id: 'login', label: 'Settings', icon: '⚙️', glyph: '⚙️' },
       ]
     : [
         { id: 'reels', label: 'Reels', icon: '🎬', glyph: '🎬' },

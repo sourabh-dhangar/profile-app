@@ -324,6 +324,7 @@ export default function ProfileScreen({
   // Inquiry Proposal Modal State (Visitor)
   const [isInquiryModalVisible, setIsInquiryModalVisible] = useState(false);
   const [sendingInquiry, setSendingInquiry] = useState(false);
+  const [inquirySentSuccess, setInquirySentSuccess] = useState(false);
   const [inquiryForm, setInquiryForm] = useState({
     senderName: '',
     senderEmail: '',
@@ -634,9 +635,10 @@ export default function ProfileScreen({
   };
 
   const openSendInquiryModal = () => {
+    setInquirySentSuccess(false);
     setInquiryForm({
       senderName: currentUser?.profile?.name || '',
-      senderEmail: currentUser?.profile?.contactDetails?.email || '',
+      senderEmail: currentUser?.profile?.contactDetails?.email || currentUser?.user?.email || '',
       senderPhone: currentUser?.profile?.contactDetails?.phone || currentUser?.user?.mobile || '',
       subject: INQUIRY_SUBJECT_PRESETS[0],
       message: '',
@@ -668,7 +670,7 @@ export default function ProfileScreen({
           message: inquiryForm.message.trim(),
         });
         if (res && res.success) {
-          setIsInquiryModalVisible(false);
+          setInquirySentSuccess(true);
         }
       }
     } finally {
@@ -4228,126 +4230,180 @@ export default function ProfileScreen({
               </TouchableOpacity>
             </View>
 
-            <ScrollView
-              style={styles.modalScrollView}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-            >
-              {/* Sender Name */}
-              <Text style={styles.modalInputLabel}>YOUR FULL NAME *</Text>
-              <TextInput
-                style={styles.modalInput}
-                value={inquiryForm.senderName}
-                onChangeText={(text) =>
-                  setInquiryForm((prev) => ({ ...prev, senderName: text }))
-                }
-                placeholder="e.g. Priya Patel"
-                placeholderTextColor="#64748b"
-              />
+            {inquirySentSuccess ? (
+              <View style={styles.inquirySentBox}>
+                <View style={styles.inquirySentIconCircle}>
+                  <Text style={styles.inquirySentCheck}>✓</Text>
+                </View>
+                <Text style={styles.inquirySentTitle}>Inquiry Delivered!</Text>
+                <Text style={styles.inquirySentSub}>
+                  Your message has been sent directly to {profile.name || profile.username}. Want to start chatting right now?
+                </Text>
 
-              {/* Sender Email */}
-              <Text style={styles.modalInputLabel}>YOUR EMAIL ADDRESS *</Text>
-              <TextInput
-                style={styles.modalInput}
-                value={inquiryForm.senderEmail}
-                onChangeText={(text) =>
-                  setInquiryForm((prev) => ({ ...prev, senderEmail: text }))
-                }
-                placeholder="priya@company.com"
-                placeholderTextColor="#64748b"
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
+                {Boolean(onStartChat) && (
+                  <TouchableOpacity
+                    style={[styles.modalSaveBtn, { backgroundColor: theme.primary, width: '100%', flex: 0 }]}
+                    onPress={() => {
+                      setIsInquiryModalVisible(false);
+                      setInquirySentSuccess(false);
+                      onStartChat(profile.username);
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.modalSaveText}>
+                      💬 Chat Now with {profile.name || `@${profile.username}`} →
+                    </Text>
+                  </TouchableOpacity>
+                )}
 
-              {/* Sender Phone */}
-              <Text style={styles.modalInputLabel}>PHONE / WHATSAPP (OPTIONAL)</Text>
-              <TextInput
-                style={styles.modalInput}
-                value={inquiryForm.senderPhone}
-                onChangeText={(text) =>
-                  setInquiryForm((prev) => ({ ...prev, senderPhone: text }))
-                }
-                placeholder="+919876543210"
-                placeholderTextColor="#64748b"
-                keyboardType="phone-pad"
-              />
+                <TouchableOpacity
+                  style={[styles.modalCancelBtn, { width: '100%', flex: 0, marginTop: 10 }]}
+                  onPress={() => {
+                    setIsInquiryModalVisible(false);
+                    setInquirySentSuccess(false);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.modalCancelText}>Done</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <>
+                <ScrollView
+                  style={styles.modalScrollView}
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {/* Sender Name */}
+                  <Text style={styles.modalInputLabel}>YOUR FULL NAME *</Text>
+                  <TextInput
+                    style={styles.modalInput}
+                    value={inquiryForm.senderName}
+                    onChangeText={(text) =>
+                      setInquiryForm((prev) => ({ ...prev, senderName: text }))
+                    }
+                    placeholder="e.g. Priya Patel"
+                    placeholderTextColor="#64748b"
+                  />
 
-              {/* Subject / Project Category */}
-              <Text style={styles.modalInputLabel}>PROJECT CATEGORY / INQUIRY TYPE</Text>
-              <View style={styles.inquirySubjectGrid}>
-                {INQUIRY_SUBJECT_PRESETS.map((subj) => {
-                  const isSelected = inquiryForm.subject === subj;
-                  return (
+                  {/* Sender Email */}
+                  <Text style={styles.modalInputLabel}>YOUR EMAIL ADDRESS *</Text>
+                  <TextInput
+                    style={styles.modalInput}
+                    value={inquiryForm.senderEmail}
+                    onChangeText={(text) =>
+                      setInquiryForm((prev) => ({ ...prev, senderEmail: text }))
+                    }
+                    placeholder="priya@company.com"
+                    placeholderTextColor="#64748b"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+
+                  {/* Sender Phone */}
+                  <Text style={styles.modalInputLabel}>PHONE / WHATSAPP (OPTIONAL)</Text>
+                  <TextInput
+                    style={styles.modalInput}
+                    value={inquiryForm.senderPhone}
+                    onChangeText={(text) =>
+                      setInquiryForm((prev) => ({ ...prev, senderPhone: text }))
+                    }
+                    placeholder="+919876543210"
+                    placeholderTextColor="#64748b"
+                    keyboardType="phone-pad"
+                  />
+
+                  {/* Subject / Project Category */}
+                  <Text style={styles.modalInputLabel}>PROJECT CATEGORY / INQUIRY TYPE</Text>
+                  <View style={styles.inquirySubjectGrid}>
+                    {INQUIRY_SUBJECT_PRESETS.map((subj) => {
+                      const isSelected = inquiryForm.subject === subj;
+                      return (
+                        <TouchableOpacity
+                          key={subj}
+                          style={[
+                            styles.inquirySubjectChip,
+                            isSelected && {
+                              borderColor: theme.primary,
+                              backgroundColor: theme.badgeBg,
+                            },
+                          ]}
+                          onPress={() =>
+                            setInquiryForm((prev) => ({ ...prev, subject: subj }))
+                          }
+                          activeOpacity={0.8}
+                        >
+                          <Text
+                            style={[
+                              styles.inquirySubjectText,
+                              isSelected && { color: theme.text, fontWeight: '800' },
+                            ]}
+                          >
+                            {subj}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  {/* Project Scope / Message */}
+                  <Text style={styles.modalInputLabel}>PROJECT DETAILS / MESSAGE *</Text>
+                  <TextInput
+                    style={[styles.modalInput, styles.inquiryMsgInput]}
+                    value={inquiryForm.message}
+                    onChangeText={(text) =>
+                      setInquiryForm((prev) => ({ ...prev, message: text }))
+                    }
+                    placeholder="Describe your project, timeline, deliverables, or proposed compensation..."
+                    placeholderTextColor="#64748b"
+                    multiline
+                    numberOfLines={4}
+                  />
+
+                  <View style={{ height: 20 }} />
+                </ScrollView>
+
+                <View style={styles.modalFooter}>
+                  {Boolean(onStartChat) && (
                     <TouchableOpacity
-                      key={subj}
-                      style={[
-                        styles.inquirySubjectChip,
-                        isSelected && {
-                          borderColor: theme.primary,
-                          backgroundColor: theme.badgeBg,
-                        },
-                      ]}
-                      onPress={() =>
-                        setInquiryForm((prev) => ({ ...prev, subject: subj }))
-                      }
+                      style={styles.inquiryDirectChatBtn}
+                      onPress={() => {
+                        setIsInquiryModalVisible(false);
+                        onStartChat(profile.username);
+                      }}
                       activeOpacity={0.8}
                     >
-                      <Text
-                        style={[
-                          styles.inquirySubjectText,
-                          isSelected && { color: theme.text, fontWeight: '800' },
-                        ]}
-                      >
-                        {subj}
-                      </Text>
+                      <Text style={styles.inquiryDirectChatText}>💬 Chat</Text>
                     </TouchableOpacity>
-                  );
-                })}
-              </View>
+                  )}
 
-              {/* Project Scope / Message */}
-              <Text style={styles.modalInputLabel}>PROJECT DETAILS / MESSAGE *</Text>
-              <TextInput
-                style={[styles.modalInput, styles.inquiryMsgInput]}
-                value={inquiryForm.message}
-                onChangeText={(text) =>
-                  setInquiryForm((prev) => ({ ...prev, message: text }))
-                }
-                placeholder="Describe your project, timeline, deliverables, or proposed compensation..."
-                placeholderTextColor="#64748b"
-                multiline
-                numberOfLines={4}
-              />
+                  <TouchableOpacity
+                    style={styles.modalCancelBtn}
+                    onPress={() => setIsInquiryModalVisible(false)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.modalCancelText}>Cancel</Text>
+                  </TouchableOpacity>
 
-              <View style={{ height: 20 }} />
-            </ScrollView>
-
-            <View style={styles.modalFooter}>
-              <TouchableOpacity
-                style={styles.modalCancelBtn}
-                onPress={() => setIsInquiryModalVisible(false)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.modalCancelText}>Cancel</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.modalSaveBtn,
-                  { backgroundColor: theme.primary },
-                  sendingInquiry && styles.modalSaveBtnDisabled,
-                ]}
-                onPress={handleSendInquirySubmit}
-                disabled={sendingInquiry}
-                activeOpacity={0.8}
-              >
-                {sendingInquiry ? (
-                  <ActivityIndicator size="small" color="#020617" />
-                ) : (
-                  <Text style={styles.modalSaveText}>Send Proposal 🚀</Text>
-                )}
-              </TouchableOpacity>
-            </View>
+                  <TouchableOpacity
+                    style={[
+                      styles.modalSaveBtn,
+                      { backgroundColor: theme.primary },
+                      sendingInquiry && styles.modalSaveBtnDisabled,
+                    ]}
+                    onPress={handleSendInquirySubmit}
+                    disabled={sendingInquiry}
+                    activeOpacity={0.8}
+                  >
+                    {sendingInquiry ? (
+                      <ActivityIndicator size="small" color="#020617" />
+                    ) : (
+                      <Text style={styles.modalSaveText}>Send Proposal 🚀</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
           </View>
         </View>
       </Modal>
@@ -4579,6 +4635,21 @@ export default function ProfileScreen({
 
                       {/* Action Bar */}
                       <View style={styles.inquiryActionsRow}>
+                        {Boolean(inq.senderUsername && onStartChat) && (
+                          <TouchableOpacity
+                            style={styles.inquiryActionChatBtn}
+                            onPress={() => {
+                              setIsInboxModalVisible(false);
+                              onStartChat(inq.senderUsername);
+                            }}
+                            activeOpacity={0.75}
+                          >
+                            <Text style={styles.inquiryActionChatText}>
+                              💬 Chat Now
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+
                         {onReplyInquiry && (
                           <TouchableOpacity
                             style={[
@@ -7433,6 +7504,66 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
+  },
+  inquiryActionChatBtn: {
+    backgroundColor: '#10b981',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  inquiryActionChatText: {
+    color: '#020617',
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  inquiryDirectChatBtn: {
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.4)',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inquiryDirectChatText: {
+    color: '#34d399',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  inquirySentBox: {
+    paddingVertical: 20,
+    alignItems: 'center',
+  },
+  inquirySentIconCircle: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    borderWidth: 1.5,
+    borderColor: '#10b981',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  inquirySentCheck: {
+    color: '#34d399',
+    fontSize: 26,
+    fontWeight: '900',
+  },
+  inquirySentTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#ffffff',
+    marginBottom: 6,
+  },
+  inquirySentSub: {
+    fontSize: 13,
+    color: '#94a3b8',
+    textAlign: 'center',
+    lineHeight: 19,
+    marginBottom: 20,
+    paddingHorizontal: 10,
   },
   inquiryActionReplyBtnActive: {
     backgroundColor: 'rgba(239, 68, 68, 0.15)',

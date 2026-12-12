@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   X,
   Calendar,
@@ -10,6 +11,7 @@ import {
   CheckCircle2,
   Sparkles,
   MessageCircle,
+  MessageSquare,
   ArrowRight
 } from 'lucide-react';
 import api from '../api/client';
@@ -30,6 +32,7 @@ const BookingModal = ({
   services = [],
 }) => {
   const toast = useToast();
+  const navigate = useNavigate();
   const [selectedService, setSelectedService] = useState(
     services[0] || 'General Consultation / Initial Meeting'
   );
@@ -71,7 +74,7 @@ const BookingModal = ({
       });
 
       setBooked(true);
-      toast.success('Appointment request sent successfully!');
+      toast.success('Appointment request sent! You can chat directly now.');
 
       // If user chose WhatsApp or profile has whatsapp
       if (launchWhatsapp && (profile.businessDetails?.whatsappNumber || profile.contactDetails?.whatsapp)) {
@@ -82,11 +85,6 @@ const BookingModal = ({
         );
         window.open(`https://wa.me/${cleanWa}?text=${waText}`, '_blank');
       }
-
-      setTimeout(() => {
-        setBooked(false);
-        onClose();
-      }, 2000);
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to submit booking. Please try again.';
       setError(msg);
@@ -120,6 +118,31 @@ const BookingModal = ({
             <p className="text-sm text-slate-300 max-w-sm mx-auto">
               Your appointment request for <strong>{selectedService}</strong> on <strong>{selectedDate}</strong> has been delivered to {profile.name}.
             </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setBooked(false);
+                  onClose();
+                  navigate(`/messages/${profile.username}`);
+                }}
+                className="w-full sm:w-auto flex items-center justify-center space-x-2 px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg transition-all"
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>Chat Now with {profile.name}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBooked(false);
+                  onClose();
+                }}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition-colors"
+              >
+                Done
+              </button>
+            </div>
           </div>
         ) : (
           <div className="space-y-6">
