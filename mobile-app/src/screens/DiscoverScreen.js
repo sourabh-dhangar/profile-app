@@ -417,65 +417,79 @@ export default function DiscoverScreen({
             </View>
           </View>
 
-          {/* Discovery Result Card */}
-          {discoverResult && (
-            <View style={styles.resultWrapper}>
-              <View style={styles.resultHeaderRow}>
-                <Text style={styles.resultHeaderTitle}>✓ Profile Discovered</Text>
-                <Text style={styles.resultMatchTag}>100% Match</Text>
-              </View>
-
-              <TouchableOpacity
-                style={styles.resultCard}
-                onPress={() => onSelectProfile(discoverResult.username)}
-                activeOpacity={0.8}
-              >
-                <View style={styles.avatarHolder}>
-                  <Image
-                    source={{
-                      uri:
-                        discoverResult.photoUrl && !discoverResult.photoUrl.includes('photo-1534528741775')
-                          ? discoverResult.photoUrl
-                          : `https://ui-avatars.com/api/?name=${encodeURIComponent(discoverResult.name || 'User')}&background=1e293b&color=10b981&bold=true&size=256`,
-                    }}
-                    style={styles.resultAvatar}
-                  />
-                  <View style={styles.resultVerifiedBadge}>
-                    <Text style={styles.resultVerifiedTick}>✓</Text>
-                  </View>
-                </View>
-
-                <View style={styles.resultInfo}>
-                  <Text style={styles.resultName}>{discoverResult.name}</Text>
-                  <Text style={styles.resultHandle}>
-                    @{discoverResult.username} • {discoverResult.profileType || 'Creator'}
+          {/* Discovery Result Card(s) */}
+          {discoverResult && (() => {
+            const matchedList =
+              Array.isArray(discoverResult.matches) && discoverResult.matches.length > 0
+                ? discoverResult.matches
+                : [discoverResult];
+            return (
+              <View style={styles.resultWrapper}>
+                <View style={styles.resultHeaderRow}>
+                  <Text style={styles.resultHeaderTitle}>
+                    {matchedList.length > 1
+                      ? `✓ ${matchedList.length} Profiles Discovered`
+                      : '✓ Profile Discovered'}
                   </Text>
-                  {discoverResult.category && (
-                    <Text style={{ fontSize: 11, color: '#38bdf8', fontWeight: '700', marginTop: 2 }}>
-                      🏷️ {discoverResult.category}
-                    </Text>
-                  )}
-                  {discoverResult.city && (
-                    <Text style={styles.resultCity}>📍 {discoverResult.city}</Text>
-                  )}
+                  <Text style={styles.resultMatchTag}>100% Match</Text>
                 </View>
 
-                <View style={styles.viewArrowCircle}>
-                  <Text style={styles.arrowIcon}>→</Text>
-                </View>
-              </TouchableOpacity>
+                {matchedList.map((match, idx) => (
+                  <View key={match.username || idx} style={idx > 0 ? { marginTop: 12 } : undefined}>
+                    <TouchableOpacity
+                      style={styles.resultCard}
+                      onPress={() => onSelectProfile(match.username)}
+                      activeOpacity={0.8}
+                    >
+                      <View style={styles.avatarHolder}>
+                        <Image
+                          source={{
+                            uri:
+                              match.photoUrl && !match.photoUrl.includes('photo-1534528741775')
+                                ? match.photoUrl
+                                : `https://ui-avatars.com/api/?name=${encodeURIComponent(match.name || 'User')}&background=1e293b&color=10b981&bold=true&size=256`,
+                          }}
+                          style={styles.resultAvatar}
+                        />
+                        <View style={styles.resultVerifiedBadge}>
+                          <Text style={styles.resultVerifiedTick}>✓</Text>
+                        </View>
+                      </View>
 
-              <TouchableOpacity
-                style={styles.viewFullProfileBtn}
-                onPress={() => onSelectProfile(discoverResult.username)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.viewFullProfileText}>
-                  Open Verified Profile & Sections →
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
+                      <View style={[styles.resultInfo, { minWidth: 0 }]}>
+                        <Text style={styles.resultName} numberOfLines={1}>{match.name}</Text>
+                        <Text style={styles.resultHandle} numberOfLines={1}>
+                          @{match.username} • {match.profileType || 'Creator'}
+                        </Text>
+                        {match.category ? (
+                          <Text style={{ fontSize: 11, color: '#38bdf8', fontWeight: '700', marginTop: 2 }} numberOfLines={1}>
+                            🏷️ {match.category}
+                          </Text>
+                        ) : null}
+                        {match.city ? (
+                          <Text style={styles.resultCity} numberOfLines={1}>📍 {match.city}</Text>
+                        ) : null}
+                      </View>
+
+                      <View style={styles.viewArrowCircle}>
+                        <Text style={styles.arrowIcon}>→</Text>
+                      </View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.viewFullProfileBtn}
+                      onPress={() => onSelectProfile(match.username)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.viewFullProfileText} numberOfLines={1}>
+                        Open Verified Profile &amp; Sections →
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            );
+          })()}
 
           {/* Error / Not Found Message */}
           {discoverMsg ? (

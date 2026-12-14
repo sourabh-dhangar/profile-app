@@ -435,22 +435,7 @@ const registerVerify = async (req, res, next) => {
       });
     }
 
-    // Check if another active verified user already has this mobile
-    const existingMobileUser = await User.findOne({
-      mobile: formattedMobile,
-      _id: { $ne: user._id },
-      isVerified: true,
-      accountStatus: { $nin: ['suspended', 'deactivated'] },
-    });
-
-    if (existingMobileUser) {
-      return res.status(409).json({
-        success: false,
-        message: `This mobile number (${formattedMobile}) is already registered with another account. Please use a different number.`,
-      });
-    }
-
-    // Set password, mobile, countryCode, and verify
+    // Set password, mobile, countryCode, and verify (multiple accounts may share the same mobile number)
     user.password = password;
     user.mobile = formattedMobile;
     user.countryCode = resolvedCountryCode;

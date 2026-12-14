@@ -23,88 +23,101 @@ const searchByPhone = async (req, res, next) => {
 
     const hashed = hashPhone(phone, countryCode);
 
-    // Check if user explicitly opted out of discovery
-    const explicitlyHidden = await ProfileLookup.findOne({
-      hashedPhone: hashed,
-      allowDiscovery: false,
-    });
-    if (explicitlyHidden) {
-      return res.status(404).json({
-        success: false,
-        message: 'No discoverable profile found for this phone number',
-      });
-    }
+    // Collect all lookup entries for this hashedPhone
+    const lookupEntries = await ProfileLookup.find({ hashedPhone: hashed }).lean();
+    const hiddenProfileIds = new Set(
+      lookupEntries
+        .filter((entry) => entry.allowDiscovery === false && entry.profileId)
+        .map((entry) => entry.profileId.toString())
+    );
+    const allowedLookupProfileIds = lookupEntries
+      .filter((entry) => entry.allowDiscovery === true && entry.profileId)
+      .map((entry) => entry.profileId);
 
-    // Query lookup table with allowDiscovery: true
-    let lookup = await ProfileLookup.findOne({
-      hashedPhone: hashed,
-      allowDiscovery: true,
-    });
+    const candidateMap = new Map();
+    const addCandidate = (p) => {
+      if (!p || !p._id) return;
+      if (hiddenProfileIds.has(p._id.toString())) return;
+      if (p.userId && p.userId.accountStatus && p.userId.accountStatus !== 'active') return;
+      candidateMap.set(p._id.toString(), p);
+    };
 
-    let profile = null;
-    if (lookup) {
-      profile = await Profile.findOne({
-        _id: lookup.profileId,
+    if (allowedLookupProfileIds.length > 0) {
+      const lookupProfiles = await Profile.find({
+        _id: { $in: allowedLookupProfileIds },
         status: 'published',
       }).populate('userId', 'accountStatus');
+      lookupProfiles.forEach(addCandidate);
     }
 
-    // Dynamic fallback: matches last 10 digits in Profile contact/business OR User.mobile
-    if (!profile) {
-      const cleanDigits = phone.replace(/[^0-9]/g, '').slice(-10);
-      if (cleanDigits.length === 10) {
-        const digitRegex = new RegExp(`${escapeRegex(cleanDigits)}$`);
-        let candidateProfile = await Profile.findOne({
-          $or: [
-            { 'contactDetails.phone': { $regex: digitRegex } },
-            { 'contactDetails.whatsapp': { $regex: digitRegex } },
-            { 'businessDetails.whatsappNumber': { $regex: digitRegex } },
-          ],
+    // Dynamic matching by last 10 digits across Profile fields & User.mobile
+    const cleanDigits = phone.replace(/[^0-9]/g, '').slice(-10);
+    if (cleanDigits.length === 10) {
+      const phonePattern = cleanDigits.split('').map(escapeRegex).join('[\\s\\-]*');
+      const digitRegex = new RegExp(`${phonePattern}$`);
+
+      const profileMatches = await Profile.find({
+        $or: [
+          { 'contactDetails.phone': { $regex: digitRegex } },
+          { 'contactDetails.whatsapp': { $regex: digitRegex } },
+          { 'businessDetails.whatsappNumber': { $regex: digitRegex } },
+        ],
+        status: 'published',
+      }).populate('userId', 'accountStatus');
+      profileMatches.forEach(addCandidate);
+
+      const matchedUsers = await User.find({
+        mobile: { $regex: digitRegex },
+        accountStatus: 'active',
+      })
+        .select('_id')
+        .lean();
+      if (matchedUsers.length > 0) {
+        const userProfiles = await Profile.find({
+          userId: { $in: matchedUsers.map((u) => u._id) },
           status: 'published',
         }).populate('userId', 'accountStatus');
-
-        if (!candidateProfile) {
-          const matchedUser = await User.findOne({
-            mobile: { $regex: digitRegex },
-            accountStatus: 'active',
-          }).select('_id').lean();
-          if (matchedUser?._id) {
-            candidateProfile = await Profile.findOne({
-              userId: matchedUser._id,
-              status: 'published',
-            }).populate('userId', 'accountStatus');
-          }
-        }
-
-        if (candidateProfile) {
-          const candidateLookup = await ProfileLookup.findOne({
-            profileId: candidateProfile._id,
-          }).lean();
-          // Respect explicit opt-out (allowDiscovery === false), otherwise allow discovery
-          if (!candidateLookup || candidateLookup.allowDiscovery !== false) {
-            profile = candidateProfile;
-          }
-        }
+        userProfiles.forEach(addCandidate);
       }
     }
 
-    if (!profile || (profile.userId && profile.userId.accountStatus && profile.userId.accountStatus !== 'active')) {
+    // Also verify any dynamic matches haven't individually opted out in ProfileLookup
+    const allCandidateIds = Array.from(candidateMap.keys());
+    if (allCandidateIds.length > 0) {
+      const perProfileOptOuts = await ProfileLookup.find({
+        profileId: { $in: allCandidateIds },
+        allowDiscovery: false,
+      })
+        .select('profileId')
+        .lean();
+      perProfileOptOuts.forEach((entry) => {
+        if (entry.profileId) candidateMap.delete(entry.profileId.toString());
+      });
+    }
+
+    const matches = Array.from(candidateMap.values()).map((profile) => ({
+      name: profile.name,
+      username: profile.username,
+      photoUrl: profile.photoUrl,
+      profileType: profile.profileType,
+      category: profile.category,
+      bio: profile.bio,
+      city: profile.city,
+    }));
+
+    if (matches.length === 0) {
       return res.status(404).json({
         success: false,
         message: 'No discoverable profile found for this phone number',
       });
     }
 
-    // Return sanitized public fields only — never leak phone or private data
+    // Return sanitized public fields — primary object + matches[] for multi-account numbers
     res.status(200).json({
       success: true,
       data: {
-        name: profile.name,
-        username: profile.username,
-        photoUrl: profile.photoUrl,
-        profileType: profile.profileType,
-        bio: profile.bio,
-        city: profile.city,
+        ...matches[0],
+        matches,
       },
     });
   } catch (error) {
@@ -124,7 +137,10 @@ const getDiscoverySettings = async (req, res, next) => {
     }
 
     const hashed = hashPhone(req.user.mobile, req.user.countryCode);
-    const lookup = await ProfileLookup.findOne({ hashedPhone: hashed });
+    const lookup = await ProfileLookup.findOne({
+      hashedPhone: hashed,
+      profileId: profile._id,
+    });
 
     res.status(200).json({
       success: true,
@@ -159,9 +175,9 @@ const updateDiscoverySettings = async (req, res, next) => {
 
     const hashed = hashPhone(req.user.mobile, req.user.countryCode);
 
-    // Upsert lookup entry
+    // Upsert per-(hashedPhone, profileId) lookup entry
     const lookup = await ProfileLookup.findOneAndUpdate(
-      { hashedPhone: hashed },
+      { hashedPhone: hashed, profileId: profile._id },
       {
         hashedPhone: hashed,
         profileId: profile._id,
@@ -260,15 +276,17 @@ const browseProfiles = async (req, res, next) => {
           searchOr.push({ userId: { $in: matchedUsers.map((u) => u._id) } });
         }
 
-        // Also check ProfileLookup if a full 10+ digit phone was entered
+        // Also check ProfileLookup for all profiles linked to a full 10+ digit phone
         if (digitsOnly.length >= 10) {
           const hashed = hashPhone(digitsOnly, '+91');
-          const lookupMatch = await ProfileLookup.findOne({
+          const lookupMatches = await ProfileLookup.find({
             hashedPhone: hashed,
             allowDiscovery: { $ne: false },
-          }).select('profileId').lean();
-          if (lookupMatch?.profileId) {
-            searchOr.push({ _id: lookupMatch.profileId });
+          })
+            .select('profileId')
+            .lean();
+          if (lookupMatches.length > 0) {
+            searchOr.push({ _id: { $in: lookupMatches.map((m) => m.profileId) } });
           }
         }
       }

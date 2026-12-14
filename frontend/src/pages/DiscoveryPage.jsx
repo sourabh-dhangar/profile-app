@@ -687,38 +687,60 @@ const DiscoveryPage = () => {
               </div>
             </div>
 
-            {/* Result Section */}
-            {phoneResult && (
-              <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-emerald-500/40 shadow-2xl animate-fade-in flex flex-col sm:flex-row items-center justify-between gap-6">
-                <div className="flex items-center space-x-5">
-                  <img
-                    src={getProfileAvatar(phoneResult.photoUrl, phoneResult.name)}
-                    alt={phoneResult.name}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-4 ring-emerald-500/30"
-                  />
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <h3 className="text-xl font-bold text-white">{phoneResult.name}</h3>
-                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
-                        {phoneResult.category || phoneResult.profileType}
+            {/* Result Section (supports single or multiple profiles linked to the same phone number) */}
+            {phoneResult && (() => {
+              const matchedProfiles =
+                Array.isArray(phoneResult.matches) && phoneResult.matches.length > 0
+                  ? phoneResult.matches
+                  : [phoneResult];
+              return (
+                <div className="space-y-4 animate-fade-in">
+                  {matchedProfiles.length > 1 && (
+                    <div className="flex items-center justify-between px-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                        {matchedProfiles.length} Profiles Found for This Number
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-1">@{phoneResult.username} • {phoneResult.city || 'India'}</p>
-                    <p className="text-xs text-slate-300 mt-2 line-clamp-2 max-w-md">
-                      {phoneResult.bio || 'Verified registered identity on MyProfile.'}
-                    </p>
-                  </div>
-                </div>
+                  )}
+                  {matchedProfiles.map((match) => (
+                    <div
+                      key={match.username}
+                      className="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-emerald-500/40 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-6"
+                    >
+                      <div className="flex items-center space-x-5 min-w-0 w-full sm:w-auto">
+                        <img
+                          src={getProfileAvatar(match.photoUrl, match.name)}
+                          alt={match.name}
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-4 ring-emerald-500/30 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center flex-wrap gap-2">
+                            <h3 className="text-xl font-bold text-white truncate">{match.name}</h3>
+                            <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
+                              {match.category || match.profileType}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-400 mt-1 truncate">
+                            @{match.username} • {match.city || 'India'}
+                          </p>
+                          <p className="text-xs text-slate-300 mt-2 line-clamp-2 max-w-md">
+                            {match.bio || 'Verified registered identity on MyProfile.'}
+                          </p>
+                        </div>
+                      </div>
 
-                <Link
-                  to={`/p/${phoneResult.username}`}
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-center space-x-2 shadow-lg shadow-emerald-500/20 transition-all whitespace-nowrap"
-                >
-                  <span>View Full Profile</span>
-                  <ExternalLink className="w-4 h-4" />
-                </Link>
-              </div>
-            )}
+                      <Link
+                        to={`/p/${match.username}`}
+                        className="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-center space-x-2 shadow-lg shadow-emerald-500/20 transition-all whitespace-nowrap shrink-0"
+                      >
+                        <span>View Full Profile</span>
+                        <ExternalLink className="w-4 h-4" />
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
 
             {/* Error / Not Found Message */}
             {phoneError && (
