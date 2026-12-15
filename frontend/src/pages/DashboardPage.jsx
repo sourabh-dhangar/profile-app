@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import api from '../api/client';
 import { getDomainConfig } from '../config/domainConfig';
 import QRCodeImage from '../components/QRCodeImage';
@@ -46,13 +47,21 @@ import {
   Image as ImageIcon,
   RefreshCw,
   CheckCircle2,
+  Coins,
+  Rocket,
+  Gift,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useToast } from '../components/Toast';
 import MobileDeviceFrame from '../components/MobileDeviceFrame';
+import BoostReelModal from '../components/BoostReelModal';
 import { uploadToCloudinary } from '../utils/cloudinary';
 
 const DashboardPage = () => {
-  const { user, profile, updateProfileState, logout } = useAuth();
+  const { user, profile, updateProfileState, logout, openWallet } = useAuth();
+  const { isLight, setThemeMode } = useTheme();
+  const [boostModalReel, setBoostModalReel] = useState(null);
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -68,6 +77,10 @@ const DashboardPage = () => {
 
   // Active Studio Tab: 'profile' | 'sections' | 'reels' | 'privacy' | 'inquiries' | 'analytics'
   const [activeStudioTab, setActiveStudioTab] = useState('profile');
+  const [privacySubTab, setPrivacySubTab] = useState('preferences'); // 'preferences' | 'account'
+  const [deactivateChecked, setDeactivateChecked] = useState(false);
+  const [confirmingDeactivate, setConfirmingDeactivate] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
 
   // Inquiries State
@@ -897,14 +910,7 @@ const DashboardPage = () => {
   };
 
   const handleDeleteAccount = async () => {
-    if (
-      !window.confirm(
-        '⚠️ DANGER ZONE: Are you sure you want to delete your profile and deactivate your account? All sections, reels, and inquiries will be permanently removed.'
-      )
-    ) {
-      return;
-    }
-
+    setDeletingAccount(true);
     try {
       const res = await api.delete('/profiles/me/account');
       if (res.data?.success) {
@@ -914,6 +920,10 @@ const DashboardPage = () => {
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to deactivate account');
+    } finally {
+      setDeletingAccount(false);
+      setConfirmingDeactivate(false);
+      setDeactivateChecked(false);
     }
   };
 
@@ -1075,9 +1085,40 @@ const DashboardPage = () => {
         </div>
       </div>
 
+      {/* Coins Wallet & Refer & Earn Strip */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/12 via-slate-900 to-emerald-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center space-x-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 shrink-0">
+            <Coins className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center space-x-2">
+              <span className="text-sm font-extrabold text-white">
+                🪙 {user?.coins ?? 25} Coins
+              </span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                {Math.floor((user?.coins ?? 25) / 25)} Boosts Available
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Boost any post for 25 coins • Refer friends with code{' '}
+              <span className="font-mono font-bold text-amber-300">{user?.referralCode || '...'}</span> to earn +25 coins!
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={openWallet}
+          className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center space-x-1.5 shadow-lg shadow-amber-500/20 transition-all shrink-0"
+        >
+          <Gift className="w-4 h-4" />
+          <span>Refer &amp; Earn +25 🪙</span>
+        </button>
+      </div>
+
       {/* MODULAR DASHBOARD STUDIO TABS */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-3 sm:pb-4">
-        <div className="flex items-center space-x-1.5 sm:space-x-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none scroll-smooth">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 lg:gap-4 border-b border-slate-800 pb-3 sm:pb-4">
+        <div className="flex items-center space-x-1.5 sm:space-x-2 overflow-x-auto pb-1 lg:pb-0 scrollbar-none scroll-smooth min-w-0">
           {/* Tab 1: Profile & Bio */}
           <button
             type="button"
@@ -1120,7 +1161,7 @@ const DashboardPage = () => {
             <span>Reels ({myReels.length})</span>
           </button>
 
-          {/* Tab 4: Privacy Hub */}
+          {/* Tab 4: Settings & Privacy Hub */}
           <button
             type="button"
             onClick={() => setActiveStudioTab('privacy')}
@@ -1131,7 +1172,7 @@ const DashboardPage = () => {
             }`}
           >
             <Shield className="w-3.5 h-3.5" />
-            <span>Privacy</span>
+            <span>Settings & Privacy</span>
           </button>
 
           {/* Tab 5: Leads / Inquiries */}
@@ -1172,7 +1213,7 @@ const DashboardPage = () => {
         <button
           type="button"
           onClick={() => setMobilePreviewOpen(true)}
-          className="xl:hidden inline-flex items-center justify-center space-x-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-emerald-400 text-xs font-bold hover:bg-slate-800 transition-colors shadow shrink-0 w-full sm:w-auto"
+          className="xl:hidden inline-flex items-center justify-center space-x-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-emerald-400 text-xs font-bold hover:bg-slate-800 transition-colors shadow shrink-0 w-full lg:w-auto"
         >
           <Smartphone className="w-3.5 h-3.5" />
           <span>Live Mobile Preview</span>
@@ -1592,9 +1633,11 @@ const DashboardPage = () => {
                       </label>
                       <input
                         type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
                         value={formData.whatsappNumber}
-                        onChange={(e) => setFormData({ ...formData, whatsappNumber: e.target.value })}
-                        placeholder="e.g. +91 98765 43210"
+                        onChange={(e) => setFormData({ ...formData, whatsappNumber: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                        placeholder="10-digit number (e.g. 9876543210)"
                         className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
                       />
                     </div>
@@ -2120,11 +2163,16 @@ const DashboardPage = () => {
                                 Active
                               </span>
                             )}
+                            {reel.isBoosted && (
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wide bg-amber-500/15 text-amber-300 border border-amber-500/35">
+                                🚀 Boosted{(reel.boostCount || 0) > 1 ? ` ×${reel.boostCount}` : ''}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
 
-                      {/* Granular Visibility & Delete controls */}
+                      {/* Granular Visibility, Boost & Delete controls */}
                       <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
                         <div className="flex items-center space-x-1.5">
                           <label className="text-[10px] text-slate-400 font-semibold">Visibility:</label>
@@ -2140,6 +2188,15 @@ const DashboardPage = () => {
                         </div>
 
                         <div className="flex items-center space-x-1">
+                          <button
+                            type="button"
+                            onClick={() => setBoostModalReel(reel)}
+                            className="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[10px] font-extrabold flex items-center space-x-1 transition-colors"
+                            title="Boost Post (25 Coins)"
+                          >
+                            <Rocket className="w-3 h-3" />
+                            <span>Boost</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleOpenEditReel(reel)}
@@ -2165,94 +2222,250 @@ const DashboardPage = () => {
             </div>
           )}
 
-          {/* TAB 4: Privacy Hub */}
+          {/* TAB 4: Settings & Privacy Hub */}
           {activeStudioTab === 'privacy' && (
             <div className="space-y-6">
-              {/* Phone Discovery & Privacy Settings */}
-              <div className="glass-card p-6 sm:p-8 rounded-2xl space-y-4 border-slate-800">
-                <div className="flex items-center space-x-2 text-emerald-400 border-b border-slate-800 pb-2">
-                  <Shield className="w-4 h-4" />
-                  <h3 className="text-sm font-bold text-white">Discovery & Search Privacy</h3>
-                </div>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  When enabled, visitors who already possess your exact mobile number can look up your minimal profile preview. Unlisted phone numbers never disclose registration status.
-                </p>
-
-                <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <div>
-                    <span className="text-xs font-bold text-white">Allow Mobile Discovery</span>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Indexed via salted HMAC-SHA256 cryptographic hashes</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={allowDiscovery}
-                    onChange={handleDiscoveryToggle}
-                    className="rounded text-emerald-500 focus:ring-emerald-500/30"
-                  />
-                </div>
-              </div>
-
-              {/* Contact Information Visibility Hub */}
-              <div className="glass-card p-6 sm:p-8 rounded-2xl space-y-4 border-slate-800">
-                <div className="flex items-center space-x-2 text-cyan-400 border-b border-slate-800 pb-2">
-                  <Lock className="w-4 h-4" />
-                  <h3 className="text-sm font-bold text-white">Contact Visibility Toggles</h3>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-                    <div>
-                      <p className="text-xs font-bold text-white">Show Mobile Number on Profile</p>
-                      <p className="text-[10px] text-slate-400">Allows visitors to trigger direct phone calls</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={formData.showPhone}
-                      onChange={(e) => setFormData({ ...formData, showPhone: e.target.checked })}
-                      className="rounded text-emerald-500 focus:ring-emerald-500/30"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-                    <div>
-                      <p className="text-xs font-bold text-white">Show Email Address</p>
-                      <p className="text-[10px] text-slate-400">Renders mailto button on public card</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={formData.showEmail}
-                      onChange={(e) => setFormData({ ...formData, showEmail: e.target.checked })}
-                      className="rounded text-emerald-500 focus:ring-emerald-500/30"
-                    />
-                  </div>
-                </div>
-
+              {/* Dedicated Sub-Tab Switcher separating Theme/Privacy from Account Deactivation */}
+              <div className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 gap-1">
                 <button
                   type="button"
-                  onClick={handleProfileSubmit}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-colors"
+                  onClick={() => {
+                    setPrivacySubTab('preferences');
+                    setConfirmingDeactivate(false);
+                    setDeactivateChecked(false);
+                  }}
+                  className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                    privacySubTab === 'preferences'
+                      ? 'bg-emerald-500 text-slate-950 shadow'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
                 >
-                  Save Privacy Preferences
+                  🎨 Theme &amp; Privacy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrivacySubTab('account')}
+                  className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                    privacySubTab === 'account'
+                      ? 'bg-rose-600 text-white shadow'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  🛡️ Account &amp; Deactivation
                 </button>
               </div>
 
-              {/* Danger Zone: Account Deactivation */}
-              <div className="glass-card p-6 rounded-2xl border-rose-900/40 bg-rose-950/10 space-y-3">
-                <div className="flex items-center space-x-2 text-rose-400">
-                  <ShieldAlert className="w-4 h-4" />
-                  <h3 className="text-sm font-bold text-rose-300">Danger Zone: Account Deactivation</h3>
+              {privacySubTab === 'preferences' ? (
+                <>
+                  {/* Prominent Appearance & Display Theme Selector */}
+                  <div className="glass-card p-6 sm:p-8 rounded-2xl space-y-4 border-slate-800">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                      <div className="flex items-center space-x-2 text-amber-400">
+                        {isLight ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                        <h3 className="text-sm font-bold text-white">Appearance &amp; Display Theme</h3>
+                      </div>
+                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                        {isLight ? '☀️ Light Active' : '🌙 Dark Active'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Switch between Dark Mode and crisp Light Mode across your ProfileGO studio and browsing pages.
+                    </p>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setThemeMode('dark')}
+                        className={`p-4 rounded-xl border text-left transition-all flex items-center justify-between ${
+                          !isLight
+                            ? 'bg-emerald-500/10 border-emerald-500 text-white shadow-md shadow-emerald-500/10'
+                            : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600'
+                        }`}
+                      >
+                        <div>
+                          <div className="text-sm font-bold flex items-center space-x-1.5">
+                            <Moon className="w-4 h-4 text-emerald-400" />
+                            <span>Dark Mode</span>
+                          </div>
+                          <p className="text-[11px] text-slate-400 mt-0.5">
+                            {!isLight ? '✓ Currently active' : 'Click to switch'}
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setThemeMode('light')}
+                        className={`p-4 rounded-xl border text-left transition-all flex items-center justify-between ${
+                          isLight
+                            ? 'bg-amber-500/15 border-amber-500 text-white shadow-md shadow-amber-500/10'
+                            : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600'
+                        }`}
+                      >
+                        <div>
+                          <div className="text-sm font-bold flex items-center space-x-1.5">
+                            <Sun className="w-4 h-4 text-amber-400" />
+                            <span>Light Mode</span>
+                          </div>
+                          <p className="text-[11px] text-slate-400 mt-0.5">
+                            {isLight ? '✓ Currently active' : 'Click to switch'}
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Phone Discovery & Privacy Settings */}
+                  <div className="glass-card p-6 sm:p-8 rounded-2xl space-y-4 border-slate-800">
+                    <div className="flex items-center space-x-2 text-emerald-400 border-b border-slate-800 pb-2">
+                      <Shield className="w-4 h-4" />
+                      <h3 className="text-sm font-bold text-white">Discovery & Search Privacy</h3>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      When enabled, visitors who already possess your exact mobile number can look up your minimal profile preview. Unlisted phone numbers never disclose registration status.
+                    </p>
+
+                    <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+                      <div>
+                        <span className="text-xs font-bold text-white">Allow Mobile Discovery</span>
+                        <p className="text-[10px] text-slate-400 mt-0.5">Indexed via salted HMAC-SHA256 cryptographic hashes</p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={allowDiscovery}
+                        onChange={handleDiscoveryToggle}
+                        className="rounded text-emerald-500 focus:ring-emerald-500/30"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Contact Information Visibility Hub */}
+                  <div className="glass-card p-6 sm:p-8 rounded-2xl space-y-4 border-slate-800">
+                    <div className="flex items-center space-x-2 text-cyan-400 border-b border-slate-800 pb-2">
+                      <Lock className="w-4 h-4" />
+                      <h3 className="text-sm font-bold text-white">Contact Visibility Toggles</h3>
+                    </div>
+
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+                        <div>
+                          <p className="text-xs font-bold text-white">Show Mobile Number on Profile</p>
+                          <p className="text-[10px] text-slate-400">Allows visitors to trigger direct phone calls</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={formData.showPhone}
+                          onChange={(e) => setFormData({ ...formData, showPhone: e.target.checked })}
+                          className="rounded text-emerald-500 focus:ring-emerald-500/30"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+                        <div>
+                          <p className="text-xs font-bold text-white">Show Email Address</p>
+                          <p className="text-[10px] text-slate-400">Renders mailto button on public card</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={formData.showEmail}
+                          onChange={(e) => setFormData({ ...formData, showEmail: e.target.checked })}
+                          className="rounded text-emerald-500 focus:ring-emerald-500/30"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleProfileSubmit}
+                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-colors"
+                    >
+                      Save Privacy Preferences
+                    </button>
+                  </div>
+                </>
+              ) : (
+                /* Dedicated Account Deactivation Sub-Tab */
+                <div className="space-y-4">
+                  <div className="glass-card p-6 rounded-2xl border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-white">Prefer a temporary break?</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Signing out preserves your public profile, reels, and coin balance safely.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (logout) logout();
+                        navigate('/login');
+                      }}
+                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white shrink-0"
+                    >
+                      Sign Out Safely
+                    </button>
+                  </div>
+
+                  <div className="glass-card p-6 sm:p-8 rounded-2xl border-rose-900/40 bg-rose-950/10 space-y-4">
+                    <div className="flex items-center space-x-2 text-rose-400">
+                      <ShieldAlert className="w-5 h-5" />
+                      <h3 className="text-base font-extrabold text-rose-300">Do you want to deactivate your account?</h3>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Deactivating your account will immediately unpublish your ProfileGO profile, remove all modular sections, and wipe published video reels. This cannot be undone.
+                    </p>
+
+                    <label className="flex items-start space-x-2.5 p-3.5 rounded-xl bg-slate-900 border border-rose-500/30 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={deactivateChecked}
+                        onChange={(e) => {
+                          setDeactivateChecked(e.target.checked);
+                          if (!e.target.checked) setConfirmingDeactivate(false);
+                        }}
+                        className="mt-0.5 rounded text-rose-500 focus:ring-rose-500/30"
+                      />
+                      <span className="text-xs font-semibold text-white">
+                        I understand my profile, sections, and reels will be permanently removed
+                      </span>
+                    </label>
+
+                    {!confirmingDeactivate ? (
+                      <button
+                        type="button"
+                        disabled={!deactivateChecked || deletingAccount}
+                        onClick={() => setConfirmingDeactivate(true)}
+                        className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs shadow-md transition-colors"
+                      >
+                        Deactivate &amp; Delete My Account…
+                      </button>
+                    ) : (
+                      <div className="p-4 rounded-xl bg-slate-900 border border-rose-500/40 space-y-3">
+                        <p className="text-xs font-bold text-rose-300">
+                          Final confirmation: Permanently deactivate @{profile?.username || 'account'}?
+                        </p>
+                        <div className="flex items-center space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmingDeactivate(false)}
+                            disabled={deletingAccount}
+                            className="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs"
+                          >
+                            Keep Account
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleDeleteAccount}
+                            disabled={deletingAccount}
+                            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs keep-light-text"
+                          >
+                            {deletingAccount ? 'Deactivating...' : 'Yes, Deactivate Account'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Deactivating your account will immediately remove your public profile, delete all associated modular sections, and wipe published video reels.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleDeleteAccount}
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition-colors"
-                >
-                  Deactivate & Delete My Account
-                </button>
-              </div>
+              )}
             </div>
           )}
 
@@ -3238,6 +3451,28 @@ const DashboardPage = () => {
             />
           </div>
         </div>
+      )}
+
+      {/* MODAL 7: Boost Reel / Post Modal */}
+      {boostModalReel && (
+        <BoostReelModal
+          reel={boostModalReel}
+          onClose={() => setBoostModalReel(null)}
+          onBoosted={(boostedReel) => {
+            setMyReels((prev) =>
+              prev.map((r) =>
+                r._id === boostedReel._id
+                  ? {
+                      ...r,
+                      boostCount: boostedReel.boostCount,
+                      boostedUntil: boostedReel.boostedUntil,
+                      isBoosted: true,
+                    }
+                  : r
+              )
+            );
+          }}
+        />
       )}
     </div>
   );

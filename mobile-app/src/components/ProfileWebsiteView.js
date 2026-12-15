@@ -1036,10 +1036,11 @@ export default function ProfileWebsiteView({
           <TextInput
             style={styles.formInput}
             value={bookPhone}
-            onChangeText={setBookPhone}
-            placeholder="e.g. +91 98XXXXXXXX"
+            onChangeText={(t) => setBookPhone(t.replace(/\D/g, '').slice(0, 10))}
+            placeholder="10-digit mobile (e.g. 9876543210)"
             placeholderTextColor={COLORS.textMuted}
             keyboardType="phone-pad"
+            maxLength={10}
           />
 
           {isAppointmentProfile && (

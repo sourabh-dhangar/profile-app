@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "MyProfile",
+    "name": "ProfileGO",
     "slug": "myprofile",
     "scheme": "myprofile",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "com.sourabh.myprofile",
-      "versionCode": 8,
+      "versionCode": 9,
       "edgeToEdgeEnabled": true,
       "intentFilters": [
         {
@@ -38,6 +38,26 @@
               "scheme": "https",
               "host": "myprofile-official-web.vercel.app",
               "pathPrefix": "/r"
+            },
+            {
+              "scheme": "https",
+              "host": "myprofile-official-web.vercel.app",
+              "pathPrefix": "/ref"
+            },
+            {
+              "scheme": "https",
+              "host": "myprofile-official-web.vercel.app",
+              "pathPrefix": "/login"
+            },
+            {
+              "scheme": "https",
+              "host": "myprofile-official-web.vercel.app",
+              "pathPrefix": "/messages"
+            },
+            {
+              "scheme": "https",
+              "host": "myprofile-official-web.vercel.app",
+              "pathPrefix": "/discover"
             }
           ],
           "category": [

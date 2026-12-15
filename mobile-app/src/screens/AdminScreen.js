@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { COLORS } from '../theme';
+import { COLORS, useAppTheme } from '../theme';
 
 export default function AdminScreen({
   users = [],
@@ -24,6 +24,7 @@ export default function AdminScreen({
   onShowToast,
   currentUser,
 }) {
+  const { isLight, colors } = useAppTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTab, setFilterTab] = useState('all'); // 'all' | 'active' | 'suspended' | 'admins' | 'reports'
   const [actionLoadingId, setActionLoadingId] = useState(null);
@@ -84,7 +85,7 @@ export default function AdminScreen({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, isLight && { backgroundColor: colors.background }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
@@ -207,10 +208,12 @@ export default function AdminScreen({
 
       {/* Search Input Box */}
       {filterTab !== 'reports' && (
-        <View style={styles.searchBox}>
+        <View
+          style={[styles.searchBox, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.12)' }]}
+        >
           <Text style={styles.searchIcon}>🔍</Text>
           <TextInput
-            style={styles.searchInput}
+            style={[styles.searchInput, isLight && { color: colors.text }]}
             placeholder="Search by name, @username, or mobile number..."
             placeholderTextColor="#64748b"
             value={searchQuery}

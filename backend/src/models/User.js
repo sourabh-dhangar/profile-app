@@ -47,6 +47,37 @@ const UserSchema = new mongoose.Schema({
     isAdult: { type: Boolean, default: true },
     guardianConsent: { type: Boolean, default: false },
   },
+  // Coins & Referral Economy
+  coins: {
+    type: Number,
+    default: 25,
+    min: 0,
+  },
+  referralCode: {
+    type: String,
+    unique: true,
+    sparse: true,
+    uppercase: true,
+    trim: true,
+    index: true,
+  },
+  referredBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+  },
+  referralCount: {
+    type: Number,
+    default: 0,
+  },
+  totalCoinsEarned: {
+    type: Number,
+    default: 25,
+  },
+  totalCoinsSpent: {
+    type: Number,
+    default: 0,
+  },
   // OTP fields (stored temporarily for verification / recovery)
   otp: {
     code: { type: String },

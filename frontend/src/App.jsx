@@ -1,8 +1,10 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import CoinsWalletModal from './components/CoinsWalletModal';
 
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
@@ -36,6 +38,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 const PLATFORM_ROUTES = new Set([
   '',
   'login',
+  'ref',
   'dashboard',
   'messages',
   'reels',
@@ -63,6 +66,7 @@ function AppShell() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/ref/:referralCode" element={<LoginPage />} />
           <Route
             path="/dashboard"
             element={
@@ -106,6 +110,7 @@ function AppShell() {
         </Routes>
       </main>
       {!hideChrome && <Footer />}
+      <CoinsWalletModal />
     </div>
   );
 }
@@ -113,13 +118,15 @@ function AppShell() {
 function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <ToastProvider>
-          <BrowserRouter>
-            <AppShell />
-          </BrowserRouter>
-        </ToastProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <BrowserRouter>
+              <AppShell />
+            </BrowserRouter>
+          </ToastProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

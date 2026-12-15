@@ -18,6 +18,7 @@ const adminRoutes = require('./routes/admin');
 const notificationRoutes = require('./routes/notifications');
 const aiRoutes = require('./routes/ai');
 const chatRoutes = require('./routes/chat');
+const coinRoutes = require('./routes/coins');
 
 const app = express();
 
@@ -57,7 +58,7 @@ app.get('/', (req, res) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MyProfile API Gateway — Operational</title>
+  <title>ProfileGO API Gateway — Operational</title>
   <style>
     * { margin:0; padding:0; box-sizing:border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0b0f19; color: #f3f4f6; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
@@ -83,7 +84,7 @@ app.get('/', (req, res) => {
 <body>
   <div class="card">
     <div class="status-badge"><span class="pulse"></span> Production Gateway Live</div>
-    <h1>MyProfile REST API v2.0</h1>
+    <h1>ProfileGO REST API v2.0</h1>
     <p class="desc">Backend services are fully operational on Vercel Serverless with Cloud MongoDB connectivity, high-speed rate limiting, and zero-knowledge privacy.</p>
     
     <div class="stats">
@@ -123,7 +124,7 @@ app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
     status: 'online',
-    message: 'MyProfile API Gateway v2.0 is live and operational',
+    message: 'ProfileGO API Gateway v2.0 is live and operational',
     version: '2.0.0',
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
@@ -162,6 +163,7 @@ app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/ai', aiRoutes);
 app.use('/api/v1/chat', chatRoutes);
+app.use('/api/v1/coins', coinRoutes);
 
 // 404 handler for unknown routes
 app.use('*', (req, res) => {

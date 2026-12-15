@@ -406,7 +406,7 @@ const MessagesPage = () => {
                 {sidebarQuery.trim() && (
                   <div className="p-3 bg-slate-900/60 space-y-2">
                     <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 px-1">
-                      People on MyProfile
+                      People on ProfileGO
                     </p>
                     {searchingSidebar ? (
                       <div className="py-4 text-center text-xs text-slate-400 flex items-center justify-center space-x-2">

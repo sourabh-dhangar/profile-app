@@ -8,7 +8,7 @@ import {
   TextInput,
   ScrollView,
 } from 'react-native';
-import { COLORS } from '../theme';
+import { COLORS, useAppTheme } from '../theme';
 
 const SECTION_TYPES = [
   { id: 'skills', label: 'Skills', icon: '⚡', defaultTitle: 'Technical Skills & Stacks' },
@@ -26,6 +26,7 @@ export default function SectionEditorModal({
   initialSection,
   onShowToast,
 }) {
+  const { isLight, colors } = useAppTheme();
   const isEditing = Boolean(initialSection?._id);
 
   const [type, setType] = useState('skills');
@@ -104,25 +105,25 @@ export default function SectionEditorModal({
       onRequestClose={onClose}
     >
       <View style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
+        <View style={[styles.modalCard, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.12)' }]}>
           {/* Header */}
-          <View style={styles.headerRow}>
+          <View style={[styles.headerRow, isLight && { borderBottomColor: 'rgba(15, 23, 42, 0.08)' }]}>
             <View style={styles.headerTitleWrap}>
               <Text style={styles.headerIcon}>
                 {isEditing ? '✏️' : '✨'}
               </Text>
-              <Text style={styles.headerTitle}>
+              <Text style={[styles.headerTitle, isLight && { color: colors.text }]}>
                 {isEditing ? 'Edit Section' : 'Add New Section'}
               </Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={styles.closeBtnText}>✕</Text>
+            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, isLight && { backgroundColor: '#f1f5f9' }]}>
+              <Text style={[styles.closeBtnText, isLight && { color: '#334155' }]}>✕</Text>
             </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
             {/* Section Type Selector */}
-            <Text style={styles.fieldLabel}>Select Section Category</Text>
+            <Text style={[styles.fieldLabel, isLight && { color: colors.textSecondary }]}>Select Section Category</Text>
             <View style={styles.typeSelectorRow}>
               {SECTION_TYPES.map((t) => {
                 const isSelected = type === t.id;
@@ -150,18 +151,18 @@ export default function SectionEditorModal({
             </View>
 
             {/* Title Input */}
-            <Text style={styles.fieldLabel}>Section Title</Text>
+            <Text style={[styles.fieldLabel, isLight && { color: colors.textSecondary }]}>Section Title</Text>
             <TextInput
-              style={styles.textInput}
+              style={[styles.textInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: colors.text }]}
               value={title}
               onChangeText={setTitle}
               placeholder="e.g. Technical Skills, Work Experience"
-              placeholderTextColor="#64748b"
+              placeholderTextColor={isLight ? '#94a3b8' : '#64748b'}
             />
 
             {/* Content Input */}
             <View style={styles.contentLabelRow}>
-              <Text style={styles.fieldLabel}>
+              <Text style={[styles.fieldLabel, isLight && { color: colors.textSecondary }]}>
                 {type === 'skills' ? 'Skill Items (Comma Separated)' : 'Section Details / Body'}
               </Text>
             </View>
@@ -169,6 +170,7 @@ export default function SectionEditorModal({
               style={[
                 styles.textInput,
                 type === 'skills' ? styles.tagInput : styles.textAreaInput,
+                isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: colors.text },
               ]}
               value={content}
               onChangeText={setContent}
@@ -177,7 +179,7 @@ export default function SectionEditorModal({
                   ? 'React Native, Node.js, TypeScript, UI/UX Architecture'
                   : 'Describe your role, responsibilities, or service offerings in detail...'
               }
-              placeholderTextColor="#64748b"
+              placeholderTextColor={isLight ? '#94a3b8' : '#64748b'}
               multiline={type !== 'skills'}
               numberOfLines={type === 'skills' ? 2 : 4}
             />

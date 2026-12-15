@@ -45,7 +45,7 @@ const MobileDeviceFrame = ({ profile, sections = [] }) => {
   return (
     <div className="flex flex-col items-center w-full max-w-full">
       {/* Phone chassis */}
-      <div className="relative max-w-[340px] w-full h-[620px] sm:h-[690px] rounded-[44px] sm:rounded-[52px] bg-slate-950 p-2.5 sm:p-3 shadow-2xl shadow-emerald-500/10 ring-1 ring-slate-800/80 border-4 sm:border-[6px] border-slate-900 overflow-hidden mx-auto">
+      <div className="keep-dark-stage relative max-w-[340px] w-full h-[620px] sm:h-[690px] rounded-[44px] sm:rounded-[52px] bg-slate-950 p-2.5 sm:p-3 shadow-2xl shadow-emerald-500/10 ring-1 ring-slate-800/80 border-4 sm:border-[6px] border-slate-900 overflow-hidden mx-auto">
         {/* Dynamic Island / Speaker notch */}
         <div className="absolute top-3 sm:top-4 left-1/2 -translate-x-1/2 z-30 flex items-center justify-center space-x-2 w-24 sm:w-28 h-4 sm:h-5 rounded-full bg-black border border-slate-800/60 shadow-inner">
           <div className="w-2 sm:w-2.5 h-2 sm:h-2.5 rounded-full bg-slate-900 border border-slate-700/60" />

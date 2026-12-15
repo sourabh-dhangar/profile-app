@@ -1,32 +1,58 @@
 import React from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
-import { COLORS } from '../theme';
+import { StyleSheet, Text, View, TouchableOpacity, Image } from 'react-native';
+import { COLORS, useAppTheme } from '../theme';
 
-export default function Header({ activeTab, onLogoPress, currentUser, onSignIn }) {
+export default function Header({ activeTab, onLogoPress, currentUser, onSignIn, coins, onOpenWallet }) {
+  const userCoins = typeof coins === 'number' ? coins : (currentUser?.user?.coins ?? 25);
+  const { isLight, colors } = useAppTheme();
+
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        isLight && {
+          backgroundColor: 'rgba(255, 255, 255, 0.96)',
+          borderBottomColor: 'rgba(15, 23, 42, 0.08)',
+        },
+      ]}
+    >
       <TouchableOpacity 
         style={styles.logoRow} 
         activeOpacity={0.8}
         onPress={onLogoPress}
       >
-        <View style={styles.logoBadge}>
-          <Text style={styles.logoIcon}>✦</Text>
-        </View>
+        <Image
+          source={require('../../assets/logo-mark.png')}
+          style={[styles.logoImage, isLight && { borderColor: 'rgba(217, 119, 6, 0.45)' }]}
+          resizeMode="cover"
+        />
         <View>
-          <Text style={styles.brandTitle}>MyProfile</Text>
-          <Text style={styles.brandSubtitle}>DIGITAL IDENTITY</Text>
+          <Text style={[styles.brandTitle, isLight && { color: colors.text }]}>
+            Profile<Text style={[styles.brandTitleAccent, isLight && { color: '#d97706' }]}>GO</Text>
+          </Text>
+          <Text style={[styles.brandSubtitle, isLight && { color: '#64748b' }]}>MY WEBSITE • MY IDENTITY</Text>
         </View>
       </TouchableOpacity>
 
       <View style={styles.rightCluster}>
+        {currentUser && (
+          <TouchableOpacity
+            style={styles.coinPill}
+            onPress={onOpenWallet}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.coinPillIcon}>🪙</Text>
+            <Text style={styles.coinPillText}>{userCoins}</Text>
+          </TouchableOpacity>
+        )}
+
         {currentUser ? (
           <View style={[styles.verifiedBadge, currentUser.user?.role === 'admin' && styles.adminVerifiedBadge]}>
             <Text style={styles.verifiedIcon}>{currentUser.user?.role === 'admin' ? '👑' : '👤'}</Text>
             <Text style={[styles.verifiedText, currentUser.user?.role === 'admin' && styles.adminVerifiedText]}>
               {currentUser.user?.role === 'admin'
                 ? 'Admin'
-                : (currentUser.profile?.username ? (currentUser.profile.username.length > 10 ? currentUser.profile.username.substring(0, 9) + '..' : currentUser.profile.username) : 'me')}
+                : (currentUser.profile?.username ? (currentUser.profile.username.length > 8 ? currentUser.profile.username.substring(0, 7) + '..' : currentUser.profile.username) : 'me')}
             </Text>
           </View>
         ) : (
@@ -40,9 +66,17 @@ export default function Header({ activeTab, onLogoPress, currentUser, onSignIn }
           </TouchableOpacity>
         )}
 
-        <View style={styles.liveIndicator}>
+        <View
+          style={[
+            styles.liveIndicator,
+            isLight && {
+              backgroundColor: '#f1f5f9',
+              borderColor: 'rgba(15, 23, 42, 0.1)',
+            },
+          ]}
+        >
           <View style={styles.liveDot} />
-          <Text style={styles.liveText}>SYNCED</Text>
+          <Text style={[styles.liveText, isLight && { color: '#475569' }]}>SYNCED</Text>
         </View>
       </View>
     </View>
@@ -54,7 +88,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
+    paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 14,
     backgroundColor: 'rgba(3, 7, 18, 0.95)',
@@ -64,56 +98,49 @@ const styles = StyleSheet.create({
   logoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
+    flexShrink: 1,
+    minWidth: 0,
   },
-  logoBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+  logoImage: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
     borderWidth: 1.5,
-    borderColor: 'rgba(16, 185, 129, 0.4)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  logoIcon: {
-    fontSize: 18,
-    color: '#34d399',
-    fontWeight: '900',
+    borderColor: 'rgba(245, 158, 11, 0.5)',
   },
   brandTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '900',
     color: '#ffffff',
     letterSpacing: -0.3,
   },
+  brandTitleAccent: {
+    color: '#fbbf24',
+  },
   brandSubtitle: {
-    fontSize: 8,
+    fontSize: 7,
     fontWeight: '800',
-    color: '#64748b',
-    letterSpacing: 1.2,
-    marginTop: -2,
+    color: '#94a3b8',
+    letterSpacing: 0.7,
+    marginTop: 0,
   },
   rightCluster: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 5,
+    flexShrink: 0,
   },
   liveIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(15, 23, 42, 0.8)',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.08)',
-    gap: 5,
+    gap: 4,
   },
   liveDot: {
     width: 6,
@@ -122,21 +149,21 @@ const styles = StyleSheet.create({
     backgroundColor: '#10b981',
   },
   liveText: {
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: '800',
     color: '#94a3b8',
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
   },
   verifiedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(16, 185, 129, 0.12)',
-    paddingHorizontal: 9,
+    paddingHorizontal: 7,
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: 'rgba(16, 185, 129, 0.35)',
-    gap: 4,
+    gap: 3,
   },
   adminVerifiedBadge: {
     backgroundColor: 'rgba(234, 179, 8, 0.15)',
@@ -174,5 +201,24 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     color: '#34d399',
+  },
+  coinPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(245, 158, 11, 0.16)',
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.45)',
+    gap: 3,
+  },
+  coinPillIcon: {
+    fontSize: 11,
+  },
+  coinPillText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#fbbf24',
   },
 });

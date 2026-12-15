@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import {
   Heart,
@@ -20,9 +20,12 @@ import {
   Pencil,
   Trash2,
   X,
+  Rocket,
+  Coins,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
+import BoostReelModal from '../components/BoostReelModal';
 import { optimizeCloudinaryVideoUrl, getCloudinaryThumbnail } from '../utils/cloudinary';
 
 const ReelsFeedPage = () => {
@@ -40,7 +43,9 @@ const ReelsFeedPage = () => {
   const [showHeartAnim, setShowHeartAnim] = useState(false);
   const [showPlayOverlay, setShowPlayOverlay] = useState(false);
 
-  const { user, profile } = useAuth();
+  const { user, profile, openWallet } = useAuth();
+  const navigate = useNavigate();
+  const [boostModalReel, setBoostModalReel] = useState(null);
   const [authorMenuOpen, setAuthorMenuOpen] = useState(false);
   const [editCaptionModal, setEditCaptionModal] = useState(false);
   const [editedCaption, setEditedCaption] = useState('');
@@ -230,7 +235,7 @@ const ReelsFeedPage = () => {
       navigator
         .share({
           title: `Reel by @${reel.profileId?.username || 'creator'}`,
-          text: reel.caption || 'Watch this reel on MyProfile',
+          text: reel.caption || 'Watch this reel on ProfileGO',
           url: reelUrl,
         })
         .catch(() => {});
@@ -340,16 +345,36 @@ const ReelsFeedPage = () => {
           <span>•</span>
           <span><kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">M</kbd> mute</span>
         </div>
-        <Link
-          to="/dashboard"
-          className="ml-auto inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-400 text-xs font-bold transition-all shadow-sm"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Upload Reel</span>
-        </Link>
+        <div className="flex items-center space-x-2 ml-auto">
+          {user ? (
+            <button
+              type="button"
+              onClick={openWallet}
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-extrabold transition-all shadow-sm"
+              title="Open Coins Wallet & Refer & Earn"
+            >
+              <Coins className="w-3.5 h-3.5 text-amber-400" />
+              <span>{user.coins ?? 25}</span>
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-extrabold"
+            >
+              <span>🎁 25 Free Coins</span>
+            </Link>
+          )}
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-400 text-xs font-bold transition-all shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Upload Reel</span>
+          </Link>
+        </div>
       </div>
 
-      <div className="relative w-full max-w-[370px] aspect-[9/16] rounded-[36px] overflow-hidden glass-panel border border-slate-800/90 shadow-2xl bg-black">
+      <div className="relative w-full max-w-[370px] aspect-[9/16] rounded-[36px] overflow-hidden glass-panel border border-slate-800/90 shadow-2xl bg-black keep-dark-stage">
         {/* Direct Auto-Streaming Media Player (Cloudinary Fast Stream & Poster) */}
         {currentReel.mediaType === 'image' ? (
           <img
@@ -416,6 +441,12 @@ const ReelsFeedPage = () => {
               <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                 LIVE
               </span>
+              {currentReel.isBoosted && (
+                <span className="text-[10px] font-extrabold text-amber-200 bg-amber-500/25 px-2.5 py-0.5 rounded-full border border-amber-400/50 backdrop-blur-md flex items-center space-x-1">
+                  <Rocket className="w-3 h-3 text-amber-300" />
+                  <span>BOOSTED{(currentReel.boostCount || 0) > 1 ? ` ×${currentReel.boostCount}` : ''}</span>
+                </span>
+              )}
             </div>
 
             <div className="flex items-center space-x-2">
@@ -504,7 +535,7 @@ const ReelsFeedPage = () => {
             </div>
 
             {/* Right interaction column */}
-            <div className="flex flex-col items-center space-y-3.5 flex-shrink-0">
+            <div className="flex flex-col items-center space-y-2.5 flex-shrink-0">
               {/* Like Button */}
               <button
                 type="button"
@@ -550,12 +581,41 @@ const ReelsFeedPage = () => {
                   Share
                 </span>
               </button>
+
+              {/* Boost Button (Works for own OR other creators' posts/reels) */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!user) {
+                    toast.info('Sign in to get 25 free coins & boost any post! 🚀');
+                    navigate('/login');
+                    return;
+                  }
+                  setBoostModalReel(currentReel);
+                }}
+                className="flex flex-col items-center group"
+                aria-label="Boost post for 25 coins"
+                title="Boost post for 25 coins"
+              >
+                <div
+                  className={`w-11 h-11 rounded-full flex items-center justify-center border shadow-lg backdrop-blur-md transition-transform group-hover:scale-110 ${
+                    currentReel.isBoosted
+                      ? 'bg-amber-500/30 text-amber-300 border-amber-400/60 shadow-amber-500/30'
+                      : 'bg-black/60 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
+                  }`}
+                >
+                  <Rocket className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] text-amber-300 font-extrabold mt-1 drop-shadow">
+                  {(currentReel.boostCount || 0) > 0 ? currentReel.boostCount : 'Boost'}
+                </span>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Up / Down navigation overlay triggers */}
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col space-y-3 z-20">
+        {/* Up / Down navigation overlay triggers (positioned in upper-right clear of action rail) */}
+        <div className="absolute right-3 top-20 flex flex-col space-y-2 z-20">
           <button
             type="button"
             onClick={handlePrev}
@@ -631,6 +691,29 @@ const ReelsFeedPage = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Boost Post Confirmation Modal */}
+      {boostModalReel && (
+        <BoostReelModal
+          reel={boostModalReel}
+          onClose={() => setBoostModalReel(null)}
+          onBoosted={(boostedReel) => {
+            setReels((prev) =>
+              prev.map((r) =>
+                r._id === boostedReel._id
+                  ? {
+                      ...r,
+                      boostCount: boostedReel.boostCount,
+                      boostedUntil: boostedReel.boostedUntil,
+                      isBoosted: true,
+                      algorithmicScore: boostedReel.algorithmicScore,
+                    }
+                  : r
+              )
+            );
+          }}
+        />
       )}
     </div>
   );

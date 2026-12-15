@@ -9,7 +9,7 @@ import {
   TextInput,
   Pressable,
 } from 'react-native';
-import { COLORS } from '../theme';
+import { COLORS, useAppTheme } from '../theme';
 
 /**
  * Reusable Dropdown Selector with optional search and "Other (Type Manually)" support.
@@ -30,6 +30,7 @@ export default function CategoryDropdown({
   customPlaceholder = 'Type your category manually...',
   searchable = true,
 }) {
+  const { isLight, colors } = useAppTheme();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -92,11 +93,12 @@ export default function CategoryDropdown({
 
   return (
     <View style={styles.container}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+      {label ? <Text style={[styles.label, isLight && { color: colors.textSecondary }]}>{label}</Text> : null}
 
       <TouchableOpacity
         style={[
           styles.trigger,
+          isLight && { backgroundColor: '#ffffff', borderColor: '#cbd5e1' },
           open && { borderColor: accentColor },
         ]}
         onPress={() => setOpen(true)}
@@ -105,24 +107,25 @@ export default function CategoryDropdown({
         <Text
           style={[
             styles.triggerText,
+            isLight && { color: colors.text },
             !value && !isCustomSelected && styles.placeholderText,
           ]}
           numberOfLines={1}
         >
           {displayLabel}
         </Text>
-        <Text style={styles.chevron}>▾</Text>
+        <Text style={[styles.chevron, isLight && { color: '#475569' }]}>▾</Text>
       </TouchableOpacity>
 
       {isCustomSelected && (
         <View style={styles.customWrapper}>
-          {customLabel ? <Text style={styles.customLabel}>{customLabel}</Text> : null}
+          {customLabel ? <Text style={[styles.customLabel, isLight && { color: colors.textSecondary }]}>{customLabel}</Text> : null}
           <TextInput
-            style={styles.customInput}
+            style={[styles.customInput, isLight && { backgroundColor: '#ffffff', borderColor: accentColor, color: colors.text }]}
             value={customValue}
             onChangeText={onChangeCustomValue}
             placeholder={customPlaceholder}
-            placeholderTextColor="#64748b"
+            placeholderTextColor={isLight ? '#94a3b8' : '#64748b'}
           />
         </View>
       )}
@@ -134,25 +137,25 @@ export default function CategoryDropdown({
         onRequestClose={() => setOpen(false)}
       >
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>{label || 'Select Category'}</Text>
+          <Pressable style={[styles.sheet, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.12)' }]} onPress={() => {}}>
+            <View style={[styles.sheetHeader, isLight && { borderBottomColor: 'rgba(15, 23, 42, 0.08)' }]}>
+              <Text style={[styles.sheetTitle, isLight && { color: colors.text }]}>{label || 'Select Category'}</Text>
               <TouchableOpacity
                 onPress={() => setOpen(false)}
-                style={styles.closeBtn}
+                style={[styles.closeBtn, isLight && { backgroundColor: '#f1f5f9' }]}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <Text style={styles.closeBtnText}>✕</Text>
+                <Text style={[styles.closeBtnText, isLight && { color: '#334155' }]}>✕</Text>
               </TouchableOpacity>
             </View>
 
             {searchable && normalizedOptions.length > 5 && (
               <TextInput
-                style={styles.searchInput}
+                style={[styles.searchInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: colors.text }]}
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Search category..."
-                placeholderTextColor="#64748b"
+                placeholderTextColor={isLight ? '#94a3b8' : '#64748b'}
                 autoCorrect={false}
               />
             )}

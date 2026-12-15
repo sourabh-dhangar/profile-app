@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { StyleSheet, SafeAreaView, View, StatusBar, Text, TouchableOpacity, ActivityIndicator, BackHandler, Platform, Linking } from 'react-native';
-import { COLORS } from './src/theme';
+import { COLORS, AppThemeContext, getThemeColors } from './src/theme';
 import Header from './src/components/Header';
 import TabBar from './src/components/TabBar';
 import Toast from './src/components/Toast';
+import CoinsWalletModal from './src/components/CoinsWalletModal';
+import BoostReelModal from './src/components/BoostReelModal';
 
 import ProfileScreen from './src/screens/ProfileScreen';
 import ReelsScreen from './src/screens/ReelsScreen';
@@ -12,7 +14,7 @@ import MessagesScreen from './src/screens/MessagesScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import AdminScreen from './src/screens/AdminScreen';
 
-import { saveAuthSession, loadAuthSession, clearAuthSession } from './src/services/storage';
+import { saveAuthSession, loadAuthSession, clearAuthSession, saveThemeMode, loadThemeMode } from './src/services/storage';
 import {
   fetchPublicProfile,
   fetchMyProfile,
@@ -53,6 +55,9 @@ import {
   fetchUnreadChatCountApi,
   fetchReelByIdApi,
   deleteMyAccountApi,
+  fetchAuthMeApi,
+  fetchWalletApi,
+  boostReelApi,
 } from './src/services/api';
 
 
@@ -102,6 +107,7 @@ const DEFAULT_PROFILE_DATA = {
 const DEFAULT_REELS = [
   {
     _id: 'reel-demo-1',
+    isDemo: true,
     caption: 'Speedrunning mobile UI/UX engineering with dark glassmorphism & fluid animations 🚀',
     likesCount: 384,
     viewsCount: 2890,
@@ -114,6 +120,7 @@ const DEFAULT_REELS = [
   },
   {
     _id: 'reel-demo-2',
+    isDemo: true,
     caption: 'Design systems breakdown: Color tokens, typography hierarchy, and micro-interactions.',
     likesCount: 195,
     viewsCount: 1420,
@@ -126,6 +133,7 @@ const DEFAULT_REELS = [
   },
   {
     _id: 'reel-demo-3',
+    isDemo: true,
     caption: 'Interventional cardiology: Preventive wellness and daily heart vitality tips 🩺',
     likesCount: 420,
     viewsCount: 3100,
@@ -153,7 +161,7 @@ class ErrorBoundary extends React.Component {
           <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(244,63,94,0.15)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
             <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#f43f5e' }} />
           </View>
-          <Text style={{ fontSize: 20, fontWeight: '900', color: '#ffffff', marginBottom: 8, textAlign: 'center' }}>MyProfile App</Text>
+          <Text style={{ fontSize: 20, fontWeight: '900', color: '#ffffff', marginBottom: 8, textAlign: 'center' }}>ProfileGO App</Text>
           <Text style={{ fontSize: 13, color: '#94a3b8', textAlign: 'center', marginBottom: 24, lineHeight: 18 }}>
             {this.state.error?.message || 'Recovering session...'}
           </Text>
@@ -173,6 +181,15 @@ class ErrorBoundary extends React.Component {
 
 function MainApp() {
   const [activeTab, setActiveTab] = useState('reels'); // 'login' | 'profile' | 'reels' | 'discover' | 'admin'
+  const [themeMode, setThemeMode] = useState('dark');
+  const isLight = themeMode === 'light';
+  const themeColors = getThemeColors(themeMode);
+
+  const toggleTheme = () => {
+    const next = themeMode === 'light' ? 'dark' : 'light';
+    setThemeMode(next);
+    saveThemeMode(next);
+  };
 
   // Toast Notification State
   const [toast, setToast] = useState({ message: '', type: 'info', visible: false });
@@ -199,6 +216,20 @@ function MainApp() {
   // Chat & Messaging State
   const [unreadChatsCount, setUnreadChatsCount] = useState(0);
   const [chatTargetUsername, setChatTargetUsername] = useState(null);
+
+  // Coins Wallet, Referral & Boost State
+  const [walletModalVisible, setWalletModalVisible] = useState(false);
+  const [walletData, setWalletData] = useState({
+    coins: 25,
+    referralCode: '',
+    referralLink: '',
+    referralCount: 0,
+    transactions: [],
+  });
+  const [loadingWallet, setLoadingWallet] = useState(false);
+  const [boostTargetReel, setBoostTargetReel] = useState(null);
+  const [boostingReel, setBoostingReel] = useState(false);
+  const [pendingReferralCode, setPendingReferralCode] = useState('');
 
 
   // Discover State
@@ -237,34 +268,45 @@ function MainApp() {
   const [adminReports, setAdminReports] = useState([]);
   const [loadingAdmin, setLoadingAdmin] = useState(false);
 
+  const activeDeepLinkRef = useRef(false);
+
   // Restore persistent mobile session across app restarts & tab reloads
   useEffect(() => {
     const restoreSession = async () => {
       try {
+        const savedTheme = await loadThemeMode();
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          setThemeMode(savedTheme);
+        }
         const savedSession = await loadAuthSession();
         if (savedSession && savedSession.token) {
           const { token, user } = savedSession;
           setAuthToken(token);
           if (user) {
             setCurrentUser(user);
-            if (user.profile?.username) {
-              setProfileUsername(user.profile.username);
-            }
-            if (user.profile) {
-              setProfileData((prev) => ({
-                ...prev,
-                profile: user.profile,
-                sections: user.sections || prev.sections || [],
-                reels: user.reels || prev.reels || [],
-              }));
+            if (!activeDeepLinkRef.current) {
+              if (user.profile?.username) {
+                setProfileUsername(user.profile.username);
+              }
+              if (user.profile) {
+                setProfileData((prev) => ({
+                  ...prev,
+                  profile: user.profile,
+                  sections: user.sections || prev.sections || [],
+                  reels: user.reels || prev.reels || [],
+                }));
+              }
             }
           }
-          // Direct reel section opens immediately on app open for all users
-          setActiveTab('reels');
+          // Direct reel section opens immediately on app open unless launched via deep link
+          if (!activeDeepLinkRef.current) {
+            setActiveTab('reels');
+            loadMyProfile(token, user?.profile?.username);
+          }
           setIsRestoringSession(false);
 
-          // Background sync fresh data from server without disrupting view
-          loadMyProfile(token, user?.profile?.username);
+          // Background sync wallet balance without disrupting deep-linked view
+          loadWallet(token);
           return;
         }
       } catch (err) {
@@ -272,8 +314,10 @@ function MainApp() {
       } finally {
         setIsRestoringSession(false);
       }
-      // Direct reel section opens immediately on the app
-      setActiveTab('reels');
+      // Direct reel section opens immediately on the app unless launched via deep link
+      if (!activeDeepLinkRef.current) {
+        setActiveTab('reels');
+      }
     };
     restoreSession();
     // Pre-fetch reels immediately so the feed is instant
@@ -357,16 +401,35 @@ function MainApp() {
 
   // Deep Link & Universal/App Link Handler (https://myprofile-official-web.vercel.app & myprofile://)
   useEffect(() => {
+    const reservedRootPaths = new Set([
+      'login', 'register', 'dashboard', 'discover', 'reels',
+      'privacy', 'privacy-policy', 'admin', 'messages', 'api', 'assets', '.well-known',
+    ]);
+
     const handleIncomingUrl = async (rawUrl) => {
       if (!rawUrl || typeof rawUrl !== 'string') return;
       try {
         const cleaned = rawUrl.replace(/^myprofile:\/\//i, 'https://myprofile-official-web.vercel.app/');
         const parsed = new URL(cleaned);
         const pathParts = parsed.pathname.split('/').filter(Boolean);
+        const firstSeg = (pathParts[0] || '').toLowerCase();
         const queryReelId = parsed.searchParams.get('reelId');
+        const queryRefCode = parsed.searchParams.get('ref');
 
-        if (queryReelId || (pathParts[0] === 'r' && pathParts[1])) {
+        if (queryRefCode || (firstSeg === 'ref' && pathParts[1])) {
+          const refCode = decodeURIComponent(queryRefCode || pathParts[1]).trim().toUpperCase();
+          if (refCode) {
+            activeDeepLinkRef.current = true;
+            setPendingReferralCode(refCode);
+            setActiveTab('login');
+            showToast(`Referral code ${refCode} applied! Sign up to reward +25 coins 🪙`, 'success');
+            return;
+          }
+        }
+
+        if (queryReelId || (firstSeg === 'r' && pathParts[1])) {
           const targetId = queryReelId || pathParts[1];
+          activeDeepLinkRef.current = true;
           try {
             const res = await fetchReelByIdApi(targetId);
             if (res?.success && res.data?.reel) {
@@ -381,16 +444,45 @@ function MainApp() {
           return;
         }
 
-        if (pathParts[0] === 'p' && pathParts[1]) {
+        if (firstSeg === 'p' && pathParts[1]) {
           const targetUsername = decodeURIComponent(pathParts[1]).toLowerCase();
+          activeDeepLinkRef.current = true;
           setProfileUsername(targetUsername);
           setActiveTab('profile');
           loadProfile(targetUsername);
           return;
         }
 
-        if (pathParts[0] === 'messages' && pathParts[1]) {
+        if (firstSeg === 'messages' && pathParts[1]) {
+          activeDeepLinkRef.current = true;
           handleStartChat(decodeURIComponent(pathParts[1]).toLowerCase());
+          return;
+        }
+
+        if (firstSeg === 'reels') {
+          activeDeepLinkRef.current = true;
+          setActiveTab('reels');
+          return;
+        }
+
+        if (firstSeg === 'discover') {
+          activeDeepLinkRef.current = true;
+          setActiveTab('discover');
+          return;
+        }
+
+        if (firstSeg === 'login') {
+          activeDeepLinkRef.current = true;
+          setActiveTab('login');
+          return;
+        }
+
+        if (pathParts.length === 1 && firstSeg && !reservedRootPaths.has(firstSeg)) {
+          const targetUsername = decodeURIComponent(firstSeg).toLowerCase();
+          activeDeepLinkRef.current = true;
+          setProfileUsername(targetUsername);
+          setActiveTab('profile');
+          loadProfile(targetUsername);
           return;
         }
       } catch (err) {
@@ -430,6 +522,114 @@ function MainApp() {
       console.log('Error loading admin data:', err.message);
     } finally {
       setLoadingAdmin(false);
+    }
+  };
+
+  const loadWallet = async (tokenOverride) => {
+    const token = tokenOverride || authToken || currentUser?.token;
+    if (!token) return;
+    setLoadingWallet(true);
+    try {
+      const res = await fetchWalletApi(token);
+      if (res?.success && res.data) {
+        setWalletData(res.data);
+        setCurrentUser((prev) => {
+          if (!prev) return prev;
+          const nextUserObj = {
+            ...(prev.user || {}),
+            coins: res.data.coins,
+            referralCode: res.data.referralCode,
+            referralLink: res.data.referralLink,
+            referralCount: res.data.referralCount,
+          };
+          const updated = { ...prev, user: nextUserObj };
+          saveAuthSession(token, updated).catch(() => {});
+          return updated;
+        });
+      }
+    } catch (err) {
+      console.log('Wallet sync notice:', err.message);
+    } finally {
+      setLoadingWallet(false);
+    }
+  };
+
+  const handleOpenWallet = () => {
+    const token = authToken || currentUser?.token;
+    if (!token) {
+      showToast('Sign in to view your Coins Wallet & Referral Code 🪙', 'info');
+      setActiveTab('login');
+      return;
+    }
+    setWalletModalVisible(true);
+    loadWallet(token);
+  };
+
+  const handleRequestBoost = (reel) => {
+    if (!reel?._id) return;
+    const token = authToken || currentUser?.token;
+    if (!token) {
+      showToast('Sign in to get 25 free coins & boost posts 🚀', 'info');
+      setActiveTab('login');
+      return;
+    }
+    setBoostTargetReel(reel);
+    loadWallet(token);
+  };
+
+  const handleConfirmBoost = async (reel) => {
+    const token = authToken || currentUser?.token;
+    if (!token || !reel?._id) return;
+    setBoostingReel(true);
+    try {
+      const res = await boostReelApi(token, reel._id);
+      if (res?.success && res.data) {
+        const nextCoins = res.data.coins;
+        const boostedReelInfo = res.data.reel || {};
+
+        setWalletData((prev) => ({ ...prev, coins: nextCoins }));
+        setCurrentUser((prev) => {
+          if (!prev) return prev;
+          const updated = {
+            ...prev,
+            user: { ...(prev.user || {}), coins: nextCoins },
+          };
+          saveAuthSession(token, updated).catch(() => {});
+          return updated;
+        });
+
+        const mergeBoost = (r) =>
+          String(r._id) === String(reel._id)
+            ? {
+                ...r,
+                boostCount: boostedReelInfo.boostCount ?? (r.boostCount || 0) + 1,
+                boostedUntil: boostedReelInfo.boostedUntil || r.boostedUntil,
+                isBoosted: true,
+                algorithmicScore: boostedReelInfo.algorithmicScore ?? r.algorithmicScore,
+              }
+            : r;
+
+        setReels((prev) => prev.map(mergeBoost));
+        setProfileData((prev) =>
+          prev ? { ...prev, reels: (prev.reels || []).map(mergeBoost) } : prev
+        );
+        setBoostTargetReel(null);
+        showToast(res.message || 'Post boosted for 24h! 🚀', 'success');
+        loadReels(reelsFeedTab);
+        loadWallet(token);
+      } else {
+        if (res?.code === 'INSUFFICIENT_COINS' && typeof res?.data?.currentCoins === 'number') {
+          setWalletData((prev) => ({ ...prev, coins: res.data.currentCoins }));
+          setCurrentUser((prev) =>
+            prev ? { ...prev, user: { ...(prev.user || {}), coins: res.data.currentCoins } } : prev
+          );
+        }
+        showToast(res?.message || 'Could not boost post', 'error');
+      }
+    } catch (err) {
+      showToast(err?.message || 'Network error while boosting post', 'error');
+    } finally {
+      setBoostingReel(false);
     }
   };
 
@@ -488,14 +688,16 @@ function MainApp() {
           followingCount: res.data.profile?.followingCount || 0,
           testimonials: res.data.profile?.testimonials || [],
         };
-        setProfileData({
-          ...res.data,
-          profile: safeProfile,
-          sections: res.data.sections || [],
-          reels: res.data.reels || [],
-        });
-        if (safeProfile?.username) {
-          setProfileUsername(safeProfile.username);
+        if (!activeDeepLinkRef.current) {
+          setProfileData({
+            ...res.data,
+            profile: safeProfile,
+            sections: res.data.sections || [],
+            reels: res.data.reels || [],
+          });
+          if (safeProfile?.username) {
+            setProfileUsername(safeProfile.username);
+          }
         }
         setCurrentUser((prev) => ({
           ...prev,
@@ -832,6 +1034,7 @@ function MainApp() {
     }
 
     await loadMyProfile(token, profile?.username);
+    loadWallet(token);
 
     if (user?.role === 'admin') {
       loadAdminData(token);
@@ -917,6 +1120,7 @@ function MainApp() {
 
         // Fetch their full isolated profile & modular sections
         await loadMyProfile(token, profile?.username);
+    loadWallet(token);
 
         if (user?.role === 'admin') {
           loadAdminData(token);
@@ -1474,33 +1678,57 @@ function MainApp() {
   };
 
   return (
-    <SafeAreaView
-      style={[
-        styles.safeContainer,
-        Platform.OS === 'android' && activeTab !== 'reels' && {
-          paddingTop: StatusBar.currentHeight || 24,
+    <AppThemeContext.Provider
+      value={{
+        themeMode,
+        isLight,
+        colors: themeColors,
+        toggleTheme,
+        setThemeMode: (mode) => {
+          const next = mode === 'light' ? 'light' : 'dark';
+          setThemeMode(next);
+          saveThemeMode(next);
         },
-      ]}
+      }}
     >
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={activeTab === 'reels' ? 'transparent' : '#030712'}
-        translucent={activeTab === 'reels'}
-      />
+      <SafeAreaView
+        style={[
+          styles.safeContainer,
+          { backgroundColor: activeTab === 'reels' ? '#020617' : themeColors.background },
+          Platform.OS === 'android' && activeTab !== 'reels' && {
+            paddingTop: StatusBar.currentHeight || 24,
+          },
+        ]}
+      >
+        <StatusBar
+          barStyle={activeTab === 'reels' ? 'light-content' : (isLight ? 'dark-content' : 'light-content')}
+          backgroundColor={activeTab === 'reels' ? 'transparent' : themeColors.background}
+          translucent={activeTab === 'reels'}
+        />
 
-      {/* Floating Toast Notification */}
-      <Toast
-        message={toast.message}
-        type={toast.type}
-        visible={toast.visible}
-      />
+        {/* Floating Toast Notification */}
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          visible={toast.visible}
+        />
 
-      <View style={styles.appShell}>
+        <View
+          style={[
+            styles.appShell,
+            {
+              backgroundColor: activeTab === 'reels' ? '#030712' : themeColors.background,
+              borderColor: isLight && activeTab !== 'reels' ? 'rgba(15, 23, 42, 0.1)' : 'rgba(255, 255, 255, 0.08)',
+            },
+          ]}
+        >
         {/* Top Header - Hidden in Reels tab for immersive 100% full-screen playback */}
         {activeTab !== 'reels' && (
           <Header
             activeTab={activeTab}
             currentUser={currentUser}
+            coins={currentUser?.user?.coins ?? walletData?.coins}
+            onOpenWallet={handleOpenWallet}
             onSignIn={() => setActiveTab('login')}
             onLogoPress={() => {
               const isAuth = Boolean(authToken || currentUser?.token);
@@ -1601,6 +1829,10 @@ function MainApp() {
                   onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
                   onTogglePinReel={handleTogglePinReel}
                   onVouchSkill={handleVouchSkill}
+                  userCoins={currentUser?.user?.coins ?? walletData?.coins ?? 25}
+                  referralCode={currentUser?.user?.referralCode || walletData?.referralCode || ''}
+                  onOpenWallet={handleOpenWallet}
+                  onRequestBoost={handleRequestBoost}
                 />
               )}
 
@@ -1620,6 +1852,9 @@ function MainApp() {
                   isAdmin={Boolean(currentUser?.user?.role === 'admin' || currentUser?.role === 'admin')}
                   initialReelId={deepLinkReelId}
                   onConsumeInitialReelId={() => setDeepLinkReelId(null)}
+                  userCoins={currentUser?.user?.coins ?? walletData?.coins ?? 25}
+                  onOpenWallet={handleOpenWallet}
+                  onRequestBoost={handleRequestBoost}
                 />
               )}
 
@@ -1695,6 +1930,13 @@ function MainApp() {
                     }
                   }}
                   onShowToast={showToast}
+                  pendingReferralCode={pendingReferralCode}
+                  onClearPendingReferral={() => setPendingReferralCode('')}
+                  userCoins={currentUser?.user?.coins ?? walletData?.coins ?? 25}
+                  referralCode={currentUser?.user?.referralCode || walletData?.referralCode || ''}
+                  referralLink={currentUser?.user?.referralLink || walletData?.referralLink || ''}
+                  referralCount={currentUser?.user?.referralCount ?? walletData?.referralCount ?? 0}
+                  onOpenWallet={handleOpenWallet}
                 />
               )}
             </>
@@ -1710,8 +1952,35 @@ function MainApp() {
           isAdmin={currentUser?.user?.role === 'admin'}
           isAuthenticated={Boolean(authToken || currentUser?.token)}
         />
+
+        {/* Global Coins Wallet & Referral Modal */}
+        <CoinsWalletModal
+          visible={walletModalVisible}
+          onClose={() => setWalletModalVisible(false)}
+          coins={currentUser?.user?.coins ?? walletData?.coins ?? 25}
+          referralCode={currentUser?.user?.referralCode || walletData?.referralCode || ''}
+          referralLink={currentUser?.user?.referralLink || walletData?.referralLink || ''}
+          referralCount={currentUser?.user?.referralCount ?? walletData?.referralCount ?? 0}
+          transactions={walletData?.transactions || []}
+          loading={loadingWallet}
+          onRefresh={() => loadWallet()}
+          onShowToast={showToast}
+        />
+
+        {/* Global Boost Post Confirmation / Earn Coins Modal */}
+        <BoostReelModal
+          visible={Boolean(boostTargetReel)}
+          reel={boostTargetReel}
+          coins={currentUser?.user?.coins ?? walletData?.coins ?? 25}
+          boostCost={25}
+          loading={boostingReel}
+          onClose={() => setBoostTargetReel(null)}
+          onConfirmBoost={handleConfirmBoost}
+          onOpenEarnCoins={() => handleOpenWallet()}
+        />
       </View>
     </SafeAreaView>
+    </AppThemeContext.Provider>
   );
 }
 

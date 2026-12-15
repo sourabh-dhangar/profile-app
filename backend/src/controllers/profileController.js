@@ -21,6 +21,7 @@ const RESERVED_USERNAMES = [
 const { generateQRCodeDataURL } = require('../utils/qr');
 const { generateVCard } = require('../utils/vcard');
 const { normalizeMediaUrl } = require('../utils/url');
+const { attachBoostMeta } = require('../utils/coins');
 
 /**
  * Get My Profile
@@ -64,7 +65,7 @@ const getMyProfile = async (req, res, next) => {
           obj.videoUrl = normalizeMediaUrl(obj.videoUrl, obj.mediaType || 'video');
           obj.mediaUrl = normalizeMediaUrl(obj.mediaUrl || obj.videoUrl, obj.mediaType || 'video');
           obj.thumbnailUrl = normalizeMediaUrl(obj.thumbnailUrl, 'thumbnail');
-          return obj;
+          return attachBoostMeta(obj);
         }),
         stats: {
           reelsCount,
@@ -426,7 +427,7 @@ const getPublicProfile = async (req, res, next) => {
           obj.videoUrl = normalizeMediaUrl(obj.videoUrl, obj.mediaType || 'video');
           obj.mediaUrl = normalizeMediaUrl(obj.mediaUrl || obj.videoUrl, obj.mediaType || 'video');
           obj.thumbnailUrl = normalizeMediaUrl(obj.thumbnailUrl, 'thumbnail');
-          return obj;
+          return attachBoostMeta(obj);
         }),
       },
     });

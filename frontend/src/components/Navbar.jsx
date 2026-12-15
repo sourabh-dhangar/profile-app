@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import api from '../api/client';
 import {
   User,
@@ -17,10 +18,14 @@ import {
   Menu,
   X,
   ChevronRight,
+  Coins,
+  Sun,
+  Moon,
 } from 'lucide-react';
 
 const Navbar = () => {
-  const { user, profile, logout } = useAuth();
+  const { user, profile, logout, openWallet } = useAuth();
+  const { isLight, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [unreadChatCount, setUnreadChatCount] = useState(0);
@@ -97,23 +102,30 @@ const Navbar = () => {
             to="/"
             onClick={() => setIsMobileMenuOpen(false)}
             className="flex items-center space-x-2.5 group shrink-0"
-            aria-label="MyProfile Home"
+            aria-label="ProfileGO Home"
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform duration-200">
-              <i className="fa-solid fa-circle-user text-slate-950 text-lg sm:text-xl"></i>
-            </div>
-            <div className="flex items-center">
-              <span className="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
-                MyProfile
-              </span>
-              <span className="hidden sm:inline-block ml-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Verified
+            <img
+              src="/logo-mark.png"
+              alt="ProfileGO"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover ring-1 ring-amber-400/50 shadow-lg shadow-amber-500/15 group-hover:scale-105 transition-transform duration-200 shrink-0"
+            />
+            <div className="flex flex-col leading-tight">
+              <div className="flex items-center">
+                <span className="text-lg sm:text-xl font-black tracking-tight text-white">
+                  Profile<span className={isLight ? 'text-amber-600' : 'text-amber-400'}>GO</span>
+                </span>
+                <span className="hidden sm:inline-block ml-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  Verified
+                </span>
+              </div>
+              <span className="text-[8px] sm:text-[9px] font-bold tracking-[0.14em] text-slate-400 uppercase">
+                MY WEBSITE • MY IDENTITY
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation Links (md and larger) */}
-          <div className="hidden md:flex items-center space-x-1.5 lg:space-x-2">
+          {/* Desktop Navigation Links (lg and larger) */}
+          <div className="hidden lg:flex items-center space-x-1.5 xl:space-x-2">
             <Link
               to="/discover"
               className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all ${
@@ -146,7 +158,7 @@ const Navbar = () => {
               target="_blank"
               rel="noopener noreferrer"
               className="relative flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition-all shadow-sm shadow-emerald-500/10 group"
-              title="Get MyProfile on Google Play Store"
+              title="Get ProfileGO on Google Play Store"
             >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -197,8 +209,28 @@ const Navbar = () => {
               </Link>
             )}
 
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/60 border border-slate-800/80 transition-colors"
+              title={isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme'}
+              aria-label={isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme'}
+            >
+              {isLight ? <Moon className="w-4 h-4 text-slate-700" /> : <Sun className="w-4 h-4 text-amber-400" />}
+            </button>
+
             {user ? (
               <div className="flex items-center space-x-1.5 pl-2 border-l border-slate-800">
+                <button
+                  type="button"
+                  onClick={openWallet}
+                  className="flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-extrabold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 transition-all"
+                  title="Coins Wallet & Refer & Earn (+25 Coins)"
+                >
+                  <Coins className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>{user.coins ?? 25}</span>
+                </button>
+
                 <Link
                   to="/dashboard"
                   className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-semibold transition-all ${
@@ -242,8 +274,28 @@ const Navbar = () => {
             )}
           </div>
 
-          {/* Mobile Right Controls (Mobile Only) */}
-          <div className="flex md:hidden items-center space-x-2">
+          {/* Mobile & Tablet Right Controls */}
+          <div className="flex lg:hidden items-center space-x-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/60 border border-slate-800 transition-colors"
+              title={isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme'}
+              aria-label={isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme'}
+            >
+              {isLight ? <Moon className="w-4 h-4 text-slate-700" /> : <Sun className="w-4 h-4 text-amber-400" />}
+            </button>
+            {user && (
+              <button
+                type="button"
+                onClick={openWallet}
+                className="flex items-center space-x-1 px-2.5 py-2 rounded-xl text-xs font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/35"
+                title="Coins Wallet"
+              >
+                <Coins className="w-4 h-4 text-amber-400" />
+                <span>{user.coins ?? 25}</span>
+              </button>
+            )}
             {/* Quick 1-tap Messages icon on mobile if logged in */}
             {user && (
               <Link
@@ -290,13 +342,13 @@ const Navbar = () => {
         <>
           {/* Backdrop Overlay */}
           <div
-            className="fixed inset-0 top-16 bg-black/80 backdrop-blur-md z-40 md:hidden"
+            className="fixed inset-0 top-16 bg-black/80 backdrop-blur-md z-40 lg:hidden"
             onClick={() => setIsMobileMenuOpen(false)}
             aria-hidden="true"
           />
 
           {/* Slide-down Menu Content */}
-          <div className="fixed top-16 left-0 right-0 max-h-[calc(100vh-4rem)] overflow-y-auto border-b border-slate-800 bg-[#020617] p-4 z-50 md:hidden animate-slide-up shadow-2xl space-y-4">
+          <div className="fixed top-16 left-0 right-0 max-h-[calc(100vh-4rem)] overflow-y-auto border-b border-slate-800 bg-[#020617] p-4 z-50 lg:hidden animate-slide-up shadow-2xl space-y-4">
             {/* User Profile Card (if logged in) */}
             {user && (
               <div className="p-3.5 rounded-2xl bg-gradient-to-r from-slate-900/90 to-slate-850/80 border border-slate-800/80 shadow-inner">
@@ -467,7 +519,7 @@ const Navbar = () => {
                   </div>
                   <div>
                     <div className="flex items-center space-x-1.5">
-                      <p className="text-sm font-bold text-emerald-200">Get MyProfile App</p>
+                      <p className="text-sm font-bold text-emerald-200">Get ProfileGO App</p>
                       <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                         Play Store
                       </span>
@@ -483,7 +535,17 @@ const Navbar = () => {
 
             {/* Bottom Actions */}
             <div className="pt-2 border-t border-slate-800/80">
-              {user ? (
+              <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/60 border border-slate-800/80 transition-colors"
+              title={isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme'}
+              aria-label={isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme'}
+            >
+              {isLight ? <Moon className="w-4 h-4 text-slate-700" /> : <Sun className="w-4 h-4 text-amber-400" />}
+            </button>
+
+            {user ? (
                 <button
                   type="button"
                   onClick={handleLogout}

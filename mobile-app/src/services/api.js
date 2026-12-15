@@ -727,3 +727,38 @@ export const deleteMyAccountApi = async (token) => {
   });
   return res.json();
 };
+
+// ==========================================
+// Coins Wallet, Referrals & Boost APIs
+// ==========================================
+
+export const fetchAuthMeApi = async (token) => {
+  return fetchWithTimeout(`${API_BASE_URL}/auth/me`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+};
+
+export const fetchWalletApi = async (token) => {
+  return fetchWithTimeout(`${API_BASE_URL}/coins/wallet`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+};
+
+export const validateReferralCodeApi = async (code) => {
+  const clean = String(code || '').trim().toUpperCase();
+  return fetchWithTimeout(`${API_BASE_URL}/coins/referral/${encodeURIComponent(clean)}`);
+};
+
+export const boostReelApi = async (token, reelId) => {
+  return fetchWithTimeout(`${API_BASE_URL}/reels/${encodeURIComponent(reelId)}/boost`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+  });
+};

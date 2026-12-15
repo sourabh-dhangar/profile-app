@@ -21,6 +21,7 @@ import {
   searchChatUsersApi,
 } from '../services/api';
 import { getProfileAvatar } from '../utils/avatar';
+import { useAppTheme } from '../theme';
 
 const formatMessageTime = (dateStr) => {
   if (!dateStr) return '';
@@ -54,6 +55,7 @@ export default function MessagesScreen({
   onShowToast,
   onUnreadCountChange,
 }) {
+  const { isLight, colors } = useAppTheme();
   const [conversations, setConversations] = useState([]);
   const [loadingConvs, setLoadingConvs] = useState(true);
   const [activeUsername, setActiveUsername] = useState(initialTargetUsername);
@@ -242,13 +244,13 @@ export default function MessagesScreen({
   if (activeUsername) {
     return (
       <KeyboardAvoidingView
-        style={styles.container}
+        style={[styles.container, isLight && { backgroundColor: colors.background }]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
-        <View style={styles.threadHeader}>
+        <View style={[styles.threadHeader, isLight && { backgroundColor: '#ffffff', borderBottomColor: colors.surfaceBorder }]}>
           <TouchableOpacity
-            style={styles.backBtn}
+            style={[styles.backBtn, isLight && { backgroundColor: '#f1f5f9' }]}
             onPress={() => {
               setActiveUsername(null);
               setTargetProfile(null);
@@ -257,7 +259,7 @@ export default function MessagesScreen({
             }}
             activeOpacity={0.75}
           >
-            <Text style={styles.backBtnText}>←</Text>
+            <Text style={[styles.backBtnText, isLight && { color: colors.text }]}>←</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -370,9 +372,9 @@ export default function MessagesScreen({
           />
         )}
 
-        <View style={styles.inputBar}>
+        <View style={[styles.inputBar, isLight && { backgroundColor: '#ffffff', borderTopColor: colors.surfaceBorder }]}>
           <TextInput
-            style={styles.chatInput}
+            style={[styles.chatInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: colors.text }]}
             value={inputText}
             onChangeText={setInputText}
             placeholder={`Message @${activeUsername}...`}
@@ -423,11 +425,11 @@ export default function MessagesScreen({
   );
 
   return (
-    <View style={styles.container}>
-      <View style={styles.listHeader}>
+    <View style={[styles.container, isLight && { backgroundColor: colors.background }]}>
+      <View style={[styles.listHeader, isLight && { borderBottomColor: colors.surfaceBorder }]}>
         <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
-          <Text style={styles.screenTitle} numberOfLines={1}>Messages</Text>
-          <Text style={styles.screenSubtitle} numberOfLines={1}>Tap anyone to start a 1-on-1 chat</Text>
+          <Text style={[styles.screenTitle, isLight && { color: colors.text }]} numberOfLines={1}>Messages</Text>
+          <Text style={[styles.screenSubtitle, isLight && { color: colors.textSecondary }]} numberOfLines={1}>Tap anyone to start a 1-on-1 chat</Text>
         </View>
         <TouchableOpacity
           style={styles.newChatBtn}
@@ -439,7 +441,7 @@ export default function MessagesScreen({
       </View>
 
       {/* Always-Visible Search Bar (Searches Conversations + All People) */}
-      <View style={styles.inlineSearchWrapper}>
+      <View style={[styles.inlineSearchWrapper, isLight && { backgroundColor: '#ffffff', borderColor: colors.surfaceBorder }]}>
         <Text style={styles.inlineSearchIcon}>🔍</Text>
         <TextInput
           style={styles.inlineSearchInput}
@@ -489,7 +491,10 @@ export default function MessagesScreen({
                     contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
                     renderItem={({ item: u }) => (
                       <TouchableOpacity
-                        style={styles.quickPersonPill}
+                        style={[
+                          styles.quickPersonPill,
+                          isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.1)' },
+                        ]}
                         onPress={() => handleOpenConversation(u.username)}
                         activeOpacity={0.8}
                       >
@@ -497,7 +502,7 @@ export default function MessagesScreen({
                           source={{ uri: getProfileAvatar(u.photoUrl, u.name || u.username) }}
                           style={styles.quickPersonAvatar}
                         />
-                        <Text style={styles.quickPersonName} numberOfLines={1}>
+                        <Text style={[styles.quickPersonName, isLight && { color: colors.text }]} numberOfLines={1}>
                           {u.name || u.username}
                         </Text>
                       </TouchableOpacity>
@@ -560,7 +565,7 @@ export default function MessagesScreen({
             const unread = item.unreadCount || 0;
             return (
               <TouchableOpacity
-                style={styles.convCard}
+                style={[styles.convCard, isLight && { backgroundColor: '#ffffff', borderColor: colors.surfaceBorder }]}
                 onPress={() => handleOpenConversation(other.username)}
                 activeOpacity={0.75}
               >
@@ -570,7 +575,7 @@ export default function MessagesScreen({
                 />
                 <View style={styles.convBody}>
                   <View style={styles.convTopRow}>
-                    <Text style={styles.convName} numberOfLines={1}>
+                    <Text style={[styles.convName, isLight && { color: colors.text }]} numberOfLines={1}>
                       {other.name || `@${other.username}`}
                     </Text>
                     <Text style={styles.convTime}>
@@ -579,7 +584,7 @@ export default function MessagesScreen({
                   </View>
                   <View style={styles.convBottomRow}>
                     <Text
-                      style={[styles.convPreview, unread > 0 && styles.convPreviewUnread]}
+                      style={[styles.convPreview, isLight && { color: colors.textSecondary }, unread > 0 && styles.convPreviewUnread, unread > 0 && isLight && { color: colors.text }]}
                       numberOfLines={1}
                     >
                       {item.lastMessage?.text || `@${other.username} • Tap to chat`}
@@ -625,19 +630,19 @@ export default function MessagesScreen({
           style={styles.modalBackdrop}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <View style={styles.modalSheet}>
+          <View style={[styles.modalSheet, isLight && { backgroundColor: '#ffffff' }]}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Start New Chat</Text>
+              <Text style={[styles.modalTitle, isLight && { color: colors.text }]}>Start New Chat</Text>
               <TouchableOpacity
                 onPress={() => setShowNewChatModal(false)}
-                style={styles.modalCloseBtn}
+                style={[styles.modalCloseBtn, isLight && { backgroundColor: '#f1f5f9' }]}
               >
-                <Text style={styles.modalCloseText}>✕</Text>
+                <Text style={[styles.modalCloseText, isLight && { color: colors.text }]}>✕</Text>
               </TouchableOpacity>
             </View>
 
             <TextInput
-              style={styles.modalSearchInput}
+              style={[styles.modalSearchInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: colors.text }]}
               value={searchQuery}
               onChangeText={handleSearchUsers}
               placeholder="Search by name, @username, phone, or category..."

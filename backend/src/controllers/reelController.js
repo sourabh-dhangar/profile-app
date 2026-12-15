@@ -1,11 +1,19 @@
 const Reel = require('../models/Reel');
 const Profile = require('../models/Profile');
+const User = require('../models/User');
 const Comment = require('../models/Comment');
 const Follow = require('../models/Follow');
 const Bookmark = require('../models/Bookmark');
+const CoinTransaction = require('../models/CoinTransaction');
 const { createNotificationHelper } = require('./notificationController');
 const config = require('../config/env');
 const { normalizeMediaUrl } = require('../utils/url');
+const {
+  BOOST_COST_COINS,
+  BOOST_DURATION_HOURS,
+  ensureUserEconomyInitialized,
+  attachBoostMeta,
+} = require('../utils/coins');
 const {
   cloudinary,
   optimizeCloudinaryVideoUrl,
@@ -51,7 +59,14 @@ const calculateReelScore = (reel) => {
   // 4. High Pin weight
   const pinBoost = reel.isPinned ? 5000 : 0;
 
-  // 5. Platform creator priority
+  // 5. Paid / Coin Boost weight (25 coins per boost, active for 24h)
+  const boostCount = reel.boostCount || 0;
+  const isActivelyBoosted = Boolean(reel.boostedUntil && new Date(reel.boostedUntil).getTime() > now);
+  const activeBoostPoints = isActivelyBoosted
+    ? 12000 + Math.min(boostCount, 20) * 2500
+    : Math.min(boostCount * 150, 1000);
+
+  // 6. Platform creator priority
   const creatorUser = (reel.profileId && typeof reel.profileId === 'object') ? (reel.profileId.username || '') : '';
   const isPlatformCreator = creatorUser === 'sourabh' || creatorUser === 'sourabh-dhangar';
   const creatorBoost = isPlatformCreator ? 10000 : 0;
@@ -60,7 +75,7 @@ const calculateReelScore = (reel) => {
   const isTest = creatorUser.startsWith('tester_') || creatorUser.startsWith('creator_mv') || creatorUser.startsWith('peer_');
   const testPenalty = isTest ? -3000 : 0;
 
-  return creatorBoost + pinBoost + freshnessBoost + decayedEngagement + testPenalty;
+  return creatorBoost + pinBoost + activeBoostPoints + freshnessBoost + decayedEngagement + testPenalty;
 };
 
 /**
@@ -119,6 +134,7 @@ const getFeed = async (req, res, next) => {
         obj.videoUrl = normalizeMediaUrl(obj.videoUrl, obj.mediaType || 'video');
         obj.mediaUrl = normalizeMediaUrl(obj.mediaUrl || obj.videoUrl, obj.mediaType || 'video');
         obj.thumbnailUrl = normalizeMediaUrl(obj.thumbnailUrl, 'thumbnail');
+        attachBoostMeta(obj);
         obj.algorithmicScore = calculateReelScore(obj);
         return obj;
       })
@@ -342,6 +358,7 @@ const getReelById = async (req, res, next) => {
     obj.videoUrl = normalizeMediaUrl(obj.videoUrl, obj.mediaType || 'video');
     obj.mediaUrl = normalizeMediaUrl(obj.mediaUrl || obj.videoUrl, obj.mediaType || 'video');
     obj.thumbnailUrl = normalizeMediaUrl(obj.thumbnailUrl, 'thumbnail');
+    attachBoostMeta(obj);
 
     res.status(200).json({
       success: true,
@@ -546,6 +563,7 @@ const getFollowingFeed = async (req, res, next) => {
       obj.videoUrl = normalizeMediaUrl(obj.videoUrl, obj.mediaType || 'video');
       obj.mediaUrl = normalizeMediaUrl(obj.mediaUrl || obj.videoUrl, obj.mediaType || 'video');
       obj.thumbnailUrl = normalizeMediaUrl(obj.thumbnailUrl, 'thumbnail');
+      attachBoostMeta(obj);
       return obj;
     });
 
@@ -783,6 +801,7 @@ const getSavedReels = async (req, res, next) => {
         obj.thumbnailUrl = normalizeMediaUrl(obj.thumbnailUrl, 'thumbnail');
         obj.isBookmarked = true;
         obj.bookmarkedAt = b.createdAt;
+        attachBoostMeta(obj);
         return obj;
       });
 
@@ -889,6 +908,7 @@ const getMyReels = async (req, res, next) => {
       obj.videoUrl = normalizeMediaUrl(obj.videoUrl, obj.mediaType || 'video');
       obj.mediaUrl = normalizeMediaUrl(obj.mediaUrl || obj.videoUrl, obj.mediaType || 'video');
       obj.thumbnailUrl = normalizeMediaUrl(obj.thumbnailUrl, 'thumbnail');
+      attachBoostMeta(obj);
       return obj;
     });
 
@@ -1152,6 +1172,130 @@ const getCloudinaryConfig = (req, res) => {
   });
 };
 
+/**
+ * Boost any Reel or Image Post (costs 25 coins, boosts discovery rank for 24h)
+ * POST /api/v1/reels/:id/boost
+ */
+const boostReel = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const reel = await Reel.findById(id).populate({
+      path: 'profileId',
+      select: 'name username userId',
+    });
+
+    if (!reel || reel.status === 'taken_down') {
+      return res.status(404).json({
+        success: false,
+        message: 'Reel or post not found',
+      });
+    }
+
+    await ensureUserEconomyInitialized(req.user);
+
+    // Atomically deduct 25 coins if balance is sufficient
+    const updatedUser = await User.findOneAndUpdate(
+      { _id: req.user._id, coins: { $gte: BOOST_COST_COINS } },
+      {
+        $inc: {
+          coins: -BOOST_COST_COINS,
+          totalCoinsSpent: BOOST_COST_COINS,
+        },
+      },
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      const latestUser = await User.findById(req.user._id).select('coins');
+      return res.status(400).json({
+        success: false,
+        code: 'INSUFFICIENT_COINS',
+        message: `You need ${BOOST_COST_COINS} coins to boost a post. Share your referral link to earn +25 coins!`,
+        data: {
+          currentCoins: latestUser?.coins ?? 0,
+          requiredCoins: BOOST_COST_COINS,
+        },
+      });
+    }
+
+    const actorProfile = await Profile.findOne({ userId: req.user._id }).select('_id username name');
+    const nowMs = Date.now();
+    const currentBoostEnd = reel.boostedUntil ? new Date(reel.boostedUntil).getTime() : 0;
+    const baseMs = currentBoostEnd > nowMs ? currentBoostEnd : nowMs;
+    const nextBoostedUntil = new Date(baseMs + BOOST_DURATION_HOURS * 60 * 60 * 1000);
+
+    const updatedReel = await Reel.findByIdAndUpdate(
+      id,
+      {
+        $inc: {
+          boostCount: 1,
+          boostCoinsTotal: BOOST_COST_COINS,
+        },
+        $set: {
+          boostedUntil: nextBoostedUntil,
+          lastBoostedAt: new Date(nowMs),
+          lastBoostedBy: actorProfile?._id || null,
+        },
+      },
+      { new: true }
+    );
+
+    const targetCreatorUsername = reel.profileId?.username ? `@${reel.profileId.username}` : 'creator';
+    await CoinTransaction.create({
+      userId: req.user._id,
+      type: 'boost_spend',
+      amount: -BOOST_COST_COINS,
+      balanceAfter: updatedUser.coins,
+      relatedReelId: reel._id,
+      description: `Boosted ${targetCreatorUsername}'s post (-25 coins)`,
+    });
+
+    // Notify post creator if someone else boosted their post
+    try {
+      const ownerUserId = reel.profileId?.userId;
+      if (ownerUserId && ownerUserId.toString() !== req.user._id.toString()) {
+        await createNotificationHelper({
+          recipientUserId: ownerUserId,
+          actorProfileId: actorProfile?._id || null,
+          type: 'boost',
+          title: 'Your Post Was Boosted! 🚀',
+          message: `@${actorProfile?.username || 'A supporter'} spent 25 coins to boost your post in the discovery feed.`,
+          entityId: reel._id,
+          entityType: 'Reel',
+        });
+      }
+    } catch (notifErr) {
+      console.log('Boost notification notice:', notifErr.message);
+    }
+
+    const reelObj = attachBoostMeta(updatedReel.toObject());
+    reelObj.algorithmicScore = calculateReelScore({
+      ...reelObj,
+      profileId: reel.profileId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Post boosted to the top of the discovery feed for 24h! 🚀',
+      data: {
+        coins: updatedUser.coins,
+        totalCoinsSpent: updatedUser.totalCoinsSpent,
+        boostCost: BOOST_COST_COINS,
+        reel: {
+          _id: reelObj._id,
+          boostCount: reelObj.boostCount,
+          boostCoinsTotal: reelObj.boostCoinsTotal,
+          boostedUntil: reelObj.boostedUntil,
+          isBoosted: reelObj.isBoosted,
+          algorithmicScore: reelObj.algorithmicScore,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getFeed,
   getFollowingFeed,
@@ -1163,6 +1307,7 @@ module.exports = {
   recordView,
   likeReel,
   shareReel,
+  boostReel,
   deleteReel,
   addComment,
   getComments,

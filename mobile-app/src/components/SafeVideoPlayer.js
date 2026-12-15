@@ -103,34 +103,31 @@ export default class SafeVideoPlayer extends Component {
     } = this.props;
 
     const streamableVideoUri = normalizeMediaUrl(videoUri, 'video');
-    const effectiveCoverUri = coverUri || (streamableVideoUri?.includes('cloudinary.com') ? getCloudinaryThumbnail(streamableVideoUri) : null);
-
-    if (!ExpoVideo || this.state.hasError || !streamableVideoUri) {
-      return (
+    const resolvedCoverUri = coverUri || (streamableVideoUri?.includes('cloudinary.com') ? getCloudinaryThumbnail(streamableVideoUri) : null) || null;
+    const renderFallback = () =>
+      resolvedCoverUri ? (
         <Image
-          source={{ uri: effectiveCoverUri || coverUri }}
+          source={{ uri: resolvedCoverUri }}
           style={style || styles.defaultStyle}
           resizeMode="cover"
         />
+      ) : (
+        <View style={[style || styles.defaultStyle, { backgroundColor: '#020617' }]} />
       );
+
+    if (!ExpoVideo || this.state.hasError || !streamableVideoUri) {
+      return renderFallback();
     }
 
     return (
       <VideoErrorBoundary
-        fallback={
-          <Image
-            source={{ uri: effectiveCoverUri || coverUri }}
-            style={style || styles.defaultStyle}
-            resizeMode="cover"
-          />
-        }
+        fallback={renderFallback()}
         onError={() => this.setState({ hasError: true })}
       >
         <ExpoVideo
           ref={this.videoRef}
           source={{ uri: streamableVideoUri }}
-          posterSource={{ uri: effectiveCoverUri }}
-          usePoster={true}
+          {...(resolvedCoverUri ? { posterSource: { uri: resolvedCoverUri }, usePoster: true } : { usePoster: false })}
           posterStyle={style || styles.defaultStyle}
           resizeMode={resizeMode}
           shouldPlay={isActive && isPlaying}

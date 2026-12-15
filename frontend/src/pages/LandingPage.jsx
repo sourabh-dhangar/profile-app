@@ -334,16 +334,16 @@ const LandingPage = () => {
   // FAQ Items
   const faqItems = [
     {
-      q: 'How do I download and install the MyProfile mobile app?',
-      a: 'You can install the official MyProfile Android app directly from Google Play Store by clicking "Get it on Google Play" on this page, or by scanning the QR code with your smartphone camera.'
+      q: 'How do I download and install the ProfileGO mobile app?',
+      a: 'You can install the official ProfileGO Android app directly from Google Play Store by clicking "Get it on Google Play" on this page, or by scanning the QR code with your smartphone camera.'
     },
     {
       q: 'Do I get instant updates without reinstalling the app?',
-      a: 'Yes! The MyProfile mobile app is configured with Expo EAS Over-The-Air (OTA) updates on the "production" channel with runtime version 1.0.0. Whenever we publish new features (like updated chat or business tools), your app updates automatically in the background without needing a full re-download.'
+      a: 'Yes! The ProfileGO mobile app is configured with Expo EAS Over-The-Air (OTA) updates on the "production" channel with runtime version 1.0.0. Whenever we publish new features (like updated chat or business tools), your app updates automatically in the background without needing a full re-download.'
     },
     {
-      q: 'What is MyProfile and how is it different from a basic link-in-bio?',
-      a: 'Traditional link-in-bio tools are just static lists of hyperlinks. MyProfile is a complete digital business identity platform: it combines verified professional credentials, bookable service cards with transparent pricing, direct 1-on-1 real-time chat, 30-60 second video reels, 1-tap WhatsApp lead generation, instant vCard phonebook sync, and physical tabletop acrylic QR stands.'
+      q: 'What is ProfileGO and how is it different from a basic link-in-bio?',
+      a: 'Traditional link-in-bio tools are just static lists of hyperlinks. ProfileGO is a complete digital business identity platform: it combines verified professional credentials, bookable service cards with transparent pricing, direct 1-on-1 real-time chat, 30-60 second video reels, 1-tap WhatsApp lead generation, instant vCard phonebook sync, and physical tabletop acrylic QR stands.'
     },
     {
       q: 'Do my clients need to install an app to view my profile?',
@@ -355,7 +355,7 @@ const LandingPage = () => {
     },
     {
       q: 'Is my phone number safe from spammers and web scrapers?',
-      a: 'Yes! MyProfile utilizes cryptographic HMAC-SHA256 one-way hashing for phone discovery. Your raw phone number is never exposed in plain text in the HTML code or accessible to automated web crawlers. You have full privacy control.'
+      a: 'Yes! ProfileGO utilizes cryptographic HMAC-SHA256 one-way hashing for phone discovery. Your raw phone number is never exposed in plain text in the HTML code or accessible to automated web crawlers. You have full privacy control.'
     }
   ];
 
@@ -650,7 +650,7 @@ const LandingPage = () => {
                 <span>Official Expo EAS Release • v1.0.0</span>
               </div>
               <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-                Download the MyProfile Mobile App
+                Download the ProfileGO Mobile App
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto">
                 Take your business anywhere. Scan counter QR codes, receive instant push chat notifications from clients, browse video reels, and manage your rate cards directly from your Android phone.
@@ -672,7 +672,7 @@ const LandingPage = () => {
                   <QRCodeImage
                     value={APK_DOWNLOAD_URL}
                     size={224}
-                    alt="Scan to Open MyProfile on Google Play Store"
+                    alt="Scan to Open ProfileGO on Google Play Store"
                     className="w-48 h-48 sm:w-56 sm:h-56 object-contain"
                   />
                 </div>
@@ -682,7 +682,7 @@ const LandingPage = () => {
                     Instant Camera QR Scanner
                   </p>
                   <p className="text-[11px] text-slate-400 max-w-xs">
-                    Point your smartphone camera to open MyProfile directly on Google Play Store without typing any URL.
+                    Point your smartphone camera to open ProfileGO directly on Google Play Store without typing any URL.
                   </p>
                 </div>
 
@@ -872,7 +872,7 @@ const LandingPage = () => {
       </section>
 
       {/* ===================================================
-          4. 6 CORE FEATURES ("Why Choose MyProfile?")
+          4. 6 CORE FEATURES ("Why Choose ProfileGO?")
           =================================================== */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="text-center max-w-3xl mx-auto space-y-3">
@@ -881,7 +881,7 @@ const LandingPage = () => {
             <span>Platform Advantages</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-black text-white">
-            Why Choose MyProfile?
+            Why Choose ProfileGO?
           </h2>
           <p className="text-sm sm:text-base text-slate-400">
             Everything you need to turn visitors, walk-ins, and online followers into loyal, paying clients.
@@ -1063,7 +1063,7 @@ const LandingPage = () => {
               Featured Verified Professionals
             </h2>
             <p className="text-sm text-slate-400">
-              Explore real live portfolios and digital business cards powered by MyProfile
+              Explore real live portfolios and digital business cards powered by ProfileGO
             </p>
           </div>
           <Link
@@ -1130,7 +1130,7 @@ const LandingPage = () => {
         <div className="text-center space-y-3">
           <h2 className="text-3xl font-black text-white">Frequently Asked Questions</h2>
           <p className="text-sm text-slate-400">
-            Everything you need to know about MyProfile, the mobile app, tabletop QR stands, and verified identity.
+            Everything you need to know about ProfileGO, the mobile app, tabletop QR stands, and verified identity.
           </p>
         </div>
 

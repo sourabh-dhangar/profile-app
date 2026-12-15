@@ -3,11 +3,111 @@ const Profile = require('../models/Profile');
 const Section = require('../models/Section');
 const Reel = require('../models/Reel');
 const ProfileLookup = require('../models/ProfileLookup');
+const CoinTransaction = require('../models/CoinTransaction');
+const { createNotificationHelper } = require('./notificationController');
 const config = require('../config/env');
 const mailer = require('../config/mailer');
 const { generateToken } = require('../utils/jwt');
 const { hashPhone, normalizePhone } = require('../utils/crypto');
 const { generateQRCodeDataURL } = require('../utils/qr');
+const {
+  DEFAULT_SIGNUP_COINS,
+  REFERRAL_REWARD_COINS,
+  generateUniqueReferralCode,
+  buildReferralLink,
+  ensureUserEconomyInitialized,
+} = require('../utils/coins');
+
+/**
+ * Initialize default 25 coins + unique referral code on verified signup
+ * and credit +25 referral bonus to the referrer if a valid referralCode was provided.
+ */
+const applyRegistrationEconomyAndReferral = async (user, referralCodeInput) => {
+  if (!user || !user._id) return user;
+
+  if (typeof user.coins !== 'number') {
+    user.coins = DEFAULT_SIGNUP_COINS;
+  }
+  if (typeof user.totalCoinsEarned !== 'number') {
+    user.totalCoinsEarned = DEFAULT_SIGNUP_COINS;
+  }
+  if (typeof user.totalCoinsSpent !== 'number') {
+    user.totalCoinsSpent = 0;
+  }
+  if (!user.referralCode) {
+    user.referralCode = await generateUniqueReferralCode(user.name || user.email);
+  }
+  await user.save();
+
+  const hasSignupTx = await CoinTransaction.exists({
+    userId: user._id,
+    type: 'signup_bonus',
+  });
+  if (!hasSignupTx) {
+    await CoinTransaction.create({
+      userId: user._id,
+      type: 'signup_bonus',
+      amount: DEFAULT_SIGNUP_COINS,
+      balanceAfter: user.coins,
+      description: 'Welcome bonus: +25 default coins on joining MyProfile',
+    });
+  }
+
+  const cleanRef = typeof referralCodeInput === 'string' ? referralCodeInput.trim().toUpperCase() : '';
+  if (cleanRef && !user.referredBy) {
+    const referrer = await User.findOne({
+      referralCode: cleanRef,
+      isVerified: true,
+      accountStatus: 'active',
+    });
+
+    if (referrer && referrer._id.toString() !== user._id.toString()) {
+      await ensureUserEconomyInitialized(referrer);
+      user.referredBy = referrer._id;
+      await user.save();
+
+      const updatedReferrer = await User.findByIdAndUpdate(
+        referrer._id,
+        {
+          $inc: {
+            coins: REFERRAL_REWARD_COINS,
+            referralCount: 1,
+            totalCoinsEarned: REFERRAL_REWARD_COINS,
+          },
+        },
+        { new: true }
+      );
+
+      if (updatedReferrer) {
+        await CoinTransaction.create({
+          userId: referrer._id,
+          type: 'referral_reward',
+          amount: REFERRAL_REWARD_COINS,
+          balanceAfter: updatedReferrer.coins,
+          relatedUserId: user._id,
+          description: `Referral reward: +25 coins (${user.name || user.email} joined with your code)`,
+        });
+
+        try {
+          const newUserProfile = await Profile.findOne({ userId: user._id }).select('_id username name');
+          await createNotificationHelper({
+            recipientUserId: referrer._id,
+            actorProfileId: newUserProfile?._id || null,
+            type: 'referral',
+            title: 'Referral Bonus: +25 Coins! 🪙',
+            message: `${user.name || 'A friend'} joined using your referral link! You earned +25 coins to boost any post.`,
+            entityId: user._id,
+            entityType: 'User',
+          });
+        } catch (notifErr) {
+          console.log('Referral notification notice:', notifErr.message);
+        }
+      }
+    }
+  }
+
+  return user;
+};
 
 const isValidEmail = (email) => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim().toLowerCase());
@@ -17,6 +117,7 @@ const isValidEmail = (email) => {
  * Helper to construct standard authentication response with linked profile, sections, and reels
  */
 const buildAuthResponseData = async (user, fallbackProfileData = {}) => {
+  user = await ensureUserEconomyInitialized(user);
   let profile = await Profile.findOne({ userId: user._id });
 
   if (!profile) {
@@ -171,6 +272,12 @@ const buildAuthResponseData = async (user, fallbackProfileData = {}) => {
       isVerified: user.isVerified,
       accountStatus: user.accountStatus,
       mobile: user.mobile,
+      coins: user.coins ?? DEFAULT_SIGNUP_COINS,
+      referralCode: user.referralCode || '',
+      referralLink: buildReferralLink(user.referralCode || ''),
+      referralCount: user.referralCount || 0,
+      totalCoinsEarned: user.totalCoinsEarned ?? DEFAULT_SIGNUP_COINS,
+      totalCoinsSpent: user.totalCoinsSpent || 0,
     },
     profile: {
       id: profile._id,
@@ -355,6 +462,7 @@ const registerVerify = async (req, res, next) => {
       profileType,
       category,
       customCategory,
+      referralCode,
     } = req.body;
 
     if (!email || !otp || !password) {
@@ -378,8 +486,11 @@ const registerVerify = async (req, res, next) => {
       });
     }
 
-    const digitsOnly = mobile.replace(/\D/g, '');
-    if (digitsOnly.length < 10) {
+    const trimmedMobile = mobile.trim();
+    const digitsOnly = trimmedMobile.replace(/\D/g, '');
+    const isExact10 = /^\d{10}$/.test(digitsOnly);
+    const hasCountryPrefixWith10 = /^\+\d{1,3}/.test(trimmedMobile) && digitsOnly.length >= 11 && digitsOnly.length <= 13;
+    if (!isExact10 && !hasCountryPrefixWith10) {
       return res.status(400).json({
         success: false,
         message: 'Please enter a valid 10-digit mobile number.',
@@ -444,6 +555,7 @@ const registerVerify = async (req, res, next) => {
     if (name) user.name = name.trim();
     if (normalizedEmail === 'admin@myprofile.com') user.role = 'admin';
     await user.save();
+    await applyRegistrationEconomyAndReferral(user, referralCode);
 
     const authData = await buildAuthResponseData(user, {
       name: name || user.name,
@@ -863,9 +975,13 @@ const resetPassword = async (req, res, next) => {
 
     // Set new password (will be hashed by pre-save hook)
     user.password = newPassword;
+    const wasVerified = Boolean(user.isVerified);
     user.isVerified = true;
     user.otp = undefined;
     await user.save();
+    if (!wasVerified) {
+      await applyRegistrationEconomyAndReferral(user, req.body.referralCode);
+    }
 
     return res.status(200).json({
       success: true,
@@ -882,18 +998,25 @@ const resetPassword = async (req, res, next) => {
  */
 const getMe = async (req, res, next) => {
   try {
-    const profile = await Profile.findOne({ userId: req.user._id });
+    const syncedUser = await ensureUserEconomyInitialized(req.user);
+    const profile = await Profile.findOne({ userId: syncedUser._id });
     res.status(200).json({
       success: true,
       data: {
         user: {
-          id: req.user._id,
-          email: req.user.email,
-          name: req.user.name || profile?.name,
-          role: req.user.role,
-          isVerified: req.user.isVerified,
-          accountStatus: req.user.accountStatus,
-          mobile: req.user.mobile,
+          id: syncedUser._id,
+          email: syncedUser.email,
+          name: syncedUser.name || profile?.name,
+          role: syncedUser.role,
+          isVerified: syncedUser.isVerified,
+          accountStatus: syncedUser.accountStatus,
+          mobile: syncedUser.mobile,
+          coins: syncedUser.coins ?? DEFAULT_SIGNUP_COINS,
+          referralCode: syncedUser.referralCode || '',
+          referralLink: buildReferralLink(syncedUser.referralCode || ''),
+          referralCount: syncedUser.referralCount || 0,
+          totalCoinsEarned: syncedUser.totalCoinsEarned ?? DEFAULT_SIGNUP_COINS,
+          totalCoinsSpent: syncedUser.totalCoinsSpent || 0,
         },
         profile,
       },
@@ -930,7 +1053,10 @@ const requestOtp = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: 'OTP sent successfully',
-      data: { mobile: normalized },
+      data: {
+        mobile: normalized,
+        ...(config.otpMode === 'dev' ? { devOtp: '123456' } : {}),
+      },
     });
   } catch (err) {
     next(err);
@@ -973,9 +1099,13 @@ const verifyOtp = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Invalid OTP code' });
     }
 
+    const wasVerified = Boolean(user.isVerified);
     user.isVerified = true;
     user.otp = undefined;
     await user.save();
+    if (!wasVerified) {
+      await applyRegistrationEconomyAndReferral(user, req.body.referralCode);
+    }
 
     const authData = await buildAuthResponseData(user);
     return res.status(200).json({ success: true, message: 'Authentication successful', data: authData });

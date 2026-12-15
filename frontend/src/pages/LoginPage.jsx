@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
 import {
@@ -18,6 +18,7 @@ import {
   Phone,
   MapPin,
   FileText,
+  Gift,
 } from 'lucide-react';
 
 const PROFILE_TYPES = [
@@ -33,8 +34,12 @@ const PROFILE_TYPES = [
 ];
 
 const LoginPage = () => {
+  const { referralCode: paramReferralCode } = useParams();
+  const [searchParams] = useSearchParams();
+  const initialRef = (paramReferralCode || searchParams.get('ref') || '').trim().toUpperCase();
+
   // Mode: 'signin' | 'register' | 'forgot'
-  const [mode, setMode] = useState('signin');
+  const [mode, setMode] = useState(initialRef ? 'register' : 'signin');
   // Sign-in method: 'password' | 'otp'
   const [signinMethod, setSigninMethod] = useState('password');
   // Step for multi-step flows: 1 = email/details, 2 = OTP & password
@@ -52,6 +57,9 @@ const LoginPage = () => {
   const [profileType, setProfileType] = useState('Creator');
   const [otp, setOtp] = useState('');
   const [ageConfirmed, setAgeConfirmed] = useState(true);
+  const [referralCode, setReferralCode] = useState(initialRef);
+  const [referralInfo, setReferralInfo] = useState(null);
+  const [checkingReferral, setCheckingReferral] = useState(false);
 
   // UI states
   const [showPassword, setShowPassword] = useState(false);
@@ -62,6 +70,33 @@ const LoginPage = () => {
 
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  const validateRefCode = async (code) => {
+    const clean = String(code || '').trim().toUpperCase();
+    if (clean.length < 5) {
+      setReferralInfo(null);
+      return;
+    }
+    setCheckingReferral(true);
+    try {
+      const res = await api.get(`/coins/referral/${encodeURIComponent(clean)}`);
+      if (res.data?.success) {
+        setReferralInfo(res.data.data);
+      }
+    } catch (e) {
+      setReferralInfo(null);
+    } finally {
+      setCheckingReferral(false);
+    }
+  };
+
+  useEffect(() => {
+    if (initialRef) {
+      setMode('register');
+      setReferralCode(initialRef);
+      validateRefCode(initialRef);
+    }
+  }, [initialRef]);
 
   const resetMessages = () => {
     setError('');
@@ -292,8 +327,8 @@ const LoginPage = () => {
     resetMessages();
 
     const cleanMobile = (mobile || '').replace(/\D/g, '');
-    if (!cleanMobile || cleanMobile.length < 10) {
-      setError('Mobile number is compulsory. Please enter a valid 10-digit mobile number.');
+    if (cleanMobile.length !== 10) {
+      setError('Please enter a valid 10-digit mobile number.');
       return;
     }
 
@@ -309,6 +344,7 @@ const LoginPage = () => {
         profileType,
         bio: bio.trim(),
         city: city.trim(),
+        referralCode: referralCode.trim().toUpperCase(),
       });
 
       if (res.data.success) {
@@ -422,19 +458,14 @@ const LoginPage = () => {
         
         {/* Header Icon & Title */}
         <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center mb-3">
-            {mode === 'signin' && <Lock className="w-6 h-6" />}
-            {mode === 'register' && (
-              step === 1 ? <User className="w-6 h-6" /> :
-              step === 2 ? <ShieldCheck className="w-6 h-6" /> :
-              step === 3 ? <KeyRound className="w-6 h-6" /> :
-              <Sparkles className="w-6 h-6" />
-            )}
-            {mode === 'forgot' && <KeyRound className="w-6 h-6" />}
-          </div>
+          <img
+            src="/logo-mark.png"
+            alt="ProfileGO"
+            className="w-14 h-14 rounded-2xl mx-auto mb-3 object-cover ring-2 ring-amber-400/50 shadow-lg shadow-amber-500/20"
+          />
 
           <h2 className="text-2xl font-extrabold text-white tracking-tight">
-            {mode === 'signin' && 'Sign in to MyProfile'}
+            {mode === 'signin' && 'Sign in to ProfileGO'}
             {mode === 'register' && (
               step === 1 ? 'Create Your Creator Profile' :
               step === 2 ? 'Verify Email Code (OTP)' :
@@ -859,6 +890,44 @@ const LoginPage = () => {
               </select>
             </div>
 
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Referral Code (Optional)
+                </label>
+                <span className="text-[11px] font-bold text-amber-400">
+                  🎁 +25 Free Welcome Coins
+                </span>
+              </div>
+              <div className="relative rounded-xl border border-slate-700 bg-slate-900 focus-within:border-emerald-500 transition-colors">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                  <Gift className="w-4 h-4 text-amber-400" />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Enter code (e.g. MYP123AB)"
+                  value={referralCode}
+                  onChange={(e) => {
+                    const clean = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+                    setReferralCode(clean);
+                    validateRefCode(clean);
+                  }}
+                  className="w-full pl-10 pr-4 py-3 bg-transparent text-white text-sm font-mono tracking-wider placeholder:font-sans placeholder:normal-case placeholder:tracking-normal focus:outline-none placeholder-slate-500 uppercase"
+                />
+              </div>
+              {checkingReferral ? (
+                <p className="text-[11px] text-slate-400 mt-1">Checking referral code...</p>
+              ) : referralInfo?.valid ? (
+                <p className="text-[11px] text-emerald-400 font-semibold mt-1">
+                  ✓ Referral applied: {referralInfo.referrerName} earns +25 coins when you join!
+                </p>
+              ) : referralCode.length >= 5 && referralInfo && !referralInfo.valid ? (
+                <p className="text-[11px] text-amber-400 mt-1">
+                  Referral code not found (you still get 25 default coins!)
+                </p>
+              ) : null}
+            </div>
+
             <div className="flex items-start space-x-2 pt-1">
               <input
                 id="age-consent"
@@ -1053,7 +1122,7 @@ const LoginPage = () => {
                   maxLength={10}
                   placeholder="9876543210"
                   value={mobile}
-                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
+                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   className="w-full px-3.5 py-3 bg-transparent text-white text-sm focus:outline-none placeholder-slate-500 tracking-wide font-mono"
                   required
                   autoFocus

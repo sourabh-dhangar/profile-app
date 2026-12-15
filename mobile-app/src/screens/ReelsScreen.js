@@ -78,6 +78,9 @@ function ReelMediaItem({
   }, [isMuted]);
 
   if (itemIsPhoto) {
+    if (!coverUri) {
+      return <View style={[styles.reelImage, { backgroundColor: '#0f172a' }]} />;
+    }
     return (
       <Image
         source={{ uri: coverUri }}
@@ -157,6 +160,9 @@ export default function ReelsScreen({
   isAdmin = false,
   initialReelId = null,
   onConsumeInitialReelId,
+  userCoins = 25,
+  onOpenWallet,
+  onRequestBoost,
 }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -289,9 +295,10 @@ export default function ReelsScreen({
     }
   };
 
-  // Check follow status when active reel changes
+  // Check follow status when active reel changes (skip local demo fallback items)
   useEffect(() => {
-    if (creatorUsername && authToken && !isOwnReel) {
+    const isDemoReel = currentReel?.isDemo || String(currentReel?._id || '').startsWith('demo');
+    if (creatorUsername && authToken && !isOwnReel && !isDemoReel) {
       checkFollowStatus(authToken, creatorUsername).then((res) => {
         if (res?.success) {
           setFollowMap((prev) => ({ ...prev, [creatorUsername]: res.data?.isFollowing }));
@@ -513,7 +520,7 @@ export default function ReelsScreen({
     const reelShareUrl = id
       ? `https://myprofile-official-web.vercel.app/reels?reelId=${id}`
       : `https://myprofile-official-web.vercel.app/p/${creator}`;
-    const shareMessage = `Check out this ${isPhoto ? 'photo reel' : 'reel'} by @${creator} on MyProfile: "${reel?.caption || 'Showcase'}"\n\n${reelShareUrl}`;
+    const shareMessage = `Check out this ${isPhoto ? 'photo reel' : 'reel'} by @${creator} on ProfileGO: "${reel?.caption || 'Showcase'}"\n\n${reelShareUrl}`;
 
     try {
       if (id) {
@@ -794,6 +801,24 @@ export default function ReelsScreen({
 
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <TouchableOpacity
+                          style={styles.topCoinPill}
+                          onPress={() => {
+                            if (authToken) {
+                              onOpenWallet?.();
+                            } else {
+                              onShowToast?.('Sign up & get 25 free coins to boost any post! 🪙', 'info');
+                              onNavigateToAuth?.();
+                            }
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={styles.topCoinIcon}>🪙</Text>
+                          <Text style={styles.topCoinText}>
+                            {authToken ? userCoins : '25 Free'}
+                          </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
                           style={styles.cardMuteBtn}
                           onPress={() => setIsMuted((m) => !m)}
                           activeOpacity={0.8}
@@ -870,6 +895,27 @@ export default function ReelsScreen({
                         <Text style={styles.actionCount}>Share</Text>
                       </TouchableOpacity>
 
+                      {/* Boost Button (works on own OR other creators' reels/posts) */}
+                      <TouchableOpacity
+                        style={[
+                          styles.actionBtn,
+                          styles.boostActionBtn,
+                          item.isBoosted && styles.boostActionBtnActive,
+                        ]}
+                        onPress={() => onRequestBoost && onRequestBoost(item)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.actionIcon}>🚀</Text>
+                        <Text
+                          style={[
+                            styles.actionCount,
+                            { color: '#fbbf24', fontWeight: '900' },
+                          ]}
+                        >
+                          {(item.boostCount || 0) > 0 ? `${item.boostCount}` : 'Boost'}
+                        </Text>
+                      </TouchableOpacity>
+
                       {/* Profile Quick Jump */}
                       {Boolean(itemCreatorUsername) && (
                         <TouchableOpacity
@@ -894,10 +940,21 @@ export default function ReelsScreen({
 
                     {/* Bottom Drawer (Creator info & Caption) */}
                     <View style={styles.bottomDrawer}>
-                      {/* Master Pitch Golden Pinned Badge */}
-                      {Boolean(item.isPinned) && (
-                        <View style={styles.masterPitchBadge}>
-                          <Text style={styles.masterPitchBadgeText}>📌 MASTER PITCH</Text>
+                      {/* Master Pitch & Boosted Badges */}
+                      {(Boolean(item.isPinned) || Boolean(item.isBoosted)) && (
+                        <View style={styles.badgesRow}>
+                          {Boolean(item.isPinned) && (
+                            <View style={styles.masterPitchBadge}>
+                              <Text style={styles.masterPitchBadgeText}>📌 MASTER PITCH</Text>
+                            </View>
+                          )}
+                          {Boolean(item.isBoosted) && (
+                            <View style={styles.boostedBadge}>
+                              <Text style={styles.boostedBadgeText}>
+                                🚀 BOOSTED{(item.boostCount || 0) > 1 ? ` ×${item.boostCount}` : ''}
+                              </Text>
+                            </View>
+                          )}
                         </View>
                       )}
 
@@ -2154,5 +2211,53 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     backgroundColor: '#ffffff',
+  },
+  topCoinPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(245, 158, 11, 0.22)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.55)',
+    gap: 4,
+  },
+  topCoinIcon: {
+    fontSize: 11,
+  },
+  topCoinText: {
+    color: '#fbbf24',
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  boostActionBtn: {
+    borderColor: 'rgba(245, 158, 11, 0.45)',
+    backgroundColor: 'rgba(245, 158, 11, 0.16)',
+  },
+  boostActionBtnActive: {
+    backgroundColor: 'rgba(245, 158, 11, 0.34)',
+    borderColor: '#fbbf24',
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+  },
+  boostedBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(245, 158, 11, 0.24)',
+    borderWidth: 1,
+    borderColor: '#fbbf24',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  boostedBadgeText: {
+    color: '#fde68a',
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.4,
   },
 });

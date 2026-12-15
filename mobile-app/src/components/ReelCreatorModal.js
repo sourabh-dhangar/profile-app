@@ -14,6 +14,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { normalizeMediaUrl, isGoogleDriveUrl } from '../utils/media';
 import { uploadToCloudinary } from '../services/cloudinary';
+import { useAppTheme } from '../theme';
 
 const QUICK_HASHTAGS = [
   '#trending',
@@ -33,6 +34,7 @@ export default function ReelCreatorModal({
   initialReel = null,
   onShowToast,
 }) {
+  const { isLight, colors } = useAppTheme();
   const isEditMode = Boolean(initialReel && initialReel._id);
 
   const [mediaType, setMediaType] = useState('video'); // 'video' | 'image'
@@ -532,7 +534,7 @@ export default function ReelCreatorModal({
                 {showUrlInput && (
                   <View style={{ marginTop: 8 }}>
                     <TextInput
-                      style={styles.inputField}
+                      style={[styles.inputField, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: colors.text }]}
                       value={mediaType === 'image' ? imageUrl : videoUrl}
                       onChangeText={mediaType === 'image' ? setImageUrl : setVideoUrl}
                       placeholder={
@@ -562,7 +564,7 @@ export default function ReelCreatorModal({
               <Text style={styles.charCount}>{caption.length} / 300</Text>
             </View>
             <TextInput
-              style={[styles.inputField, styles.captionInput]}
+              style={[styles.inputField, styles.captionInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: colors.text }]}
               value={caption}
               onChangeText={setCaption}
               placeholder={

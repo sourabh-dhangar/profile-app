@@ -21,6 +21,17 @@ const searchByPhone = async (req, res, next) => {
       });
     }
 
+    const trimmedPhone = String(phone).trim();
+    const rawDigits = trimmedPhone.replace(/\D/g, '');
+    const isExact10 = rawDigits.length === 10;
+    const hasCountryPrefixWith10 = /^\+\d{1,3}/.test(trimmedPhone) && rawDigits.length >= 11 && rawDigits.length <= 13;
+    if (!isExact10 && !hasCountryPrefixWith10) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid 10-digit mobile number',
+      });
+    }
+
     const hashed = hashPhone(phone, countryCode);
 
     // Collect all lookup entries for this hashedPhone
@@ -50,35 +61,22 @@ const searchByPhone = async (req, res, next) => {
       lookupProfiles.forEach(addCandidate);
     }
 
-    // Dynamic matching by last 10 digits across Profile fields & User.mobile
+    // Dynamic matching restricted strictly to profiles with explicit allowDiscovery opt-in
     const cleanDigits = phone.replace(/[^0-9]/g, '').slice(-10);
-    if (cleanDigits.length === 10) {
+    if (cleanDigits.length === 10 && allowedLookupProfileIds.length > 0) {
       const phonePattern = cleanDigits.split('').map(escapeRegex).join('[\\s\\-]*');
       const digitRegex = new RegExp(`${phonePattern}$`);
 
-      const profileMatches = await Profile.find({
+      const optedInProfiles = await Profile.find({
+        _id: { $in: allowedLookupProfileIds },
+        status: 'published',
         $or: [
           { 'contactDetails.phone': { $regex: digitRegex } },
           { 'contactDetails.whatsapp': { $regex: digitRegex } },
           { 'businessDetails.whatsappNumber': { $regex: digitRegex } },
         ],
-        status: 'published',
       }).populate('userId', 'accountStatus');
-      profileMatches.forEach(addCandidate);
-
-      const matchedUsers = await User.find({
-        mobile: { $regex: digitRegex },
-        accountStatus: 'active',
-      })
-        .select('_id')
-        .lean();
-      if (matchedUsers.length > 0) {
-        const userProfiles = await Profile.find({
-          userId: { $in: matchedUsers.map((u) => u._id) },
-          status: 'published',
-        }).populate('userId', 'accountStatus');
-        userProfiles.forEach(addCandidate);
-      }
+      optedInProfiles.forEach(addCandidate);
     }
 
     // Also verify any dynamic matches haven't individually opted out in ProfileLookup

@@ -38,8 +38,8 @@ export default function QRCodeShareModal({
   const handleShare = async () => {
     try {
       await Share.share({
-        title: `${name} on MyProfile`,
-        message: `Connect with ${name} (@${username}) on MyProfile: ${profileUrl}`,
+        title: `${name} on ProfileGO`,
+        message: `Connect with ${name} (@${username}) on ProfileGO: ${profileUrl}`,
         url: profileUrl,
       });
     } catch (err) {

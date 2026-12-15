@@ -11,6 +11,7 @@ const {
   recordView,
   likeReel,
   shareReel,
+  boostReel,
   deleteReel,
   addComment,
   getComments,
@@ -48,6 +49,7 @@ router.post('/:id/like', optionalAuth, likeReel);
 router.post('/:id/share', optionalAuth, shareReel);
 router.post('/:id/bookmark', authenticate, toggleBookmark);
 router.post('/:id/pin', authenticate, togglePinReel);
+router.post('/:id/boost', authenticate, boostReel);
 
 // Authenticated endpoints
 router.post('/', authenticate, reelUploader.single('video'), createReel);

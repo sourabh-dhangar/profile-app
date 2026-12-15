@@ -198,3 +198,52 @@ export const clearAuthSession = async () => {
     }
   } catch (e) {}
 };
+
+const THEME_FILE_NAME = 'profilego_theme_mode.txt';
+
+export const saveThemeMode = async (mode) => {
+  const normalized = mode === 'light' ? 'light' : 'dark';
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem('profilego_mobile_theme', normalized);
+    }
+  } catch (e) {}
+
+  try {
+    const fs = getFileSystemModule();
+    if (fs && fs.writeAsStringAsync) {
+      const dir = fs.documentDirectory || fs.cacheDirectory;
+      if (dir) {
+        await fs.writeAsStringAsync(`${dir}${THEME_FILE_NAME}`, normalized);
+      }
+    }
+  } catch (e) {}
+};
+
+export const loadThemeMode = async () => {
+  try {
+    const fs = getFileSystemModule();
+    if (fs && fs.readAsStringAsync) {
+      const dir = fs.documentDirectory || fs.cacheDirectory;
+      if (dir) {
+        const uri = `${dir}${THEME_FILE_NAME}`;
+        if (fs.getInfoAsync) {
+          const info = await fs.getInfoAsync(uri);
+          if (info.exists) {
+            const val = (await fs.readAsStringAsync(uri)).trim();
+            if (val === 'light' || val === 'dark') return val;
+          }
+        }
+      }
+    }
+  } catch (e) {}
+
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const val = window.localStorage.getItem('profilego_mobile_theme');
+      if (val === 'light' || val === 'dark') return val;
+    }
+  } catch (e) {}
+
+  return 'dark';
+};

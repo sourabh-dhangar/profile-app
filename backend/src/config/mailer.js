@@ -42,14 +42,19 @@ const parseFromAddress = (fromStr) => {
   if (match) {
     return { name: match[1].trim().replace(/^"|"$/g, ''), email: match[2].trim() };
   }
-  return { name: 'MyProfile', email: String(fromStr || '').trim() };
+  return { name: 'ProfileGO', email: String(fromStr || '').trim() };
 };
 
 /**
  * Fast HTTP transactional email dispatch (Resend / Brevo) with Nodemailer SMTP fallback
  */
 const sendMail = async ({ to, subject, html, text }) => {
-  const fromAddress = config.smtp?.from || 'MyProfile <noreply@myprofile.com>';
+  if (config.otpMode === 'dev' && process.env.NODE_ENV === 'test') {
+    console.log(`📧 [Dev/Test Mode] Skipped SMTP dispatch to ${to}`);
+    return { success: true, mode: 'dev-test' };
+  }
+
+  const fromAddress = config.smtp?.from || 'ProfileGO <noreply@myprofile.com>';
   const replyTo = config.smtp?.replyTo || parseFromAddress(fromAddress).email;
 
   // 1. Prefer Resend HTTP API if configured (sub-second delivery)
@@ -87,7 +92,7 @@ const sendMail = async ({ to, subject, html, text }) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        sender: { name: sender.name || 'MyProfile', email: sender.email },
+        sender: { name: sender.name || 'ProfileGO', email: sender.email },
         to: [{ email: to }],
         replyTo: { email: replyTo },
         subject,
@@ -123,8 +128,15 @@ const sendMail = async ({ to, subject, html, text }) => {
       return { success: true, mode: 'smtp', messageId: info.messageId };
     } catch (sendError) {
       console.warn(`⚠️ [Nodemailer] SMTP send error: ${sendError.message}`);
+      if (config.otpMode === 'dev') {
+        return { success: true, mode: 'dev-fallback' };
+      }
       throw new Error(`Failed to deliver email to ${to}: ${sendError.message}`);
     }
+  }
+
+  if (config.otpMode === 'dev') {
+    return { success: true, mode: 'dev-noop' };
   }
 
   throw new Error('Email service is not configured. Set RESEND_API_KEY, BREVO_API_KEY, or SMTP settings.');
@@ -134,8 +146,8 @@ const sendMail = async ({ to, subject, html, text }) => {
  * Send 6-Digit Email Registration Verification Code
  */
 const sendRegistrationOtp = async (email, otp) => {
-  const subject = `${otp} is your MyProfile verification code`;
-  const text = `Welcome to MyProfile!\n\nYour 6-digit registration verification code is: ${otp}\n\nThis code will expire in 10 minutes. If you did not request this, please ignore this email.`;
+  const subject = `${otp} is your ProfileGO verification code`;
+  const text = `Welcome to ProfileGO!\n\nYour 6-digit registration verification code is: ${otp}\n\nThis code will expire in 10 minutes. If you did not request this, please ignore this email.`;
 
   const html = `
     <!DOCTYPE html>
@@ -158,7 +170,7 @@ const sendRegistrationOtp = async (email, otp) => {
     </head>
     <body>
       <div class="card">
-        <div class="brand">✨ MyProfile Platform</div>
+        <div class="brand">✨ ProfileGO — My Website • My Identity</div>
         <h1>Verify your email address</h1>
         <p>Thank you for starting your creator journey. Please use the verification code below to complete your account setup and publish your digital profile:</p>
         
@@ -170,7 +182,7 @@ const sendRegistrationOtp = async (email, otp) => {
         <p>If you did not request this account registration, you can safely ignore this email.</p>
         
         <div class="footer">
-          &copy; ${new Date().getFullYear()} MyProfile. Empowering digital identities & creators worldwide.
+          &copy; ${new Date().getFullYear()} ProfileGO. Empowering digital identities & creators worldwide.
         </div>
       </div>
     </body>
@@ -184,8 +196,8 @@ const sendRegistrationOtp = async (email, otp) => {
  * Send 6-Digit Password Reset OTP
  */
 const sendPasswordResetOtp = async (email, otp) => {
-  const subject = `${otp} is your MyProfile password reset code`;
-  const text = `Reset your MyProfile password\n\nYour 6-digit password reset code is: ${otp}\n\nThis code will expire in 10 minutes. If you did not request a password reset, please secure your account immediately.`;
+  const subject = `${otp} is your ProfileGO password reset code`;
+  const text = `Reset your ProfileGO password\n\nYour 6-digit password reset code is: ${otp}\n\nThis code will expire in 10 minutes. If you did not request a password reset, please secure your account immediately.`;
 
   const html = `
     <!DOCTYPE html>
@@ -209,9 +221,9 @@ const sendPasswordResetOtp = async (email, otp) => {
     </head>
     <body>
       <div class="card">
-        <div class="brand">🔒 MyProfile Security</div>
+        <div class="brand">🔒 ProfileGO Security</div>
         <h1>Password Reset Request</h1>
-        <p>We received a request to reset the password for your MyProfile account. Use the code below to set a new password:</p>
+        <p>We received a request to reset the password for your ProfileGO account. Use the code below to set a new password:</p>
         
         <div class="otp-box">
           <div class="otp-code">${otp}</div>
@@ -223,7 +235,7 @@ const sendPasswordResetOtp = async (email, otp) => {
         </div>
         
         <div class="footer">
-          &copy; ${new Date().getFullYear()} MyProfile. Empowering digital identities & creators worldwide.
+          &copy; ${new Date().getFullYear()} ProfileGO. Empowering digital identities & creators worldwide.
         </div>
       </div>
     </body>
@@ -237,8 +249,8 @@ const sendPasswordResetOtp = async (email, otp) => {
  * Send 6-Digit Login OTP
  */
 const sendLoginOtp = async (email, otp) => {
-  const subject = `${otp} is your MyProfile login code`;
-  const text = `Sign in to MyProfile\n\nYour 6-digit login code is: ${otp}\n\nThis code will expire in 10 minutes. If you did not request this, please ignore this email.`;
+  const subject = `${otp} is your ProfileGO login code`;
+  const text = `Sign in to ProfileGO\n\nYour 6-digit login code is: ${otp}\n\nThis code will expire in 10 minutes. If you did not request this, please ignore this email.`;
 
   const html = `
     <!DOCTYPE html>
@@ -261,9 +273,9 @@ const sendLoginOtp = async (email, otp) => {
     </head>
     <body>
       <div class="card">
-        <div class="brand">✨ MyProfile</div>
+        <div class="brand">✨ ProfileGO</div>
         <h1>Your Login Code</h1>
-        <p>Use the 6-digit one-time code below to sign in to your MyProfile account:</p>
+        <p>Use the 6-digit one-time code below to sign in to your ProfileGO account:</p>
         
         <div class="otp-box">
           <div class="otp-code">${otp}</div>
@@ -275,7 +287,7 @@ const sendLoginOtp = async (email, otp) => {
         </p>
         
         <div class="footer">
-          &copy; ${new Date().getFullYear()} MyProfile. Empowering digital identities & creators worldwide.
+          &copy; ${new Date().getFullYear()} ProfileGO. Empowering digital identities & creators worldwide.
         </div>
       </div>
     </body>

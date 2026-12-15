@@ -12,11 +12,11 @@ const PrivacyPolicyPage = () => {
           </div>
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Privacy Policy & Data Safety</h1>
-            <p className="text-xs sm:text-sm text-slate-400">Effective Date: October 31, 2026 • MyProfile Platform</p>
+            <p className="text-xs sm:text-sm text-slate-400">Effective Date: October 31, 2026 • ProfileGO Platform</p>
           </div>
         </div>
         <p className="text-sm text-slate-300 leading-relaxed">
-          Welcome to <strong>MyProfile</strong> ("we", "our", or "us"). We provide an interactive creator and professional digital identity platform, including web applications and mobile apps built with Expo. This Privacy Policy outlines how your personal data, media, and profile details are collected, stored, processed, and safeguarded in full compliance with Google Play Developer Policies and global privacy standards.
+          Welcome to <strong>ProfileGO</strong> ("we", "our", or "us"). We provide an interactive creator and professional digital identity platform, including web applications and mobile apps built with Expo. This Privacy Policy outlines how your personal data, media, and profile details are collected, stored, processed, and safeguarded in full compliance with Google Play Developer Policies and global privacy standards.
         </p>
       </div>
 
@@ -67,7 +67,7 @@ const PrivacyPolicyPage = () => {
         <section className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6">
           <h2 className="text-base font-bold text-white mb-2">4. Third-Party Services</h2>
           <p className="text-slate-300 mb-2">
-            To provide reliable cloud functionality, MyProfile interfaces with trusted enterprise service providers:
+            To provide reliable cloud functionality, ProfileGO interfaces with trusted enterprise service providers:
           </p>
           <ul className="space-y-1.5 list-disc list-inside text-slate-300">
             <li><strong>MongoDB Atlas:</strong> Encrypted database cluster hosting user account records and profile data.</li>
@@ -119,7 +119,7 @@ const PrivacyPolicyPage = () => {
 
       <div className="mt-8 pt-6 border-t border-slate-800 text-center">
         <Link to="/" className="text-xs text-emerald-400 hover:text-emerald-300 font-semibold">
-          ← Return to MyProfile Homepage
+          ← Return to ProfileGO Homepage
         </Link>
       </div>
     </div>

@@ -14,7 +14,7 @@ import {
   Share,
   Platform,
 } from 'react-native';
-import { COLORS, THEME_ACCENTS } from '../theme';
+import { COLORS, THEME_ACCENTS, useAppTheme } from '../theme';
 import { getVCardUrl, fetchProfileQR, getQRCodeUrl } from '../services/api';
 import { normalizeMediaUrl } from '../utils/media';
 import SafeVideoPlayer from '../components/SafeVideoPlayer';
@@ -241,7 +241,12 @@ export default function ProfileScreen({
   onMarkAllNotificationsRead,
   onTogglePinReel,
   onVouchSkill,
+  userCoins = 25,
+  referralCode = '',
+  onOpenWallet,
+  onRequestBoost,
 }) {
+  const { isLight, colors: appColors } = useAppTheme();
   const profile = profileData?.profile || {};
   const sections = profileData?.sections || [];
   const reels = profileData?.reels || [];
@@ -459,8 +464,8 @@ export default function ProfileScreen({
     const url = `https://myprofile-official-web.vercel.app/p/${profile.username}`;
     try {
       await Share.share({
-        title: `${profile.name || 'User'} on MyProfile`,
-        message: `Connect with ${profile.name || 'User'} (@${profile.username}) on MyProfile: ${url}`,
+        title: `${profile.name || 'User'} on ProfileGO`,
+        message: `Connect with ${profile.name || 'User'} (@${profile.username}) on ProfileGO: ${url}`,
         url,
       });
     } catch (e) {}
@@ -1090,13 +1095,13 @@ export default function ProfileScreen({
     const reelShareUrl = reelId
       ? `https://myprofile-official-web.vercel.app/reels?reelId=${reelId}`
       : `https://myprofile-official-web.vercel.app/p/${profile.username}`;
-    const shareMessage = `Check out this reel by @${profile.username} on MyProfile: "${reel?.caption || 'Showcase'}"\n\n${reelShareUrl}`;
+    const shareMessage = `Check out this reel by @${profile.username} on ProfileGO: "${reel?.caption || 'Showcase'}"\n\n${reelShareUrl}`;
 
     try {
       if (Platform.OS === 'web') {
         if (typeof navigator !== 'undefined' && navigator.share) {
           await navigator.share({
-            title: `${profile.name} on MyProfile`,
+            title: `${profile.name} on ProfileGO`,
             text: reel?.caption || `Check out this reel by @${profile.username}`,
             url: reelShareUrl,
           });
@@ -1106,7 +1111,7 @@ export default function ProfileScreen({
         }
       } else {
         await Share.share({
-          title: `${profile.name}'s Reel on MyProfile`,
+          title: `${profile.name}'s Reel on ProfileGO`,
           message: shareMessage,
           url: reelShareUrl,
         });
@@ -1166,7 +1171,7 @@ export default function ProfileScreen({
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isLight && { backgroundColor: appColors.background }]}>
       {(!isOwner || isPreviewingWebsite) ? (
         <ProfileWebsiteView
           profile={profile}
@@ -1192,7 +1197,7 @@ export default function ProfileScreen({
         />
       ) : (
         <ScrollView
-          style={styles.container}
+          style={[styles.container, isLight && { backgroundColor: appColors.background }]}
           contentContainerStyle={styles.contentContainer}
           showsVerticalScrollIndicator={false}
         >
@@ -1224,7 +1229,7 @@ export default function ProfileScreen({
           <View style={styles.siteUrlPill}>
             <Text style={styles.siteLockIcon}>🔒</Text>
             <Text style={styles.siteUrlText} numberOfLines={1}>
-              myprofile.app/@{profile.username}
+              profilego.app/@{profile.username}
             </Text>
             <View style={[styles.liveSiteBadge, { backgroundColor: theme.badgeBg, borderColor: theme.badgeBorder }]}>
               <Text style={[styles.liveSiteText, { color: theme.primary }]}>SITE</Text>
@@ -1244,12 +1249,12 @@ export default function ProfileScreen({
 
       {/* 3. Owner Status & Management Strip */}
       {isOwner && (
-        <View style={styles.ownerControlStrip}>
+        <View style={[styles.ownerControlStrip, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.1)' }]}>
           {/* Top Row: Verification Badge & Edit ID */}
           <View style={styles.ownerHeaderRow}>
             <View style={styles.ownerStatusRow}>
               <View style={styles.ownerDot} />
-              <Text style={styles.ownerStatusText} numberOfLines={1}>
+              <Text style={[styles.ownerStatusText, isLight && { color: '#0f172a' }]} numberOfLines={1}>
                 MY VERIFIED ID ({currentUser?.user?.mobile || 'Active'})
               </Text>
             </View>
@@ -1274,6 +1279,7 @@ export default function ProfileScreen({
             <TouchableOpacity
               style={[
                 styles.ownerInquiriesBtn,
+                isLight && { backgroundColor: '#f1f5f9', borderColor: 'rgba(15, 23, 42, 0.1)' },
                 unreadNotificationsCount > 0 && styles.ownerNotificationsBtnActive,
               ]}
               onPress={() => {
@@ -1286,7 +1292,8 @@ export default function ProfileScreen({
               <Text
                 style={[
                   styles.ownerInquiriesText,
-                  unreadNotificationsCount > 0 && { color: '#38bdf8', fontWeight: '800' },
+                  isLight && { color: '#334155' },
+                  unreadNotificationsCount > 0 && { color: isLight ? '#0284c7' : '#38bdf8', fontWeight: '800' },
                 ]}
                 numberOfLines={1}
               >
@@ -1300,6 +1307,7 @@ export default function ProfileScreen({
             <TouchableOpacity
               style={[
                 styles.ownerInquiriesBtn,
+                isLight && { backgroundColor: '#f1f5f9', borderColor: 'rgba(15, 23, 42, 0.1)' },
                 unreadInquiriesCount > 0 && styles.ownerInquiriesBtnActive,
               ]}
               onPress={() => setIsInboxModalVisible(true)}
@@ -1309,7 +1317,8 @@ export default function ProfileScreen({
               <Text
                 style={[
                   styles.ownerInquiriesText,
-                  unreadInquiriesCount > 0 && { color: '#fbbf24', fontWeight: '800' },
+                  isLight && { color: '#334155' },
+                  unreadInquiriesCount > 0 && { color: isLight ? '#d97706' : '#fbbf24', fontWeight: '800' },
                 ]}
                 numberOfLines={1}
               >
@@ -1319,12 +1328,12 @@ export default function ProfileScreen({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.ownerInquiriesBtn}
+              style={[styles.ownerInquiriesBtn, isLight && { backgroundColor: '#f1f5f9', borderColor: 'rgba(15, 23, 42, 0.1)' }]}
               onPress={() => setIsPreviewingWebsite(true)}
               activeOpacity={0.8}
             >
               <Text style={styles.ownerInquiriesEmoji}>🌐</Text>
-              <Text style={styles.ownerInquiriesText} numberOfLines={1}>
+              <Text style={[styles.ownerInquiriesText, isLight && { color: '#334155' }]} numberOfLines={1}>
                 Website View
               </Text>
             </TouchableOpacity>
@@ -1333,19 +1342,19 @@ export default function ProfileScreen({
       )}
 
       {/* Hero Ambient Website Cover Backdrop */}
-      <View style={[styles.heroBanner, { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' }]}>
+      <View style={[styles.heroBanner, { borderBottomWidth: 1, borderBottomColor: isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255,255,255,0.06)' }, isLight && { backgroundColor: '#e2e8f0' }]}>
         <View style={[styles.glowOrb, { backgroundColor: theme.glow }]} />
         <View style={styles.heroCoverTopRow}>
-          <View style={[styles.heroSitePill, { borderColor: theme.badgeBorder, backgroundColor: 'rgba(2, 6, 23, 0.7)' }]}>
+          <View style={[styles.heroSitePill, { borderColor: theme.badgeBorder, backgroundColor: isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(2, 6, 23, 0.7)' }]}>
             <Text style={[styles.heroSitePillText, { color: theme.primary }]}>
               🌐 {profile.profileType || 'Official'} Website
             </Text>
           </View>
           <View style={styles.heroCoverActions}>
-            <TouchableOpacity style={styles.heroIconBtn} onPress={handleShare} activeOpacity={0.8}>
+            <TouchableOpacity style={[styles.heroIconBtn, isLight && { backgroundColor: 'rgba(255, 255, 255, 0.92)', borderColor: 'rgba(15, 23, 42, 0.12)' }]} onPress={handleShare} activeOpacity={0.8}>
               <Text style={styles.heroIconText}>🔗</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.heroIconBtn} onPress={() => setShowQrModal(true)} activeOpacity={0.8}>
+            <TouchableOpacity style={[styles.heroIconBtn, isLight && { backgroundColor: 'rgba(255, 255, 255, 0.92)', borderColor: 'rgba(15, 23, 42, 0.12)' }]} onPress={() => setShowQrModal(true)} activeOpacity={0.8}>
               <Text style={styles.heroIconText}>📱</Text>
             </TouchableOpacity>
           </View>
@@ -1353,7 +1362,7 @@ export default function ProfileScreen({
       </View>
 
       {/* Main Profile Identity Card */}
-      <View style={styles.profileCard}>
+      <View style={[styles.profileCard, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.1)' }]}>
         {/* Avatar with Theme Accent Ring */}
         <View style={styles.avatarWrapper}>
           <Image
@@ -1371,7 +1380,7 @@ export default function ProfileScreen({
 
         {/* Name & Handle */}
         <View style={styles.profileNameRow}>
-          <Text style={styles.profileName}>{profile.name}</Text>
+          <Text style={[styles.profileName, isLight && { color: '#0f172a' }]}>{profile.name}</Text>
           {Boolean(profile.verifiedBadge && profile.verifiedBadge !== 'none') && (
             <View
               style={[
@@ -1558,13 +1567,13 @@ export default function ProfileScreen({
 
         {/* Bio */}
         {profile.bio ? (
-          <View style={styles.bioCard}>
-            <Text style={styles.bioText}>{profile.bio}</Text>
+          <View style={[styles.bioCard, isLight && { backgroundColor: '#f1f5f9', borderColor: 'rgba(15, 23, 42, 0.08)' }]}>
+            <Text style={[styles.bioText, isLight && { color: '#334155' }]}>{profile.bio}</Text>
           </View>
         ) : null}
 
         {/* Quick Identity Metrics */}
-        <View style={styles.metricsStrip}>
+        <View style={[styles.metricsStrip, isLight && { borderColor: 'rgba(15, 23, 42, 0.08)' }]}>
           <View style={styles.metricItem}>
             <Text style={[styles.metricValue, { color: theme.text }]}>
               {Math.max(0, (profile.followersCount || 0) + localFollowersDelta)}
@@ -1572,26 +1581,26 @@ export default function ProfileScreen({
             <Text style={styles.metricLabel}>FOLLOWERS</Text>
           </View>
 
-          <View style={styles.metricDivider} />
+          <View style={[styles.metricDivider, isLight && { backgroundColor: 'rgba(15, 23, 42, 0.1)' }]} />
 
           <View style={styles.metricItem}>
-            <Text style={styles.metricValue}>
+            <Text style={[styles.metricValue, isLight && { color: appColors.text }]}>
               {profile.followingCount !== undefined ? profile.followingCount : 0}
             </Text>
             <Text style={styles.metricLabel}>FOLLOWING</Text>
           </View>
 
-          <View style={styles.metricDivider} />
+          <View style={[styles.metricDivider, isLight && { backgroundColor: 'rgba(15, 23, 42, 0.1)' }]} />
 
           <View style={styles.metricItem}>
-            <Text style={styles.metricValue}>{reels.length || 0}</Text>
+            <Text style={[styles.metricValue, isLight && { color: appColors.text }]}>{reels.length || 0}</Text>
             <Text style={styles.metricLabel}>REELS</Text>
           </View>
 
-          <View style={styles.metricDivider} />
+          <View style={[styles.metricDivider, isLight && { backgroundColor: 'rgba(15, 23, 42, 0.1)' }]} />
 
           <View style={styles.metricItem}>
-            <Text style={styles.metricValue}>
+            <Text style={[styles.metricValue, isLight && { color: appColors.text }]}>
               {typeof analyticsData?.totalProfileViews === 'number'
                 ? analyticsData.totalProfileViews.toLocaleString()
                 : typeof profileData?.stats?.viewsCount === 'number'
@@ -1700,15 +1709,15 @@ export default function ProfileScreen({
         </View>
 
         {/* Instant Digital Identity & Storefront QR Stand */}
-        <View style={styles.profileQrStandCard}>
+        <View style={[styles.profileQrStandCard, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.1)' }]}>
           <View style={styles.profileQrStandLeft}>
             <View style={[styles.qrStandBadge, { backgroundColor: theme.badgeBg, borderColor: theme.badgeBorder }]}>
               <Text style={[styles.qrStandBadgeText, { color: theme.primary }]}>
                 ⚡ INSTANT PROFILE & STORE QR
               </Text>
             </View>
-            <Text style={styles.qrStandTitle}>Scan to View Profile & Catalog</Text>
-            <Text style={styles.qrStandSub}>
+            <Text style={[styles.qrStandTitle, isLight && { color: appColors.text }]}>Scan to View Profile & Catalog</Text>
+            <Text style={[styles.qrStandSub, isLight && { color: '#475569' }]}>
               Point any smartphone camera to view services, products & contact directly
             </Text>
             <View style={styles.qrStandActionRow}>
@@ -1720,11 +1729,11 @@ export default function ProfileScreen({
                 <Text style={styles.qrStandBtnText}>🔍 Enlarge QR</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.qrStandShareBtn}
+                style={[styles.qrStandShareBtn, isLight && { backgroundColor: '#f1f5f9', borderColor: 'rgba(15, 23, 42, 0.12)' }]}
                 onPress={handleShare}
                 activeOpacity={0.8}
               >
-                <Text style={styles.qrStandShareText}>🔗 Copy Link</Text>
+                <Text style={[styles.qrStandShareText, isLight && { color: '#0f172a' }]}>🔗 Copy Link</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1970,13 +1979,13 @@ export default function ProfileScreen({
             onPress={() => setIsInboxModalVisible(true)}
             activeOpacity={0.8}
           >
-            <View style={styles.inboxBannerLeft}>
+            <View style={[styles.inboxBannerLeft, { flex: 1, minWidth: 0, paddingRight: 8 }]}>
               <Text style={styles.inboxBannerEmoji}>📬</Text>
-              <View>
-                <Text style={[styles.inboxBannerTitle, { color: theme.text }]}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.inboxBannerTitle, { color: theme.text }]} numberOfLines={1}>
                   Client Inquiries & Proposals
                 </Text>
-                <Text style={styles.inboxBannerSub}>
+                <Text style={styles.inboxBannerSub} numberOfLines={1}>
                   {inquiries.length > 0
                     ? `${inquiries.length} total proposal${inquiries.length > 1 ? 's' : ''} received`
                     : 'Direct leads submitted through your profile'}
@@ -2001,13 +2010,43 @@ export default function ProfileScreen({
         </View>
       )}
 
+      {/* Owner Coins Wallet & Refer & Earn Strip */}
+      {isOwner && (
+        <View style={styles.coinsWalletBanner}>
+          <TouchableOpacity
+            style={[styles.coinsWalletCard, isLight && { backgroundColor: '#fffbeb', borderColor: '#fde68a' }]}
+            onPress={() => onOpenWallet && onOpenWallet()}
+            activeOpacity={0.85}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+              <View style={styles.coinsIconCircle}>
+                <Text style={{ fontSize: 18 }}>🪙</Text>
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.coinsBannerTitle, isLight && { color: '#0f172a' }]}>
+                  {userCoins} Coins Available • {Math.floor((userCoins || 0) / 25)} Boost{Math.floor((userCoins || 0) / 25) === 1 ? '' : 's'}
+                </Text>
+                <Text style={[styles.coinsBannerSub, isLight && { color: '#b45309' }]} numberOfLines={1}>
+                  {referralCode
+                    ? `Code: ${referralCode} • Refer & earn +25 🪙`
+                    : 'Boost any post for 25 🪙 • Refer to earn +25 🪙'}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.coinsBannerPill}>
+              <Text style={styles.coinsBannerPillText}>Earn +25 🪙</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* Featured Reels & Video Posts Showcase */}
       <View style={styles.reelsShowcaseContainer}>
         <View style={styles.reelsHeaderRow}>
           <View style={styles.reelsHeaderTitleCol}>
             <View style={styles.reelsTitleBadgeRow}>
               <Text style={styles.reelsSectionEmoji}>🎬</Text>
-              <Text style={styles.reelsSectionTitle}>Creator Reels & Posts</Text>
+              <Text style={[styles.reelsSectionTitle, isLight && { color: '#0f172a' }]}>Creator Reels & Posts</Text>
               <View style={[styles.reelsCountPill, { backgroundColor: theme.badgeBg }]}>
                 <Text style={[styles.reelsCountPillText, { color: theme.text }]}>
                   {reels.length} {reels.length === 1 ? 'Reel' : 'Reels'}
@@ -2098,10 +2137,17 @@ export default function ProfileScreen({
                   <Image source={{ uri: thumb }} style={styles.reelPreviewImg} resizeMode="cover" />
                   <View style={styles.reelPreviewGradient} />
 
-                  {/* Pinned Master Pitch Glow Badge */}
+                  {/* Pinned Master Pitch & Boosted Badges */}
                   {reel.isPinned && (
                     <View style={styles.masterPitchBadge}>
                       <Text style={styles.masterPitchBadgeText}>📌 MASTER PITCH</Text>
+                    </View>
+                  )}
+                  {reel.isBoosted && (
+                    <View style={[styles.boostedReelBadge, reel.isPinned && { top: 68 }]}>
+                      <Text style={styles.boostedReelBadgeText}>
+                        🚀 BOOSTED{(reel.boostCount || 0) > 1 ? ` ×${reel.boostCount}` : ''}
+                      </Text>
                     </View>
                   )}
 
@@ -2182,6 +2228,22 @@ export default function ProfileScreen({
                       >
                         <Text style={styles.reelShareMiniText}>↗️</Text>
                       </TouchableOpacity>
+
+                      {Boolean(onRequestBoost) && (
+                        <TouchableOpacity
+                          style={[
+                            styles.boostMiniBtn,
+                            reel.isBoosted && styles.boostMiniBtnActive,
+                          ]}
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            onRequestBoost(reel);
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={styles.boostMiniBtnText}>🚀</Text>
+                        </TouchableOpacity>
+                      )}
                     </View>
                   </View>
                 </TouchableOpacity>
@@ -2195,7 +2257,7 @@ export default function ProfileScreen({
       <View style={styles.sectionsContainer}>
         <View style={styles.sectionsTitleRow}>
           <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-            <Text style={styles.sectionsMainTitle}>Curated Portfolio & Details</Text>
+            <Text style={[styles.sectionsMainTitle, isLight && { color: '#0f172a' }]}>Curated Portfolio & Details</Text>
             <Text style={styles.sectionsCount}>
               {sections.length} Active Modules
             </Text>
@@ -2231,13 +2293,13 @@ export default function ProfileScreen({
           sections.map((section, idx) => {
             const secIcon = SECTION_ICONS[section.type] || '📁';
             return (
-              <View key={section._id || idx} style={styles.sectionCard}>
+              <View key={section._id || idx} style={[styles.sectionCard, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.1)' }]}>
                 <View style={styles.sectionCardHeader}>
                   <View style={styles.sectionIconBadge}>
                     <Text style={styles.sectionCardIcon}>{secIcon}</Text>
                   </View>
                   <View style={styles.sectionHeaderTexts}>
-                    <Text style={styles.sectionTitleText}>{section.title}</Text>
+                    <Text style={[styles.sectionTitleText, isLight && { color: '#0f172a' }]}>{section.title}</Text>
                     <Text style={styles.sectionTypeTag}>
                       {section.type?.toUpperCase()}
                     </Text>
@@ -2500,7 +2562,7 @@ export default function ProfileScreen({
                     {isOwner && section.type === 'skills' && (
                       <View style={styles.inlineSkillAddRow}>
                         <TextInput
-                          style={styles.inlineSkillInput}
+                          style={[styles.inlineSkillInput, isLight && { backgroundColor: '#ffffff', borderColor: '#cbd5e1', color: appColors.text }]}
                           placeholder="+ Add another skill..."
                           placeholderTextColor="#64748b"
                           value={
@@ -2577,9 +2639,9 @@ export default function ProfileScreen({
         onRequestClose={() => setShowQrModal(false)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.qrModalCard}>
+          <View style={[styles.qrModalCard, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.12)' }]}>
             <View style={styles.qrHeaderRow}>
-              <Text style={styles.qrModalTitle}>Verified Identity QR</Text>
+              <Text style={[styles.qrModalTitle, isLight && { color: appColors.text }]}>Verified Identity QR</Text>
               <TouchableOpacity
                 onPress={() => setShowQrModal(false)}
                 style={styles.modalCloseBtn}
@@ -2600,11 +2662,11 @@ export default function ProfileScreen({
               )}
             </View>
 
-            <Text style={styles.qrName}>{profile.name}</Text>
+            <Text style={[styles.qrName, isLight && { color: appColors.text }]}>{profile.name}</Text>
             <Text style={[styles.qrUsername, { color: theme.text }]}>
               @{profile.username}
             </Text>
-            <Text style={styles.qrSub}>
+            <Text style={[styles.qrSub, isLight && { color: '#475569' }]}>
               Point any camera at this code to view and save this digital profile instantly.
             </Text>
 
@@ -2634,10 +2696,10 @@ export default function ProfileScreen({
         onRequestClose={() => setIsSectionModalVisible(false)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalContainer}>
+          <View style={[styles.modalContainer, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.12)' }]}>
             <View style={styles.modalHeader}>
               <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
-                <Text style={styles.modalTitle}>
+                <Text style={[styles.modalTitle, isLight && { color: appColors.text }]}>
                   {editingSectionId ? 'Edit Section' : 'Add New Section'}
                 </Text>
                 <Text style={styles.modalSubtitle}>
@@ -2658,7 +2720,7 @@ export default function ProfileScreen({
               keyboardShouldPersistTaps="handled"
             >
               {/* Section Type Selection */}
-              <Text style={styles.modalInputLabel}>CHOOSE SECTION CATEGORY</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>CHOOSE SECTION CATEGORY</Text>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -2692,9 +2754,9 @@ export default function ProfileScreen({
               </ScrollView>
 
               {/* Title / Heading */}
-              <Text style={styles.modalInputLabel}>SECTION HEADING</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>SECTION HEADING</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={sectionForm.title}
                 onChangeText={(text) =>
                   setSectionForm((prev) => ({ ...prev, title: text }))
@@ -2706,7 +2768,7 @@ export default function ProfileScreen({
               {/* 1. Catalog / Services / Products / Rate Card / Menu */}
               {['services', 'products', 'rate_card', 'menu'].includes(sectionForm.type) ? (
                 <View style={{ marginTop: 4 }}>
-                  <Text style={styles.modalInputLabel}>
+                  <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>
                     ITEMS / SERVICES ({sectionForm.structuredItems?.length || 0})
                   </Text>
 
@@ -2886,7 +2948,7 @@ export default function ProfileScreen({
                 </View>
               ) : ['skills', 'achievements'].includes(sectionForm.type) ? (
                 <View style={{ marginTop: 4 }}>
-                  <Text style={styles.modalInputLabel}>
+                  <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>
                     ITEMS / TAGS ({sectionForm.itemsList?.length || 0})
                   </Text>
                   <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -2948,7 +3010,7 @@ export default function ProfileScreen({
                 </View>
               ) : ['experience', 'portfolio', 'education'].includes(sectionForm.type) ? (
                 <View style={{ marginTop: 4 }}>
-                  <Text style={styles.modalInputLabel}>
+                  <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>
                     ENTRIES ({sectionForm.structuredItems?.length || 0})
                   </Text>
 
@@ -3067,13 +3129,13 @@ export default function ProfileScreen({
               ) : null}
 
               <View style={{ marginTop: 10 }}>
-                <Text style={styles.modalInputLabel}>
+                <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>
                   {['about', 'business_info', 'faq'].includes(sectionForm.type)
                     ? 'SECTION DESCRIPTION / CONTENT'
                     : 'DESCRIPTION / DETAILS (OPTIONAL)'}
                 </Text>
                 <TextInput
-                  style={[styles.modalInput, styles.modalBioInput]}
+                  style={[styles.modalInput, styles.modalBioInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                   value={sectionForm.text}
                   onChangeText={(text) =>
                     setSectionForm((prev) => ({ ...prev, text }))
@@ -3238,10 +3300,10 @@ export default function ProfileScreen({
         onRequestClose={() => setIsEditingProfile(false)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalContainer}>
+          <View style={[styles.modalContainer, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.12)' }]}>
             <View style={styles.modalHeader}>
               <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
-                <Text style={styles.modalTitle}>Customize Digital Profile</Text>
+                <Text style={[styles.modalTitle, isLight && { color: appColors.text }]}>Customize Digital Profile</Text>
                 <Text style={styles.modalSubtitle}>
                   Update personal identity, contact, & themes
                 </Text>
@@ -3260,8 +3322,8 @@ export default function ProfileScreen({
               keyboardShouldPersistTaps="handled"
             >
               {/* Profile Avatar Selection & Presets */}
-              <Text style={styles.modalInputLabel}>PROFILE PHOTO / AVATAR</Text>
-              <View style={styles.avatarPickerCard}>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>PROFILE PHOTO / AVATAR</Text>
+              <View style={[styles.avatarPickerCard, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 {/* Current Avatar Preview */}
                 <View style={styles.avatarPreviewCenter}>
                   <View style={[styles.avatarPreviewWrapper, { borderColor: theme.primary }]}>
@@ -3346,7 +3408,7 @@ export default function ProfileScreen({
                 <Text style={styles.customUrlLabel}>OR ENTER CUSTOM PHOTO URL</Text>
                 <View style={styles.customUrlRow}>
                   <TextInput
-                    style={styles.customUrlInput}
+                    style={[styles.customUrlInput, isLight && { backgroundColor: '#ffffff', borderColor: '#cbd5e1', color: appColors.text }]}
                     value={editForm.photoUrl}
                     onChangeText={(text) =>
                       setEditForm((prev) => ({ ...prev, photoUrl: text }))
@@ -3369,9 +3431,9 @@ export default function ProfileScreen({
               </View>
 
               {/* Full Name */}
-              <Text style={styles.modalInputLabel}>FULL DISPLAY NAME</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>FULL DISPLAY NAME</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.name}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, name: text }))
@@ -3381,11 +3443,11 @@ export default function ProfileScreen({
               />
 
               {/* Username Handle */}
-              <Text style={styles.modalInputLabel}>UNIQUE USERNAME / SLUG</Text>
-              <View style={styles.modalHandleWrap}>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>UNIQUE USERNAME / SLUG</Text>
+              <View style={[styles.modalHandleWrap, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 <Text style={styles.modalHandlePrefix}>@</Text>
                 <TextInput
-                  style={styles.modalHandleInput}
+                  style={[styles.modalHandleInput, isLight && { color: appColors.text }]}
                   value={editForm.username}
                   onChangeText={(text) =>
                     setEditForm((prev) => ({
@@ -3412,7 +3474,7 @@ export default function ProfileScreen({
               />
 
               {/* Creator Verified Badge Selection */}
-              <Text style={styles.modalInputLabel}>VERIFIED CREATOR BADGE</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>VERIFIED CREATOR BADGE</Text>
               <View style={styles.badgeSelectorGrid}>
                 {[
                   { id: 'verified_pro', label: 'Verified Pro', icon: '🛡️' },
@@ -3450,9 +3512,9 @@ export default function ProfileScreen({
               </View>
 
               {/* Location */}
-              <Text style={styles.modalInputLabel}>LOCATION / CITY</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>LOCATION / CITY</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.city}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, city: text }))
@@ -3462,9 +3524,9 @@ export default function ProfileScreen({
               />
 
               {/* Bio */}
-              <Text style={styles.modalInputLabel}>BIO / SUMMARY</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>BIO / SUMMARY</Text>
               <TextInput
-                style={[styles.modalInput, styles.modalBioInput]}
+                style={[styles.modalInput, styles.modalBioInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.bio}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, bio: text }))
@@ -3514,9 +3576,9 @@ export default function ProfileScreen({
               />
 
               {/* Sub-Category / Niche */}
-              <Text style={styles.modalInputLabel}>SUB-CATEGORY / SPECIALTY</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>SUB-CATEGORY / SPECIALTY</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.subCategory}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, subCategory: text }))
@@ -3526,9 +3588,9 @@ export default function ProfileScreen({
               />
 
               {/* Business / Shop Name */}
-              <Text style={styles.modalInputLabel}>SHOP / FIRM / BRAND NAME</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>SHOP / FIRM / BRAND NAME</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.businessName}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, businessName: text }))
@@ -3538,9 +3600,9 @@ export default function ProfileScreen({
               />
 
               {/* Business Tagline */}
-              <Text style={styles.modalInputLabel}>BUSINESS TAGLINE / SLOGAN</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>BUSINESS TAGLINE / SLOGAN</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.tagline}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, tagline: text }))
@@ -3550,7 +3612,7 @@ export default function ProfileScreen({
               />
 
               {/* Operating Hours / Timing */}
-              <Text style={styles.modalInputLabel}>OPERATING HOURS / TIMING</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>OPERATING HOURS / TIMING</Text>
               <View style={styles.quickTimingRow}>
                 {[
                   '9:00 AM - 9:00 PM (Daily)',
@@ -3568,7 +3630,7 @@ export default function ProfileScreen({
                 ))}
               </View>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.timing}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, timing: text }))
@@ -3578,7 +3640,7 @@ export default function ProfileScreen({
               />
 
               {/* Physical Address */}
-              <Text style={styles.modalInputLabel}>STORE / OFFICE PHYSICAL ADDRESS</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>STORE / OFFICE PHYSICAL ADDRESS</Text>
               <TextInput
                 style={[styles.modalInput, styles.modalBioInput, { height: 75 }]}
                 value={editForm.address}
@@ -3591,9 +3653,9 @@ export default function ProfileScreen({
               />
 
               {/* Google Maps Location Link */}
-              <Text style={styles.modalInputLabel}>GOOGLE MAPS LOCATION LINK</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>GOOGLE MAPS LOCATION LINK</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.googleMapsUrl}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, googleMapsUrl: text }))
@@ -3604,22 +3666,24 @@ export default function ProfileScreen({
               />
 
               {/* WhatsApp Ordering / Support Number */}
-              <Text style={styles.modalInputLabel}>WHATSAPP BUSINESS / ORDER NUMBER</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>WHATSAPP BUSINESS / ORDER NUMBER</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.whatsappNumber}
                 onChangeText={(text) =>
-                  setEditForm((prev) => ({ ...prev, whatsappNumber: text }))
+                  setEditForm((prev) => ({ ...prev, whatsappNumber: text.replace(/\D/g, '').slice(0, 10) }))
                 }
-                placeholder="+919876543210 (Direct customer WhatsApp chat)"
+                placeholder="10-digit WhatsApp (e.g. 9876543210)"
                 placeholderTextColor="#64748b"
+                keyboardType="phone-pad"
+                maxLength={10}
                 keyboardType="phone-pad"
               />
 
               {/* Online Booking / Catalog / Menu Link */}
-              <Text style={styles.modalInputLabel}>BOOKING / DIGITAL CATALOG LINK</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>BOOKING / DIGITAL CATALOG LINK</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.bookingUrl}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, bookingUrl: text }))
@@ -3630,9 +3694,9 @@ export default function ProfileScreen({
               />
 
               {/* UPI ID for Direct Customer Payment */}
-              <Text style={styles.modalInputLabel}>UPI PAYMENT ID (GPay / PhonePe / Paytm)</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>UPI PAYMENT ID (GPay / PhonePe / Paytm)</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.upiId}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, upiId: text }))
@@ -3643,9 +3707,9 @@ export default function ProfileScreen({
               />
 
               {/* GSTIN / Business Reg No */}
-              <Text style={styles.modalInputLabel}>GSTIN / BUSINESS REGISTRATION NUMBER</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>GSTIN / BUSINESS REGISTRATION NUMBER</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.gstNumber}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, gstNumber: text.toUpperCase() }))
@@ -3662,33 +3726,37 @@ export default function ProfileScreen({
               </View>
 
               {/* Contact Information */}
-              <Text style={styles.modalInputLabel}>PHONE NUMBER (PUBLIC CALL)</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>PHONE NUMBER (PUBLIC CALL)</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.phone}
                 onChangeText={(text) =>
-                  setEditForm((prev) => ({ ...prev, phone: text }))
+                  setEditForm((prev) => ({ ...prev, phone: text.replace(/\D/g, '').slice(0, 10) }))
                 }
-                placeholder="+919876543210"
+                placeholder="10-digit mobile (e.g. 9876543210)"
                 placeholderTextColor="#64748b"
+                keyboardType="phone-pad"
+                maxLength={10}
                 keyboardType="phone-pad"
               />
 
-              <Text style={styles.modalInputLabel}>WHATSAPP NUMBER</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>WHATSAPP NUMBER</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.whatsapp}
                 onChangeText={(text) =>
-                  setEditForm((prev) => ({ ...prev, whatsapp: text }))
+                  setEditForm((prev) => ({ ...prev, whatsapp: text.replace(/\D/g, '').slice(0, 10) }))
                 }
-                placeholder="+919876543210"
+                placeholder="10-digit WhatsApp (e.g. 9876543210)"
                 placeholderTextColor="#64748b"
+                keyboardType="phone-pad"
+                maxLength={10}
                 keyboardType="phone-pad"
               />
 
-              <Text style={styles.modalInputLabel}>EMAIL ADDRESS</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>EMAIL ADDRESS</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.email}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, email: text }))
@@ -3700,9 +3768,9 @@ export default function ProfileScreen({
               />
 
               {/* Social Channels */}
-              <Text style={styles.modalInputLabel}>PORTFOLIO / PERSONAL WEBSITE URL</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>PORTFOLIO / PERSONAL WEBSITE URL</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.website}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, website: text }))
@@ -3712,9 +3780,9 @@ export default function ProfileScreen({
                 autoCapitalize="none"
               />
 
-              <Text style={styles.modalInputLabel}>GITHUB URL</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>GITHUB URL</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.github}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, github: text }))
@@ -3724,9 +3792,9 @@ export default function ProfileScreen({
                 autoCapitalize="none"
               />
 
-              <Text style={styles.modalInputLabel}>LINKEDIN URL</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>LINKEDIN URL</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.linkedin}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, linkedin: text }))
@@ -3736,9 +3804,9 @@ export default function ProfileScreen({
                 autoCapitalize="none"
               />
 
-              <Text style={styles.modalInputLabel}>INSTAGRAM URL</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>INSTAGRAM URL</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.instagram}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, instagram: text }))
@@ -3748,9 +3816,9 @@ export default function ProfileScreen({
                 autoCapitalize="none"
               />
 
-              <Text style={styles.modalInputLabel}>YOUTUBE CHANNEL URL</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>YOUTUBE CHANNEL URL</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.youtube}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, youtube: text }))
@@ -3760,9 +3828,9 @@ export default function ProfileScreen({
                 autoCapitalize="none"
               />
 
-              <Text style={styles.modalInputLabel}>TWITTER / X URL</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>TWITTER / X URL</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.twitter}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, twitter: text }))
@@ -3773,9 +3841,9 @@ export default function ProfileScreen({
               />
 
               {/* Website Look & Gallery Builder Fields */}
-              <Text style={styles.modalInputLabel}>WEBSITE HERO HEADLINE</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>WEBSITE HERO HEADLINE</Text>
               <TextInput
-                style={styles.modalInput}
+                style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={editForm.heroHeadline}
                 onChangeText={(text) =>
                   setEditForm((prev) => ({ ...prev, heroHeadline: text }))
@@ -3784,7 +3852,7 @@ export default function ProfileScreen({
                 placeholderTextColor="#64748b"
               />
 
-              <Text style={styles.modalInputLabel}>WEBSITE COVER PHOTO</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>WEBSITE COVER PHOTO</Text>
               <TouchableOpacity
                 style={[styles.themeChip, { marginBottom: 12, alignSelf: 'flex-start' }]}
                 onPress={() => handlePickWebsiteImage('cover')}
@@ -3799,7 +3867,7 @@ export default function ProfileScreen({
                 </Text>
               </TouchableOpacity>
 
-              <Text style={styles.modalInputLabel}>4 WEBSITE HIGHLIGHTS (2×2 CARDS)</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>4 WEBSITE HIGHLIGHTS (2×2 CARDS)</Text>
               {(editForm.highlights || []).slice(0, 4).map((hl, idx) => (
                 <View key={idx} style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
                   <TextInput
@@ -3831,7 +3899,7 @@ export default function ProfileScreen({
                 </View>
               ))}
 
-              <Text style={styles.modalInputLabel}>WEBSITE GALLERY PHOTOS ({(editForm.galleryImages || []).length})</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>WEBSITE GALLERY PHOTOS ({(editForm.galleryImages || []).length})</Text>
               <TouchableOpacity
                 style={[styles.themeChip, { marginBottom: 10, alignSelf: 'flex-start' }]}
                 onPress={() => handlePickWebsiteImage('gallery')}
@@ -3871,7 +3939,7 @@ export default function ProfileScreen({
               ))}
 
               {/* Theme Selector */}
-              <Text style={styles.modalInputLabel}>VISUAL THEME</Text>
+              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>VISUAL THEME</Text>
               <View style={styles.themeOptionsRow}>
                 {THEME_OPTIONS.map((t) => {
                   const isSelected = editForm.theme === t.key;
@@ -4129,6 +4197,30 @@ export default function ProfileScreen({
                   <Text style={styles.reelPlayerShareText}>Share</Text>
                 </TouchableOpacity>
 
+                {/* Boost Button (25 Coins - Available for Own or Others' Posts) */}
+                {Boolean(onRequestBoost) && activeViewingReel && (
+                  <TouchableOpacity
+                    style={[
+                      styles.reelPlayerActionBtn,
+                      styles.reelPlayerBoostBtn,
+                      activeViewingReel.isBoosted && styles.reelPlayerBoostBtnActive,
+                    ]}
+                    onPress={() => {
+                      const target = activeViewingReel;
+                      setActiveViewingReel(null);
+                      onRequestBoost(target);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.reelPlayerActionEmoji}>🚀</Text>
+                    <Text style={styles.reelPlayerBoostText} numberOfLines={1}>
+                      {activeViewingReel.isBoosted
+                        ? `Boost ×${activeViewingReel.boostCount || 1}`
+                        : 'Boost'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+
                 {/* Pin / Unpin Master Pitch (Owner only) */}
                 {isOwner && onTogglePinReel && activeViewingReel && (
                   <TouchableOpacity
@@ -4214,10 +4306,10 @@ export default function ProfileScreen({
         onRequestClose={() => setIsInquiryModalVisible(false)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalContainer}>
+          <View style={[styles.modalContainer, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.12)' }]}>
             <View style={styles.modalHeader}>
               <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
-                <Text style={styles.modalTitle}>💼 Hire & Collaborate</Text>
+                <Text style={[styles.modalTitle, isLight && { color: appColors.text }]}>💼 Hire & Collaborate</Text>
                 <Text style={styles.modalSubtitle}>
                   Send a direct proposal or inquiry to @{profile.username}
                 </Text>
@@ -4275,9 +4367,9 @@ export default function ProfileScreen({
                   keyboardShouldPersistTaps="handled"
                 >
                   {/* Sender Name */}
-                  <Text style={styles.modalInputLabel}>YOUR FULL NAME *</Text>
+                  <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>YOUR FULL NAME *</Text>
                   <TextInput
-                    style={styles.modalInput}
+                    style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                     value={inquiryForm.senderName}
                     onChangeText={(text) =>
                       setInquiryForm((prev) => ({ ...prev, senderName: text }))
@@ -4287,9 +4379,9 @@ export default function ProfileScreen({
                   />
 
                   {/* Sender Email */}
-                  <Text style={styles.modalInputLabel}>YOUR EMAIL ADDRESS *</Text>
+                  <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>YOUR EMAIL ADDRESS *</Text>
                   <TextInput
-                    style={styles.modalInput}
+                    style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                     value={inquiryForm.senderEmail}
                     onChangeText={(text) =>
                       setInquiryForm((prev) => ({ ...prev, senderEmail: text }))
@@ -4301,20 +4393,21 @@ export default function ProfileScreen({
                   />
 
                   {/* Sender Phone */}
-                  <Text style={styles.modalInputLabel}>PHONE / WHATSAPP (OPTIONAL)</Text>
+                  <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>PHONE / WHATSAPP (OPTIONAL)</Text>
                   <TextInput
-                    style={styles.modalInput}
+                    style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                     value={inquiryForm.senderPhone}
                     onChangeText={(text) =>
-                      setInquiryForm((prev) => ({ ...prev, senderPhone: text }))
+                      setInquiryForm((prev) => ({ ...prev, senderPhone: text.replace(/\D/g, '').slice(0, 10) }))
                     }
-                    placeholder="+919876543210"
+                    placeholder="10-digit mobile (e.g. 9876543210)"
                     placeholderTextColor="#64748b"
                     keyboardType="phone-pad"
+                    maxLength={10}
                   />
 
                   {/* Subject / Project Category */}
-                  <Text style={styles.modalInputLabel}>PROJECT CATEGORY / INQUIRY TYPE</Text>
+                  <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>PROJECT CATEGORY / INQUIRY TYPE</Text>
                   <View style={styles.inquirySubjectGrid}>
                     {INQUIRY_SUBJECT_PRESETS.map((subj) => {
                       const isSelected = inquiryForm.subject === subj;
@@ -4347,7 +4440,7 @@ export default function ProfileScreen({
                   </View>
 
                   {/* Project Scope / Message */}
-                  <Text style={styles.modalInputLabel}>PROJECT DETAILS / MESSAGE *</Text>
+                  <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>PROJECT DETAILS / MESSAGE *</Text>
                   <TextInput
                     style={[styles.modalInput, styles.inquiryMsgInput]}
                     value={inquiryForm.message}
@@ -4418,11 +4511,11 @@ export default function ProfileScreen({
         onRequestClose={() => setIsInboxModalVisible(false)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalContainer}>
+          <View style={[styles.modalContainer, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.12)' }]}>
             <View style={styles.modalHeader}>
               <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
                 <View style={styles.inboxModalTitleRow}>
-                  <Text style={styles.modalTitle}>📬 Inquiries Inbox</Text>
+                  <Text style={[styles.modalTitle, isLight && { color: appColors.text }]}>📬 Inquiries Inbox</Text>
                   {unreadInquiriesCount > 0 && (
                     <View style={styles.inboxModalBadge}>
                       <Text style={styles.inboxModalBadgeText}>
@@ -4730,7 +4823,7 @@ export default function ProfileScreen({
                       {activeReplyInquiryId === inq._id && (
                         <View style={styles.replyComposerBox}>
                           <TextInput
-                            style={styles.replyComposerInput}
+                            style={[styles.replyComposerInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                             value={replyInputText}
                             onChangeText={setReplyInputText}
                             placeholder={`Reply directly to ${inq.senderName}...`}
@@ -4783,11 +4876,11 @@ export default function ProfileScreen({
         onRequestClose={() => setIsNotificationsModalVisible(false)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalContainer}>
+          <View style={[styles.modalContainer, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.12)' }]}>
             <View style={styles.modalHeader}>
               <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
                 <View style={styles.inboxModalTitleRow}>
-                  <Text style={styles.modalTitle}>🔔 Activity Hub</Text>
+                  <Text style={[styles.modalTitle, isLight && { color: appColors.text }]}>🔔 Activity Hub</Text>
                   {unreadNotificationsCount > 0 && (
                     <View
                       style={[
@@ -8383,5 +8476,94 @@ const styles = StyleSheet.create({
     color: '#94a3b8',
     fontSize: 11,
     fontWeight: '600',
+  },
+  coinsWalletBanner: {
+    marginHorizontal: 16,
+    marginTop: 12,
+  },
+  coinsWalletCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    gap: 10,
+  },
+  coinsIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: 'rgba(245, 158, 11, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  coinsBannerTitle: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  coinsBannerSub: {
+    color: '#fcd34d',
+    fontSize: 10.5,
+    fontWeight: '700',
+    marginTop: 1,
+  },
+  coinsBannerPill: {
+    backgroundColor: '#f59e0b',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  coinsBannerPillText: {
+    color: '#020617',
+    fontSize: 10.5,
+    fontWeight: '900',
+  },
+  boostedReelBadge: {
+    position: 'absolute',
+    top: 40,
+    left: 8,
+    zIndex: 12,
+    backgroundColor: 'rgba(245, 158, 11, 0.92)',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  boostedReelBadgeText: {
+    color: '#020617',
+    fontSize: 9,
+    fontWeight: '900',
+  },
+  boostMiniBtn: {
+    backgroundColor: 'rgba(245, 158, 11, 0.24)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.55)',
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+  },
+  boostMiniBtnActive: {
+    backgroundColor: 'rgba(245, 158, 11, 0.45)',
+    borderColor: '#fbbf24',
+  },
+  boostMiniBtnText: {
+    fontSize: 11,
+  },
+  reelPlayerBoostBtn: {
+    backgroundColor: 'rgba(245, 158, 11, 0.2)',
+    borderColor: 'rgba(245, 158, 11, 0.5)',
+  },
+  reelPlayerBoostBtnActive: {
+    backgroundColor: 'rgba(245, 158, 11, 0.38)',
+    borderColor: '#fbbf24',
+  },
+  reelPlayerBoostText: {
+    color: '#fbbf24',
+    fontSize: 11,
+    fontWeight: '800',
   },
 });

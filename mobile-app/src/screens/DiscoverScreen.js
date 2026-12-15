@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
-import { COLORS } from '../theme';
+import { COLORS, useAppTheme } from '../theme';
 import { browseProfilesApi } from '../services/api';
 
 const CATEGORIES = [
@@ -49,6 +49,7 @@ export default function DiscoverScreen({
   discoverMsg,
   onSelectProfile,
 }) {
+  const { isLight, colors } = useAppTheme();
   const [activeView, setActiveView] = useState('browse'); // 'browse' | 'phone'
   const [countryCode, setCountryCode] = useState('+91');
 
@@ -99,7 +100,7 @@ export default function DiscoverScreen({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, isLight && { backgroundColor: colors.background }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
@@ -108,7 +109,7 @@ export default function DiscoverScreen({
       }
     >
       {/* View Switcher: Directory vs Phone Lookup */}
-      <View style={styles.viewSwitcher}>
+      <View style={[styles.viewSwitcher, isLight && { backgroundColor: '#e2e8f0', borderColor: 'rgba(15, 23, 42, 0.08)' }]}>
         <TouchableOpacity
           style={[styles.switchBtn, activeView === 'browse' && styles.switchBtnActive]}
           onPress={() => setActiveView('browse')}
@@ -151,17 +152,17 @@ export default function DiscoverScreen({
                 {totalCount > 0 ? `${totalCount}+ PROFILES IN DATABASE` : 'LIVE DATABASE DIRECTORY'}
               </Text>
             </View>
-            <Text style={styles.heroTitle}>Discover Verified Profiles</Text>
-            <Text style={styles.heroSubtitle}>
+            <Text style={[styles.heroTitle, isLight && { color: colors.text }]}>Discover Verified Profiles</Text>
+            <Text style={[styles.heroSubtitle, isLight && { color: colors.textSecondary }]}>
               Explore verified doctors, creators, salon artists, engineers & businesses across India.
             </Text>
           </View>
 
           {/* Search Box */}
-          <View style={styles.directorySearchBox}>
+          <View style={[styles.directorySearchBox, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.12)' }]}>
             <Text style={styles.searchIcon}>🔍</Text>
             <TextInput
-              style={styles.directorySearchInput}
+              style={[styles.directorySearchInput, isLight && { color: colors.text }]}
               placeholder="Search by name, @username, phone, city..."
               placeholderTextColor="#64748b"
               value={searchQuery}
@@ -202,7 +203,9 @@ export default function DiscoverScreen({
                   key={cat.id}
                   style={[
                     styles.categoryChip,
+                    isLight && !isSelected && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.12)' },
                     isSelected && styles.categoryChipSelected,
+                    isLight && isSelected && { backgroundColor: '#f1f5f9' },
                     isSelected && cat.color && { borderColor: cat.color },
                   ]}
                   onPress={() => {
@@ -213,6 +216,7 @@ export default function DiscoverScreen({
                   <Text
                     style={[
                       styles.categoryChipText,
+                      isLight && !isSelected && { color: '#475569' },
                       isSelected && styles.categoryChipTextSelected,
                       isSelected && cat.color && { color: cat.color },
                     ]}
@@ -264,7 +268,10 @@ export default function DiscoverScreen({
                 return (
                   <TouchableOpacity
                     key={item._id || item.username}
-                    style={styles.profileCard}
+                    style={[
+                      styles.profileCard,
+                      isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.1)', shadowOpacity: 0.06 },
+                    ]}
                     activeOpacity={0.85}
                     onPress={() => onSelectProfile(item.username)}
                   >
@@ -272,17 +279,17 @@ export default function DiscoverScreen({
                     <View style={styles.cardHeader}>
                       <View style={styles.avatarWrap}>
                         <Image source={{ uri: avatarUri }} style={styles.avatarImg} />
-                        <View style={styles.verifiedTickBadge}>
+                        <View style={[styles.verifiedTickBadge, isLight && { borderColor: '#ffffff' }]}>
                           <Text style={{ fontSize: 9, fontWeight: '900', color: '#020617' }}>✓</Text>
                         </View>
                       </View>
 
                       <View style={styles.cardInfo}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <Text style={styles.cardName}>{item.name}</Text>
+                          <Text style={[styles.cardName, isLight && { color: colors.text }]}>{item.name}</Text>
                         </View>
-                        <Text style={styles.cardHandle}>
-                          @{item.username} • <Text style={{ color: '#cbd5e1' }}>{item.profileType || 'Creator'}</Text>
+                        <Text style={[styles.cardHandle, isLight && { color: '#64748b' }]}>
+                          @{item.username} • <Text style={{ color: isLight ? '#475569' : '#cbd5e1' }}>{item.profileType || 'Creator'}</Text>
                         </Text>
 
                         {/* Category Pill */}
@@ -298,7 +305,7 @@ export default function DiscoverScreen({
                             </Text>
                           </View>
                           {item.city ? (
-                            <Text style={styles.cardCity} numberOfLines={1}>📍 {item.city}</Text>
+                            <Text style={[styles.cardCity, isLight && { color: '#64748b' }]} numberOfLines={1}>📍 {item.city}</Text>
                           ) : null}
                         </View>
                       </View>
@@ -306,19 +313,19 @@ export default function DiscoverScreen({
 
                     {/* Business Name or Bio Preview */}
                     {businessName ? (
-                      <View style={styles.businessSnippet}>
-                        <Text style={styles.businessNameText}>🏢 {businessName}</Text>
-                        {tagline ? <Text style={styles.taglineText}>"{tagline}"</Text> : null}
+                      <View style={[styles.businessSnippet, isLight && { backgroundColor: '#f8fafc', borderColor: 'rgba(15, 23, 42, 0.08)' }]}>
+                        <Text style={[styles.businessNameText, isLight && { color: '#0284c7' }]}>🏢 {businessName}</Text>
+                        {tagline ? <Text style={[styles.taglineText, isLight && { color: '#64748b' }]}>"{tagline}"</Text> : null}
                       </View>
                     ) : item.bio ? (
-                      <Text style={styles.bioSnippet} numberOfLines={2}>
+                      <Text style={[styles.bioSnippet, isLight && { color: '#475569' }]} numberOfLines={2}>
                         {item.bio}
                       </Text>
                     ) : null}
 
                     {/* Bottom Action Row */}
-                    <View style={styles.cardFooter}>
-                      <Text style={styles.viewProfilePrompt} numberOfLines={1}>Tap to open digital profile &amp; links</Text>
+                    <View style={[styles.cardFooter, isLight && { borderTopColor: 'rgba(15, 23, 42, 0.06)' }]}>
+                      <Text style={[styles.viewProfilePrompt, isLight && { color: '#64748b' }]} numberOfLines={1}>Tap to open digital profile &amp; links</Text>
                       <View style={styles.arrowCircle}>
                         <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '900' }}>→</Text>
                       </View>
@@ -339,19 +346,19 @@ export default function DiscoverScreen({
               <Text style={styles.shieldText}>HMAC-SHA256 ZERO-LEAKAGE LOOKUP</Text>
             </View>
 
-            <Text style={styles.heroTitle}>Discover by Phone</Text>
-            <Text style={styles.heroSubtitle}>
+            <Text style={[styles.heroTitle, isLight && { color: colors.text }]}>Discover by Phone</Text>
+            <Text style={[styles.heroSubtitle, isLight && { color: colors.textSecondary }]}>
               Connect with colleagues & creators who have verified their number and opted into discovery.
             </Text>
           </View>
 
           {/* Security Guarantee Box */}
-          <View style={styles.securityBox}>
+          <View style={[styles.securityBox, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.1)' }]}>
             <View style={styles.securityHeader}>
               <Text style={styles.securityCheck}>🛡️</Text>
-              <Text style={styles.securityTitle}>Privacy & Anti-Enumeration</Text>
+              <Text style={[styles.securityTitle, isLight && { color: colors.text }]}>Privacy & Anti-Enumeration</Text>
             </View>
-            <Text style={styles.securityBody}>
+            <Text style={[styles.securityBody, isLight && { color: colors.textSecondary }]}>
               Phone numbers are salted and irreversibly hashed. Unlisted numbers return an identical 404 response to prevent database scraping.
             </Text>
             <View style={styles.quotaPill}>
@@ -360,20 +367,20 @@ export default function DiscoverScreen({
           </View>
 
           {/* Search Input Card */}
-          <View style={styles.searchCard}>
-            <Text style={styles.inputLabel}>ENTER MOBILE NUMBER</Text>
+          <View style={[styles.searchCard, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.1)', shadowOpacity: 0.06 }]}>
+            <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>ENTER 10-DIGIT MOBILE NUMBER</Text>
 
-            <View style={styles.inputRow}>
-              <View style={styles.countryPill}>
-                <Text style={styles.countryText}>🇮🇳 {countryCode}</Text>
+            <View style={[styles.inputRow, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
+              <View style={[styles.countryPill, isLight && { borderRightColor: '#cbd5e1' }]}>
+                <Text style={[styles.countryText, isLight && { color: colors.text }]}>🇮🇳 {countryCode}</Text>
               </View>
 
               <TextInput
-                style={styles.textInput}
+                style={[styles.textInput, isLight && { color: colors.text }]}
                 placeholder="10-digit number"
                 placeholderTextColor="#64748b"
                 value={searchPhone}
-                onChangeText={setSearchPhone}
+                onChangeText={(t) => setSearchPhone(t.replace(/\D/g, '').slice(0, 10))}
                 keyboardType="phone-pad"
                 maxLength={10}
               />
@@ -381,10 +388,10 @@ export default function DiscoverScreen({
               <TouchableOpacity
                 style={[
                   styles.searchBtn,
-                  (!searchPhone || loading) && styles.searchBtnDisabled,
+                  (searchPhone.replace(/\D/g, '').length !== 10 || loading) && styles.searchBtnDisabled,
                 ]}
                 onPress={onSearch}
-                disabled={loading || !searchPhone}
+                disabled={loading || searchPhone.replace(/\D/g, '').length !== 10}
                 activeOpacity={0.8}
               >
                 {loading ? (
@@ -404,13 +411,13 @@ export default function DiscoverScreen({
                 {SAMPLE_NUMBERS.map((s) => (
                   <TouchableOpacity
                     key={s.phone}
-                    style={styles.sampleChip}
+                    style={[styles.sampleChip, isLight && { backgroundColor: '#f1f5f9', borderColor: '#cbd5e1' }]}
                     onPress={() => {
-                      setSearchPhone(s.phone);
+                      setSearchPhone(String(s.phone || '').replace(/\D/g, '').slice(0, 10));
                     }}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.sampleChipText}>{s.label}</Text>
+                    <Text style={[styles.sampleChipText, isLight && { color: colors.text }]}>{s.label}</Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
@@ -437,7 +444,7 @@ export default function DiscoverScreen({
                 {matchedList.map((match, idx) => (
                   <View key={match.username || idx} style={idx > 0 ? { marginTop: 12 } : undefined}>
                     <TouchableOpacity
-                      style={styles.resultCard}
+                      style={[styles.resultCard, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.1)' }]}
                       onPress={() => onSelectProfile(match.username)}
                       activeOpacity={0.8}
                     >

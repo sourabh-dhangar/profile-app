@@ -8,6 +8,36 @@ export const AuthProvider = ({ children }) => {
   const [profile, setProfile] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('myprofile_token'));
   const [loading, setLoading] = useState(true);
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [walletData, setWalletData] = useState(null);
+  const [walletLoading, setWalletLoading] = useState(false);
+
+  const refreshWallet = async () => {
+    const activeToken = localStorage.getItem('myprofile_token');
+    if (!activeToken) return;
+    setWalletLoading(true);
+    try {
+      const res = await api.get('/coins/wallet');
+      if (res.data?.success && res.data?.data) {
+        setWalletData(res.data.data);
+        setUser((prev) =>
+          prev
+            ? {
+                ...prev,
+                coins: res.data.data.coins,
+                referralCode: res.data.data.referralCode,
+                referralLink: res.data.data.referralLink,
+                referralCount: res.data.data.referralCount,
+              }
+            : prev
+        );
+      }
+    } catch (err) {
+      // Ignore wallet refresh failure silently
+    } finally {
+      setWalletLoading(false);
+    }
+  };
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -20,6 +50,7 @@ export const AuthProvider = ({ children }) => {
         if (res.data.success) {
           setUser(res.data.data.user);
           setProfile(res.data.data.profile);
+          refreshWallet();
         }
       } catch (err) {
         console.error('Failed to restore session:', err);
@@ -43,14 +74,41 @@ export const AuthProvider = ({ children }) => {
     setToken(null);
     setUser(null);
     setProfile(null);
+    setWalletData(null);
+    setWalletModalOpen(false);
   };
 
   const updateProfileState = (updatedProfile) => {
     setProfile(updatedProfile);
   };
 
+  const updateUserCoins = (nextCoins) => {
+    setUser((prev) => (prev ? { ...prev, coins: nextCoins } : prev));
+    setWalletData((prev) => (prev ? { ...prev, coins: nextCoins } : prev));
+  };
+
+  const openWallet = () => setWalletModalOpen(true);
+  const closeWallet = () => setWalletModalOpen(false);
+
   return (
-    <AuthContext.Provider value={{ user, profile, token, loading, login, logout, updateProfileState }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        token,
+        loading,
+        login,
+        logout,
+        updateProfileState,
+        walletModalOpen,
+        openWallet,
+        closeWallet,
+        walletData,
+        walletLoading,
+        refreshWallet,
+        updateUserCoins,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

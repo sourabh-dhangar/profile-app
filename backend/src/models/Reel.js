@@ -72,6 +72,29 @@ const ReelSchema = new mongoose.Schema({
     default: false,
     index: true,
   },
+  boostCount: {
+    type: Number,
+    default: 0,
+    index: true,
+  },
+  boostCoinsTotal: {
+    type: Number,
+    default: 0,
+  },
+  boostedUntil: {
+    type: Date,
+    default: null,
+    index: true,
+  },
+  lastBoostedAt: {
+    type: Date,
+    default: null,
+  },
+  lastBoostedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Profile',
+    default: null,
+  },
   audioTrack: {
     title: {
       type: String,

@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import { getProfileAvatar } from '../utils/avatar';
+import { useAuth } from '../context/AuthContext';
+import BoostReelModal from '../components/BoostReelModal';
 import {
   Sparkles,
   MapPin,
@@ -38,6 +40,7 @@ import {
   Facebook,
   Menu,
   Send,
+  Rocket,
 } from 'lucide-react';
 import InquiryModal from '../components/InquiryModal';
 import BookingModal from '../components/BookingModal';
@@ -52,6 +55,9 @@ import ProfileBentoOverview from '../components/profile/ProfileBentoOverview';
 
 const PublicProfilePage = () => {
   const { username } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [boostModalReel, setBoostModalReel] = useState(null);
   const [profile, setProfile] = useState(null);
   const [sections, setSections] = useState([]);
   const [reels, setReels] = useState([]);
@@ -150,7 +156,7 @@ const PublicProfilePage = () => {
     const sub = profile.subCategory || profile.category || 'Official Website';
     document.title = `${brandName} — ${sub}`;
     return () => {
-      document.title = 'MyProfile';
+      document.title = 'ProfileGO';
     };
   }, [profile]);
 
@@ -241,7 +247,7 @@ const PublicProfilePage = () => {
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: `${profile?.name} - MyProfile`,
+        title: `${profile?.name} - ProfileGO`,
         url: window.location.href,
       });
     } else {
@@ -1124,6 +1130,11 @@ const PublicProfilePage = () => {
                   alt={reel.caption}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
+                {reel.isBoosted && (
+                  <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-amber-500/90 text-slate-950 text-[10px] font-black shadow-lg">
+                    🚀 BOOSTED{(reel.boostCount || 0) > 1 ? ` ×${reel.boostCount}` : ''}
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-4">
                   <div className="w-10 h-10 rounded-full bg-emerald-500/80 text-slate-950 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
                     <Play className="w-5 h-5 ml-0.5" />
@@ -1194,7 +1205,7 @@ const PublicProfilePage = () => {
               to="/"
               className="hover:text-slate-300 transition-colors"
             >
-              Powered by <span className="font-bold text-emerald-400">MyProfile</span>
+              Powered by <span className="font-bold text-emerald-400">ProfileGO</span>
             </Link>
           </div>
         </div>
@@ -1241,7 +1252,7 @@ const PublicProfilePage = () => {
         const reelLikes = likesCountMap[activeReel._id] ?? activeReel.likesCount ?? 0;
 
         return (
-          <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+          <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200 keep-dark-stage">
             {/* Modal Overlay Close backdrop */}
             <div
               className="absolute inset-0"
@@ -1422,6 +1433,34 @@ const PublicProfilePage = () => {
                   </div>
                   <span className="text-[11px] font-bold text-white mt-1 drop-shadow">
                     Share
+                  </span>
+                </button>
+
+                {/* Boost Button */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!user) {
+                      toast.info('Sign in to get 25 free coins & boost any post! 🚀');
+                      navigate('/login');
+                      return;
+                    }
+                    setBoostModalReel(activeReel);
+                  }}
+                  className="flex flex-col items-center group"
+                  title="Boost this post (25 Coins)"
+                >
+                  <div
+                    className={`w-11 h-11 rounded-full backdrop-blur-md border flex items-center justify-center transition-all ${
+                      activeReel.isBoosted
+                        ? 'bg-amber-500/30 text-amber-300 border-amber-400/60'
+                        : 'bg-black/50 text-amber-400 border-amber-500/35 hover:bg-amber-500/20'
+                    }`}
+                  >
+                    <Rocket className="w-5 h-5" />
+                  </div>
+                  <span className="text-[11px] font-bold text-amber-300 mt-1 drop-shadow">
+                    {(activeReel.boostCount || 0) > 0 ? activeReel.boostCount : 'Boost'}
                   </span>
                 </button>
 
@@ -1705,6 +1744,38 @@ const PublicProfilePage = () => {
           <QrCode className="w-4 h-4" />
         </button>
       </div>
+
+      {/* Boost Post Confirmation Modal */}
+      {boostModalReel && (
+        <BoostReelModal
+          reel={boostModalReel}
+          onClose={() => setBoostModalReel(null)}
+          onBoosted={(boostedReel) => {
+            setReels((prev) =>
+              prev.map((r) =>
+                r._id === boostedReel._id
+                  ? {
+                      ...r,
+                      boostCount: boostedReel.boostCount,
+                      boostedUntil: boostedReel.boostedUntil,
+                      isBoosted: true,
+                    }
+                  : r
+              )
+            );
+            setActiveReel((prev) =>
+              prev && prev._id === boostedReel._id
+                ? {
+                    ...prev,
+                    boostCount: boostedReel.boostCount,
+                    boostedUntil: boostedReel.boostedUntil,
+                    isBoosted: true,
+                  }
+                : prev
+            );
+          }}
+        />
+      )}
     </div>
   );
 };

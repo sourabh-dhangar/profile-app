@@ -132,8 +132,8 @@ const DiscoveryPage = () => {
     setPhoneResult(null);
 
     const clean = phone.replace(/[^0-9]/g, '');
-    if (clean.length < 10) {
-      setPhoneError('Please enter a valid 10-digit phone number');
+    if (clean.length !== 10) {
+      setPhoneError('Please enter a valid 10-digit mobile number');
       return;
     }
 
@@ -557,18 +557,18 @@ const DiscoveryPage = () => {
             )}
 
             {/* ========================================================================= */}
-            {/* 3. WHY BUSINESSES USE MYPROFILE EXPLAINER */}
+            {/* 3. WHY BUSINESSES USE PROFILEGO EXPLAINER */}
             {/* ========================================================================= */}
             <div className="mt-16 p-8 sm:p-10 rounded-3xl bg-slate-900/60 border border-slate-800 space-y-8 backdrop-blur-xl">
               <div className="text-center space-y-2 max-w-2xl mx-auto">
                 <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">
-                  Why Customers & Businesses Love MyProfile
+                  Why Customers &amp; Businesses Love ProfileGO
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
                   The Complete Operating System for Local Commerce
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-400">
-                  Whether you're running a boutique salon, dental clinic, consulting practice, or tech consultancy, MyProfile powers your digital presence.
+                  Whether you're running a boutique salon, dental clinic, consulting practice, or tech consultancy, ProfileGO powers your digital presence.
                 </p>
               </div>
 
@@ -656,9 +656,11 @@ const DiscoveryPage = () => {
                   </select>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     placeholder="e.g. 9876543210"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     className="w-full px-4 py-3.5 bg-transparent text-white text-sm focus:outline-none placeholder-slate-500"
                     required
                   />
@@ -724,7 +726,7 @@ const DiscoveryPage = () => {
                             @{match.username} • {match.city || 'India'}
                           </p>
                           <p className="text-xs text-slate-300 mt-2 line-clamp-2 max-w-md">
-                            {match.bio || 'Verified registered identity on MyProfile.'}
+                            {match.bio || 'Verified registered identity on ProfileGO.'}
                           </p>
                         </div>
                       </div>

@@ -13,7 +13,7 @@ import {
   Share,
   Image,
 } from 'react-native';
-import { COLORS } from '../theme';
+import { COLORS, useAppTheme } from '../theme';
 import CategoryDropdown from '../components/CategoryDropdown';
 import {
   loginWithEmailApi,
@@ -27,6 +27,7 @@ import {
   resetPasswordWithOtpApi,
   prewarmApi,
   fetchSavedReels,
+  validateReferralCodeApi,
 } from '../services/api';
 
 const CATEGORIES = [
@@ -54,7 +55,15 @@ export default function LoginScreen({
   onUpdateProfile,
   onDeleteAccount,
   onShowToast,
+  pendingReferralCode = '',
+  onClearPendingReferral,
+  userCoins = 25,
+  referralCode: userReferralCode = '',
+  referralLink = '',
+  referralCount = 0,
+  onOpenWallet,
 }) {
+  const { isLight, colors, toggleTheme, setThemeMode } = useAppTheme();
   // Modes: 'signin' | 'signup' | 'forgot'
   const [authMode, setAuthMode] = useState('signin');
   // Sign-in method: 'password' | 'otp'
@@ -75,6 +84,9 @@ export default function LoginScreen({
   const [bio, setBio] = useState('');
   const [otp, setOtp] = useState('');
   const [ageConfirmed, setAgeConfirmed] = useState(true);
+  const [referralInput, setReferralInput] = useState(pendingReferralCode || '');
+  const [referralPreview, setReferralPreview] = useState(null);
+  const [checkingReferral, setCheckingReferral] = useState(false);
 
   // UI State
   const [showPassword, setShowPassword] = useState(false);
@@ -94,6 +106,31 @@ export default function LoginScreen({
     Boolean(currentUser?.profile?.contactDetails?.showEmail)
   );
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [settingsTab, setSettingsTab] = useState('general'); // 'general' | 'privacy' | 'account'
+  const [deactivateUnderstood, setDeactivateUnderstood] = useState(false);
+  const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false);
+
+  // Sync pending deep-linked referral code & switch to Sign Up automatically when unopened
+  useEffect(() => {
+    if (pendingReferralCode) {
+      setReferralInput(pendingReferralCode);
+      if (!authToken && !currentUser?.token) {
+        setAuthMode('signup');
+        setStep(1);
+      }
+      setCheckingReferral(true);
+      validateReferralCodeApi(pendingReferralCode)
+        .then((res) => {
+          if (res?.success && res?.data?.valid) {
+            setReferralPreview(res.data);
+          } else {
+            setReferralPreview({ valid: false });
+          }
+        })
+        .catch(() => {})
+        .finally(() => setCheckingReferral(false));
+    }
+  }, [pendingReferralCode]);
 
   // Pre-warm serverless API when entering OTP verification step
   useEffect(() => {
@@ -364,9 +401,9 @@ export default function LoginScreen({
     resetFeedback();
 
     const cleanMobile = (mobile || '').replace(/\D/g, '');
-    if (!cleanMobile || cleanMobile.length < 10) {
-      setErrorMsg('Mobile number is compulsory. Please enter 10 digits.');
-      toast('Mobile number is compulsory', 'error');
+    if (cleanMobile.length !== 10) {
+      setErrorMsg('Please enter a valid 10-digit mobile number.');
+      toast('Enter a valid 10-digit mobile number', 'error');
       return;
     }
 
@@ -386,9 +423,11 @@ export default function LoginScreen({
         profileType: effectiveCategory,
         category: effectiveCategory,
         customCategory: category === 'Custom' ? customCategory.trim() : '',
+        referralCode: referralInput.trim().toUpperCase(),
       });
 
       if (res.success && res.data) {
+        onClearPendingReferral?.();
         toast('Account created successfully!', 'success');
         if (onAuthSuccess) {
           await onAuthSuccess(res.data);
@@ -549,7 +588,7 @@ export default function LoginScreen({
         : 'https://myprofile-official-web.vercel.app';
       try {
         await Share.share({
-          message: `Check out ${profileName}'s profile on MyProfile: ${shareUrl}`,
+          message: `Check out ${profileName}'s profile on ProfileGO: ${shareUrl}`,
           url: shareUrl,
         });
       } catch (e) {
@@ -557,280 +596,564 @@ export default function LoginScreen({
       }
     };
 
-    const handleConfirmDeleteAccount = () => {
-      Alert.alert(
-        'Delete Account?',
-        'This will permanently deactivate your account and remove your profile, sections, and reels. This cannot be undone.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Delete Account',
-            style: 'destructive',
-            onPress: async () => {
-              if (!onDeleteAccount) return;
-              setDeletingAccount(true);
-              try {
-                await onDeleteAccount();
-              } finally {
-                setDeletingAccount(false);
-              }
-            },
-          },
-        ]
-      );
+    const handleConfirmDeleteAccount = async () => {
+      if (!onDeleteAccount || deletingAccount) return;
+      setDeletingAccount(true);
+      try {
+        await onDeleteAccount();
+      } finally {
+        setDeletingAccount(false);
+        setShowDeactivateConfirm(false);
+        setDeactivateUnderstood(false);
+      }
+    };
+
+    const switchSettingsTab = (nextTab) => {
+      setSettingsTab(nextTab);
+      if (nextTab !== 'account') {
+        setShowDeactivateConfirm(false);
+        setDeactivateUnderstood(false);
+      }
     };
 
     return (
       <ScrollView
-        style={styles.container}
+        style={[styles.container, isLight && { backgroundColor: colors.background }]}
         contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}
       >
         {/* Settings Header */}
         <View style={styles.settingsHeader}>
-          <Text style={styles.settingsTitle}>⚙️ Settings</Text>
-          <Text style={styles.settingsSubtitle}>
-            Manage your saved items, privacy, and account preferences
+          <Text style={[styles.settingsTitle, isLight && { color: colors.text }]}>⚙️ Settings</Text>
+          <Text style={[styles.settingsSubtitle, isLight && { color: colors.textSecondary }]}>
+            Customize theme appearance, coins, privacy &amp; account security
           </Text>
         </View>
 
-        {/* Account Summary Card */}
-        <View style={styles.settingsCard}>
-          <View style={styles.settingsProfileRow}>
-            <View style={styles.settingsAvatar}>
-              <Text style={styles.settingsAvatarText}>
-                {(profileName || 'U').charAt(0).toUpperCase()}
-              </Text>
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.settingsProfileName} numberOfLines={1}>
-                {profileName}
-              </Text>
-              <Text style={styles.settingsProfileMeta} numberOfLines={1}>
-                {profileHandle ? `${profileHandle} • ` : ''}{emailDisplay}
-              </Text>
-              <View style={styles.settingsBadgeRow}>
-                <Text style={styles.sessionStatusText}>● ACTIVE SESSION</Text>
-                {isAdmin && (
-                  <Text style={[styles.sessionStatusText, { color: '#facc15', marginLeft: 8 }]}>
-                    👑 ADMIN
-                  </Text>
-                )}
-              </View>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            style={styles.primaryActionBtn}
-            onPress={onNavigateToProfile}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.primaryActionText}>View My Profile →</Text>
-          </TouchableOpacity>
-
-          {isAdmin && (
-            <TouchableOpacity
-              style={[styles.primaryActionBtn, styles.adminDashboardBtn, { marginTop: 10 }]}
-              onPress={onNavigateToAdmin}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.adminDashboardBtnText}>👑 Open Super Admin Console →</Text>
-            </TouchableOpacity>
-          )}
+        {/* Clean 3-Tab Settings Navigation */}
+        <View
+          style={[
+            styles.settingsSubTabBar,
+            isLight && { backgroundColor: '#e2e8f0', borderColor: 'rgba(15, 23, 42, 0.08)' },
+          ]}
+        >
+          {[
+            { id: 'general', label: '🎨 Preferences' },
+            { id: 'privacy', label: '🔒 Privacy' },
+            { id: 'account', label: '🛡️ Account' },
+          ].map((tab) => {
+            const active = settingsTab === tab.id;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                style={[
+                  styles.settingsSubTabBtn,
+                  active && styles.settingsSubTabBtnActive,
+                  active && isLight && { backgroundColor: '#ffffff', shadowColor: '#0f172a', shadowOpacity: 0.08 },
+                ]}
+                onPress={() => switchSettingsTab(tab.id)}
+                activeOpacity={0.85}
+              >
+                <Text
+                  style={[
+                    styles.settingsSubTabText,
+                    isLight && { color: '#475569' },
+                    active && styles.settingsSubTabTextActive,
+                    active && isLight && { color: '#0f172a' },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
-        {/* Saved Items Section */}
-        <View style={styles.settingsSection}>
-          <Text style={styles.settingsSectionLabel}>SAVED ITEMS</Text>
-          <View style={styles.settingsCard}>
-            <TouchableOpacity
-              style={styles.settingsRowBtn}
-              onPress={() => setShowSavedInline((prev) => !prev)}
-              activeOpacity={0.8}
-            >
-              <View style={styles.settingsRowLeft}>
-                <Text style={styles.settingsRowIcon}>🔖</Text>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.settingsRowTitle} numberOfLines={1}>Saved Reels &amp; Vault</Text>
-                  <Text style={styles.settingsRowSub}>
-                    {loadingSaved
-                      ? 'Loading saved items...'
-                      : `${savedReels.length} saved ${savedReels.length === 1 ? 'item' : 'items'}`}
-                  </Text>
+        {settingsTab === 'general' && (
+          <>
+            {/* Prominent Theme Selector Card RIGHT AT THE TOP */}
+            <View style={styles.settingsSection}>
+              <Text style={styles.settingsSectionLabel}>APP APPEARANCE &amp; THEME</Text>
+              <View style={[styles.settingsCard, isLight && { backgroundColor: colors.surfaceSolid, borderColor: colors.surfaceBorder }]}>
+                <View style={styles.themeHeaderRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.settingsRowTitle, isLight && { color: colors.text }]}>
+                      Display Mode
+                    </Text>
+                    <Text style={[styles.settingsRowSub, isLight && { color: colors.textSecondary }]}>
+                      Choose your preferred Dark or Light interface
+                    </Text>
+                  </View>
+                  <View style={[styles.themeActiveBadge, isLight && { backgroundColor: '#fef3c7', borderColor: '#fcd34d' }]}>
+                    <Text style={[styles.themeActiveBadgeText, isLight && { color: '#b45309' }]}>
+                      {isLight ? '☀️ Light Active' : '🌙 Dark Active'}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.themeSelectorRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.themeOptionCard,
+                      !isLight && styles.themeOptionCardActiveDark,
+                      isLight && { backgroundColor: '#f8fafc', borderColor: 'rgba(15, 23, 42, 0.12)' },
+                    ]}
+                    onPress={() => setThemeMode('dark')}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel="Switch to Dark Theme"
+                  >
+                    <Text style={styles.themeOptionEmoji}>🌙</Text>
+                    <Text style={[styles.themeOptionTitle, isLight && { color: '#0f172a' }]}>Dark Mode</Text>
+                    <Text style={[styles.themeOptionStatus, !isLight && { color: '#34d399', fontWeight: '800' }]}>
+                      {!isLight ? '✓ Selected' : 'Tap to apply'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.themeOptionCard,
+                      isLight && styles.themeOptionCardActiveLight,
+                      !isLight && { backgroundColor: 'rgba(2, 6, 23, 0.55)', borderColor: 'rgba(255, 255, 255, 0.08)' },
+                    ]}
+                    onPress={() => setThemeMode('light')}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel="Switch to Light Theme"
+                  >
+                    <Text style={styles.themeOptionEmoji}>☀️</Text>
+                    <Text style={[styles.themeOptionTitle, isLight && { color: '#0f172a' }]}>Light Mode</Text>
+                    <Text style={[styles.themeOptionStatus, isLight && { color: '#d97706', fontWeight: '800' }]}>
+                      {isLight ? '✓ Selected' : 'Tap to apply'}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               </View>
-              <Text style={styles.settingsChevron}>{showSavedInline ? '▾' : '▸'}</Text>
-            </TouchableOpacity>
+            </View>
 
-            {showSavedInline && (
-              <View style={styles.savedPreviewBox}>
-                {loadingSaved ? (
-                  <ActivityIndicator size="small" color={COLORS.primary} style={{ marginVertical: 10 }} />
-                ) : savedReels.length === 0 ? (
-                  <Text style={styles.savedEmptyText}>
-                    No saved reels yet. Tap the bookmark icon on any reel to save it here.
-                  </Text>
-                ) : (
-                  savedReels.slice(0, 4).map((reel, idx) => {
-                    const thumb = reel.thumbnailUrl || reel.coverUrl || '';
-                    const creatorObj = (reel.profileId && typeof reel.profileId === 'object' ? reel.profileId : reel.profile) || {};
-                    const creatorUsername = creatorObj.username || '';
-                    const creatorName =
-                      creatorObj.name ||
-                      creatorUsername ||
-                      reel.creatorName ||
-                      'Creator';
-                    return (
-                      <TouchableOpacity
-                        key={reel._id || reel.id || idx}
-                        style={styles.savedItemRow}
-                        onPress={() => onOpenSavedVault && onOpenSavedVault()}
-                        activeOpacity={0.75}
-                      >
-                        {thumb ? (
-                          <Image source={{ uri: thumb }} style={styles.savedThumb} />
-                        ) : (
-                          <View style={[styles.savedThumb, styles.savedThumbPlaceholder]}>
-                            <Text style={{ fontSize: 16 }}>🎬</Text>
-                          </View>
-                        )}
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={styles.savedItemTitle} numberOfLines={1}>
-                            {reel.caption || reel.title || 'Saved Reel'}
-                          </Text>
-                          <Text style={styles.savedItemMeta} numberOfLines={1}>
-                            {creatorUsername ? `@${creatorUsername}` : creatorName}
-                          </Text>
-                        </View>
-                        <Text style={styles.settingsChevron}>→</Text>
-                      </TouchableOpacity>
-                    );
-                  })
-                )}
+            {/* Account Summary Card */}
+            <View style={styles.settingsSection}>
+              <Text style={styles.settingsSectionLabel}>PROFILE IDENTITY</Text>
+              <View style={[styles.settingsCard, isLight && { backgroundColor: colors.surfaceSolid, borderColor: colors.surfaceBorder }]}>
+                <View style={styles.settingsProfileRow}>
+                  <View style={styles.settingsAvatar}>
+                    <Text style={styles.settingsAvatarText}>
+                      {(profileName || 'U').charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[styles.settingsProfileName, isLight && { color: colors.text }]} numberOfLines={1}>
+                      {profileName}
+                    </Text>
+                    <Text style={[styles.settingsProfileMeta, isLight && { color: colors.textSecondary }]} numberOfLines={1}>
+                      {profileHandle ? `${profileHandle} • ` : ''}{emailDisplay}
+                    </Text>
+                    <View style={styles.settingsBadgeRow}>
+                      <Text style={styles.sessionStatusText}>● ACTIVE SESSION</Text>
+                      {isAdmin && (
+                        <Text style={[styles.sessionStatusText, { color: '#facc15', marginLeft: 8 }]}>
+                          👑 ADMIN
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+                </View>
 
-                {Boolean(onOpenSavedVault) && (
+                <TouchableOpacity
+                  style={styles.primaryActionBtn}
+                  onPress={onNavigateToProfile}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.primaryActionText}>View My Profile →</Text>
+                </TouchableOpacity>
+
+                {isAdmin && (
                   <TouchableOpacity
-                    style={styles.openSavedVaultBtn}
-                    onPress={onOpenSavedVault}
+                    style={[styles.primaryActionBtn, styles.adminDashboardBtn, { marginTop: 10 }]}
+                    onPress={onNavigateToAdmin}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.openSavedVaultText}>
-                      Open Saved Reels Vault →
-                    </Text>
+                    <Text style={styles.adminDashboardBtnText}>👑 Open Super Admin Console →</Text>
                   </TouchableOpacity>
                 )}
               </View>
-            )}
-          </View>
-        </View>
-
-        {/* Privacy & Visibility Section */}
-        <View style={styles.settingsSection}>
-          <Text style={styles.settingsSectionLabel}>PRIVACY &amp; VISIBILITY</Text>
-          <View style={styles.settingsCard}>
-            <View style={styles.settingsToggleRow}>
-              <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
-                <Text style={styles.settingsRowTitle}>Show Phone on Public Profile</Text>
-                <Text style={styles.settingsRowSub}>
-                  Allow visitors to see your contact number
-                </Text>
-              </View>
-              <Switch
-                value={showPhonePublic}
-                onValueChange={(val) => handleTogglePrivacy('showPhone', val)}
-                trackColor={{ false: '#334155', true: 'rgba(16, 185, 129, 0.5)' }}
-                thumbColor={showPhonePublic ? '#10b981' : '#94a3b8'}
-              />
             </View>
 
-            <View style={styles.sessionDivider} />
-
-            <View style={styles.settingsToggleRow}>
-              <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
-                <Text style={styles.settingsRowTitle}>Show Email on Public Profile</Text>
-                <Text style={styles.settingsRowSub}>
-                  Display your email on your public profile card
+            {/* Coins Wallet & Refer & Earn Section */}
+            <View style={styles.settingsSection}>
+              <Text style={styles.settingsSectionLabel}>COINS WALLET &amp; REFER &amp; EARN</Text>
+              <View style={[styles.settingsCard, styles.walletSettingsCard, isLight && { backgroundColor: '#fffbeb', borderColor: '#fde68a' }]}>
+                <View style={styles.walletSummaryRow}>
+                  <View>
+                    <Text style={[styles.walletBalanceLabel, isLight && { color: '#b45309' }]}>YOUR COIN BALANCE</Text>
+                    <Text style={[styles.walletBalanceValue, isLight && { color: colors.text }]}>🪙 {userCoins} Coins</Text>
+                  </View>
+                  <View style={styles.walletStatsPill}>
+                    <Text style={[styles.walletStatsText, isLight && { color: '#047857' }]}>{referralCount} Referrals</Text>
+                  </View>
+                </View>
+                <Text style={[styles.walletHelperText, isLight && { color: colors.textSecondary }]}>
+                  Boost any post or reel for 25 coins. Invite friends using your code and earn +25 coins per signup!
                 </Text>
+                {Boolean(userReferralCode) && (
+                  <View style={[styles.referralCodeDisplay, isLight && { backgroundColor: '#ffffff', borderColor: '#fde68a' }]}>
+                    <Text style={styles.referralCodeLabel}>CODE: </Text>
+                    <Text style={[styles.referralCodeValue, isLight && { color: '#d97706' }]} selectable>{userReferralCode}</Text>
+                  </View>
+                )}
+                <View style={styles.walletActionRow}>
+                  <TouchableOpacity
+                    style={styles.walletShareBtn}
+                    onPress={async () => {
+                      const link = referralLink || (userReferralCode
+                        ? `https://myprofile-official-web.vercel.app/login?ref=${encodeURIComponent(userReferralCode)}`
+                        : 'https://myprofile-official-web.vercel.app/login');
+                      try {
+                        await Share.share({
+                          message: `Join ProfileGO & get 25 free coins! Use my referral code ${userReferralCode} when signing up: ${link}`,
+                          url: link,
+                        });
+                      } catch (e) {}
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.walletShareBtnText}>📤 Share Link (+25 🪙)</Text>
+                  </TouchableOpacity>
+                  {Boolean(onOpenWallet) && (
+                    <TouchableOpacity
+                      style={styles.walletHistoryBtn}
+                      onPress={onOpenWallet}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.walletHistoryBtnText}>Wallet →</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
-              <Switch
-                value={showEmailPublic}
-                onValueChange={(val) => handleTogglePrivacy('showEmail', val)}
-                trackColor={{ false: '#334155', true: 'rgba(16, 185, 129, 0.5)' }}
-                thumbColor={showEmailPublic ? '#10b981' : '#94a3b8'}
-              />
             </View>
-          </View>
-        </View>
 
-        {/* Tools & Support Section */}
-        <View style={styles.settingsSection}>
-          <Text style={styles.settingsSectionLabel}>TOOLS &amp; SUPPORT</Text>
-          <View style={styles.settingsCard}>
-            <TouchableOpacity
-              style={styles.settingsRowBtn}
-              onPress={handleShareProfile}
-              activeOpacity={0.8}
-            >
-              <View style={styles.settingsRowLeft}>
-                <Text style={styles.settingsRowIcon}>🔗</Text>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.settingsRowTitle} numberOfLines={1}>Share MyProfile Link</Text>
-                  <Text style={styles.settingsRowSub} numberOfLines={1}>Send your digital profile URL</Text>
-                </View>
-              </View>
-              <Text style={styles.settingsChevron}>→</Text>
-            </TouchableOpacity>
-
-            <View style={styles.sessionDivider} />
-
-            <TouchableOpacity
-              style={styles.settingsRowBtn}
-              onPress={() => Linking.openURL('https://myprofile-official-web.vercel.app/privacy')}
-              activeOpacity={0.8}
-            >
-              <View style={styles.settingsRowLeft}>
-                <Text style={styles.settingsRowIcon}>🛡️</Text>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.settingsRowTitle} numberOfLines={1}>Privacy Policy &amp; Data Safety</Text>
-                  <Text style={styles.settingsRowSub} numberOfLines={1}>View data protection terms</Text>
-                </View>
-              </View>
-              <Text style={styles.settingsChevron}>↗</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Session & Danger Zone */}
-        <View style={styles.settingsSection}>
-          <Text style={styles.settingsSectionLabel}>ACCOUNT SESSION</Text>
-          <View style={styles.settingsCard}>
-            <TouchableOpacity
-              style={styles.settingsLogoutBtn}
-              onPress={onLogout}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.logoutText}>Sign Out of Session</Text>
-            </TouchableOpacity>
-
-            {Boolean(onDeleteAccount) && (
-              <>
-                <View style={styles.sessionDivider} />
+            {/* Saved Items Section */}
+            <View style={styles.settingsSection}>
+              <Text style={styles.settingsSectionLabel}>SAVED ITEMS</Text>
+              <View style={[styles.settingsCard, isLight && { backgroundColor: colors.surfaceSolid, borderColor: colors.surfaceBorder }]}>
                 <TouchableOpacity
-                  style={styles.settingsDeleteBtn}
-                  onPress={handleConfirmDeleteAccount}
-                  disabled={deletingAccount}
+                  style={styles.settingsRowBtn}
+                  onPress={() => setShowSavedInline((prev) => !prev)}
                   activeOpacity={0.8}
                 >
-                  {deletingAccount ? (
-                    <ActivityIndicator size="small" color="#f87171" />
-                  ) : (
-                    <Text style={styles.settingsDeleteText}>Delete Account Permanently</Text>
-                  )}
+                  <View style={styles.settingsRowLeft}>
+                    <Text style={styles.settingsRowIcon}>🔖</Text>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[styles.settingsRowTitle, isLight && { color: colors.text }]} numberOfLines={1}>Saved Reels &amp; Vault</Text>
+                      <Text style={[styles.settingsRowSub, isLight && { color: colors.textSecondary }]}>
+                        {loadingSaved
+                          ? 'Loading saved items...'
+                          : `${savedReels.length} saved ${savedReels.length === 1 ? 'item' : 'items'}`}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.settingsChevron}>{showSavedInline ? '▾' : '▸'}</Text>
                 </TouchableOpacity>
-              </>
+
+                {showSavedInline && (
+                  <View style={[styles.savedPreviewBox, isLight && { borderTopColor: colors.surfaceBorder }]}>
+                    {loadingSaved ? (
+                      <ActivityIndicator size="small" color={COLORS.primary} style={{ marginVertical: 10 }} />
+                    ) : savedReels.length === 0 ? (
+                      <Text style={[styles.savedEmptyText, isLight && { color: colors.textSecondary }]}>
+                        No saved reels yet. Tap the bookmark icon on any reel to save it here.
+                      </Text>
+                    ) : (
+                      savedReels.slice(0, 4).map((reel, idx) => {
+                        const thumb = reel.thumbnailUrl || reel.coverUrl || '';
+                        const creatorObj = (reel.profileId && typeof reel.profileId === 'object' ? reel.profileId : reel.profile) || {};
+                        const creatorUsername = creatorObj.username || '';
+                        const creatorName =
+                          creatorObj.name ||
+                          creatorUsername ||
+                          reel.creatorName ||
+                          'Creator';
+                        return (
+                          <TouchableOpacity
+                            key={reel._id || reel.id || idx}
+                            style={[styles.savedItemRow, isLight && { backgroundColor: '#f8fafc', borderColor: colors.surfaceBorder }]}
+                            onPress={() => onOpenSavedVault && onOpenSavedVault()}
+                            activeOpacity={0.75}
+                          >
+                            {thumb ? (
+                              <Image source={{ uri: thumb }} style={styles.savedThumb} />
+                            ) : (
+                              <View style={[styles.savedThumb, styles.savedThumbPlaceholder]}>
+                                <Text style={{ fontSize: 16 }}>🎬</Text>
+                              </View>
+                            )}
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text style={[styles.savedItemTitle, isLight && { color: colors.text }]} numberOfLines={1}>
+                                {reel.caption || reel.title || 'Saved Reel'}
+                              </Text>
+                              <Text style={[styles.savedItemMeta, isLight && { color: colors.textSecondary }]} numberOfLines={1}>
+                                {creatorUsername ? `@${creatorUsername}` : creatorName}
+                              </Text>
+                            </View>
+                            <Text style={styles.settingsChevron}>→</Text>
+                          </TouchableOpacity>
+                        );
+                      })
+                    )}
+
+                    {Boolean(onOpenSavedVault) && (
+                      <TouchableOpacity
+                        style={styles.openSavedVaultBtn}
+                        onPress={onOpenSavedVault}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.openSavedVaultText, isLight && { color: '#047857' }]}>
+                          Open Saved Reels Vault →
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+              </View>
+            </View>
+
+            {/* Share & Sign Out Card (STRICTLY Sign Out only — no delete button nearby) */}
+            <View style={styles.settingsSection}>
+              <Text style={styles.settingsSectionLabel}>QUICK SHARE &amp; SESSION</Text>
+              <View style={[styles.settingsCard, isLight && { backgroundColor: colors.surfaceSolid, borderColor: colors.surfaceBorder }]}>
+                <TouchableOpacity
+                  style={styles.settingsRowBtn}
+                  onPress={handleShareProfile}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.settingsRowLeft}>
+                    <Text style={styles.settingsRowIcon}>🔗</Text>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[styles.settingsRowTitle, isLight && { color: colors.text }]} numberOfLines={1}>Share ProfileGO Link</Text>
+                      <Text style={[styles.settingsRowSub, isLight && { color: colors.textSecondary }]} numberOfLines={1}>Send your digital profile URL</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.settingsChevron}>→</Text>
+                </TouchableOpacity>
+
+                <View style={[styles.sessionDivider, isLight && { backgroundColor: colors.surfaceBorder }]} />
+
+                <TouchableOpacity
+                  style={styles.settingsLogoutBtn}
+                  onPress={onLogout}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.logoutText}>Sign Out of Session</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </>
+        )}
+
+        {settingsTab === 'privacy' && (
+          <>
+            {/* Privacy & Visibility Section */}
+            <View style={styles.settingsSection}>
+              <Text style={styles.settingsSectionLabel}>PRIVACY &amp; VISIBILITY</Text>
+              <View style={[styles.settingsCard, isLight && { backgroundColor: colors.surfaceSolid, borderColor: colors.surfaceBorder }]}>
+                <View style={styles.settingsToggleRow}>
+                  <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
+                    <Text style={[styles.settingsRowTitle, isLight && { color: colors.text }]}>Show Phone on Public Profile</Text>
+                    <Text style={[styles.settingsRowSub, isLight && { color: colors.textSecondary }]}>
+                      Allow visitors to see your contact number
+                    </Text>
+                  </View>
+                  <Switch
+                    value={showPhonePublic}
+                    onValueChange={(val) => handleTogglePrivacy('showPhone', val)}
+                    trackColor={{ false: '#334155', true: 'rgba(16, 185, 129, 0.5)' }}
+                    thumbColor={showPhonePublic ? '#10b981' : '#94a3b8'}
+                  />
+                </View>
+
+                <View style={[styles.sessionDivider, isLight && { backgroundColor: colors.surfaceBorder }]} />
+
+                <View style={styles.settingsToggleRow}>
+                  <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
+                    <Text style={[styles.settingsRowTitle, isLight && { color: colors.text }]}>Show Email on Public Profile</Text>
+                    <Text style={[styles.settingsRowSub, isLight && { color: colors.textSecondary }]}>
+                      Display your email on your public profile card
+                    </Text>
+                  </View>
+                  <Switch
+                    value={showEmailPublic}
+                    onValueChange={(val) => handleTogglePrivacy('showEmail', val)}
+                    trackColor={{ false: '#334155', true: 'rgba(16, 185, 129, 0.5)' }}
+                    thumbColor={showEmailPublic ? '#10b981' : '#94a3b8'}
+                  />
+                </View>
+              </View>
+            </View>
+
+            {/* Legal & Security Links */}
+            <View style={styles.settingsSection}>
+              <Text style={styles.settingsSectionLabel}>SAFETY &amp; DATA POLICY</Text>
+              <View style={[styles.settingsCard, isLight && { backgroundColor: colors.surfaceSolid, borderColor: colors.surfaceBorder }]}>
+                <TouchableOpacity
+                  style={styles.settingsRowBtn}
+                  onPress={() => Linking.openURL('https://myprofile-official-web.vercel.app/privacy')}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.settingsRowLeft}>
+                    <Text style={styles.settingsRowIcon}>🛡️</Text>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[styles.settingsRowTitle, isLight && { color: colors.text }]} numberOfLines={1}>Privacy Policy &amp; Data Safety</Text>
+                      <Text style={[styles.settingsRowSub, isLight && { color: colors.textSecondary }]} numberOfLines={1}>HMAC-SHA256 Phone Guard &amp; terms</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.settingsChevron}>↗</Text>
+                </TouchableOpacity>
+
+                {Boolean(onDeleteAccount) && (
+                  <>
+                    <View style={[styles.sessionDivider, isLight && { backgroundColor: colors.surfaceBorder }]} />
+                    <TouchableOpacity
+                      style={styles.settingsRowBtn}
+                      onPress={() => switchSettingsTab('account')}
+                      activeOpacity={0.8}
+                    >
+                      <View style={styles.settingsRowLeft}>
+                        <Text style={styles.settingsRowIcon}>⚙️</Text>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={[styles.settingsRowTitle, isLight && { color: colors.text }]} numberOfLines={1}>
+                            Account Ownership &amp; Deactivation
+                          </Text>
+                          <Text style={[styles.settingsRowSub, isLight && { color: colors.textSecondary }]} numberOfLines={1}>
+                            Open dedicated account deactivation tab
+                          </Text>
+                        </View>
+                      </View>
+                      <Text style={styles.settingsChevron}>→</Text>
+                    </TouchableOpacity>
+                  </>
+                )}
+              </View>
+            </View>
+          </>
+        )}
+
+        {settingsTab === 'account' && (
+          <>
+            {/* Safe Alternative Card */}
+            <View style={styles.settingsSection}>
+              <Text style={styles.settingsSectionLabel}>SESSION CONTROL</Text>
+              <View style={[styles.settingsCard, isLight && { backgroundColor: colors.surfaceSolid, borderColor: colors.surfaceBorder }]}>
+                <Text style={[styles.settingsRowTitle, isLight && { color: colors.text }]}>Need a temporary break?</Text>
+                <Text style={[styles.settingsRowSub, isLight && { color: colors.textSecondary }, { marginBottom: 12 }]}>
+                  Signing out keeps your profile, coins, and reels intact so you can log back in anytime.
+                </Text>
+                <TouchableOpacity
+                  style={[styles.secondaryOutlineBtn, isLight && { backgroundColor: '#f8fafc', borderColor: colors.surfaceBorder }]}
+                  onPress={onLogout}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.secondaryOutlineBtnText, isLight && { color: colors.text }]}>Sign Out Safely</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Dedicated Account Deactivation Card */}
+            {Boolean(onDeleteAccount) && (
+              <View style={styles.settingsSection}>
+                <Text style={styles.settingsSectionLabel}>ACCOUNT DEACTIVATION</Text>
+                <View
+                  style={[
+                    styles.settingsCard,
+                    styles.deactivateCard,
+                    isLight && { backgroundColor: '#fff1f2', borderColor: '#fecdd3' },
+                  ]}
+                >
+                  <Text style={[styles.deactivateHeading, isLight && { color: '#9f1239' }]}>
+                    Do you want to deactivate your account?
+                  </Text>
+                  <Text style={[styles.deactivateBody, isLight && { color: '#475569' }]}>
+                    Deactivating your account permanently unpublishes your ProfileGO identity and removes your modular sections, reels, and wallet balance. This action cannot be undone.
+                  </Text>
+
+                  <View
+                    style={[
+                      styles.deactivateAckRow,
+                      isLight && { backgroundColor: '#ffffff', borderColor: '#fecdd3' },
+                    ]}
+                  >
+                    <View style={{ flex: 1, paddingRight: 10 }}>
+                      <Text style={[styles.deactivateAckText, isLight && { color: '#0f172a' }]}>
+                        I understand my profile, sections &amp; reels will be permanently removed
+                      </Text>
+                    </View>
+                    <Switch
+                      value={deactivateUnderstood}
+                      onValueChange={(val) => {
+                        setDeactivateUnderstood(val);
+                        if (!val) setShowDeactivateConfirm(false);
+                      }}
+                      trackColor={{ false: '#334155', true: 'rgba(239, 68, 68, 0.5)' }}
+                      thumbColor={deactivateUnderstood ? '#ef4444' : '#94a3b8'}
+                    />
+                  </View>
+
+                  {!showDeactivateConfirm ? (
+                    <TouchableOpacity
+                      style={[
+                        styles.deactivateTriggerBtn,
+                        !deactivateUnderstood && styles.deactivateTriggerBtnDisabled,
+                      ]}
+                      onPress={() => setShowDeactivateConfirm(true)}
+                      disabled={!deactivateUnderstood || deletingAccount}
+                      activeOpacity={0.85}
+                    >
+                      <Text style={styles.deactivateTriggerText}>
+                        Deactivate Account…
+                      </Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <View
+                      style={[
+                        styles.finalConfirmBox,
+                        isLight && { backgroundColor: '#ffffff', borderColor: '#fda4af' },
+                      ]}
+                    >
+                      <Text style={[styles.finalConfirmTitle, isLight && { color: '#be123c' }]}>
+                        Final Confirmation: Deactivate @{currentUser?.profile?.username || 'account'}?
+                      </Text>
+                      <View style={styles.finalConfirmActions}>
+                        <TouchableOpacity
+                          style={[
+                            styles.finalCancelBtn,
+                            isLight && { backgroundColor: '#f1f5f9', borderColor: '#cbd5e1' },
+                          ]}
+                          onPress={() => setShowDeactivateConfirm(false)}
+                          disabled={deletingAccount}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={[styles.finalCancelText, isLight && { color: '#0f172a' }]}>Keep Account</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.finalConfirmBtn}
+                          onPress={handleConfirmDeleteAccount}
+                          disabled={deletingAccount}
+                          activeOpacity={0.85}
+                        >
+                          {deletingAccount ? (
+                            <ActivityIndicator size="small" color="#ffffff" />
+                          ) : (
+                            <Text style={styles.finalConfirmBtnText}>Yes, Deactivate</Text>
+                          )}
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  )}
+                </View>
+              </View>
             )}
-          </View>
-        </View>
+          </>
+        )}
       </ScrollView>
     );
   }
@@ -840,19 +1163,24 @@ export default function LoginScreen({
   // ==========================================
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, isLight && { backgroundColor: colors.background }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
       {/* Brand Hero Header */}
       <View style={styles.heroSection}>
+        <Image
+          source={require('../../assets/logo-mark.png')}
+          style={{ width: 56, height: 56, borderRadius: 16, marginBottom: 8, borderWidth: 1.5, borderColor: 'rgba(245, 158, 11, 0.5)' }}
+          resizeMode="cover"
+        />
         <View style={styles.heroBadge}>
           <Text style={styles.heroBadgeIcon}>✦</Text>
-          <Text style={styles.heroBadgeText}>MYPROFILE PLATFORM</Text>
+          <Text style={styles.heroBadgeText}>PROFILEGO PLATFORM</Text>
         </View>
 
-        <Text style={styles.heroTitle}>
+        <Text style={[styles.heroTitle, isLight && { color: colors.text }]}>
           {authMode === 'signin' && 'Welcome Back'}
           {authMode === 'signup' && (
             step === 1 ? 'Create Your Profile' :
@@ -866,7 +1194,7 @@ export default function LoginScreen({
             'Set New Password'
           )}
         </Text>
-        <Text style={styles.heroSubtitle}>
+        <Text style={[styles.heroSubtitle, isLight && { color: colors.textSecondary }]}>
           {authMode === 'signin' && 'Sign in with your email and password to access your dashboard.'}
           {authMode === 'signup' && (
             step === 1 ? 'Enter your details to receive an email verification code.' :
@@ -883,10 +1211,10 @@ export default function LoginScreen({
       </View>
 
       {/* Main Authentication Card */}
-      <View style={styles.authCard}>
+      <View style={[styles.authCard, isLight && { backgroundColor: colors.surfaceSolid, borderColor: colors.surfaceBorder }]}>
         {/* Mode Switcher Tabs (Only when on Step 1 of Sign In or Sign Up) */}
         {authMode !== 'forgot' && step === 1 && (
-          <View style={styles.modeToggleRow}>
+          <View style={[styles.modeToggleRow, isLight && { backgroundColor: '#e2e8f0', borderColor: 'rgba(15, 23, 42, 0.08)' }]}>
             <TouchableOpacity
               style={[styles.modeToggleBtn, authMode === 'signin' && styles.modeToggleBtnActive]}
               onPress={() => switchMode('signin')}
@@ -994,7 +1322,7 @@ export default function LoginScreen({
         {authMode === 'signin' && (
           <View style={styles.formContainer}>
             {/* Password / Login with OTP Switcher */}
-            <View style={styles.signinMethodRow}>
+            <View style={[styles.signinMethodRow, isLight && { backgroundColor: '#f1f5f9', borderColor: 'rgba(15, 23, 42, 0.08)' }]}>
               <TouchableOpacity
                 style={[
                   styles.signinMethodBtn,
@@ -1034,10 +1362,10 @@ export default function LoginScreen({
             {signinMethod === 'password' && (
               <>
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.inputLabel}>EMAIL ADDRESS</Text>
-                  <View style={styles.standardInputWrapper}>
+                  <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>EMAIL ADDRESS</Text>
+                  <View style={[styles.standardInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                     <TextInput
-                      style={styles.standardInput}
+                      style={[styles.standardInput, isLight && { color: colors.text }]}
                       placeholder="name@example.com"
                       placeholderTextColor="#64748b"
                       value={email}
@@ -1051,7 +1379,7 @@ export default function LoginScreen({
 
                 <View style={styles.fieldGroup}>
                   <View style={styles.labelRow}>
-                    <Text style={styles.inputLabel}>PASSWORD</Text>
+                    <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>PASSWORD</Text>
                     <TouchableOpacity
                       onPress={() => switchMode('forgot')}
                       activeOpacity={0.7}
@@ -1059,9 +1387,9 @@ export default function LoginScreen({
                       <Text style={styles.forgotPasswordLink}>Forgot Password?</Text>
                     </TouchableOpacity>
                   </View>
-                  <View style={styles.passwordInputWrapper}>
+                  <View style={[styles.passwordInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                     <TextInput
-                      style={styles.passwordInput}
+                      style={[styles.passwordInput, isLight && { color: colors.text }]}
                       placeholder="••••••••"
                       placeholderTextColor="#64748b"
                       value={password}
@@ -1097,10 +1425,10 @@ export default function LoginScreen({
             {signinMethod === 'otp' && step === 1 && (
               <>
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.inputLabel}>REGISTERED EMAIL ADDRESS</Text>
-                  <View style={styles.standardInputWrapper}>
+                  <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>REGISTERED EMAIL ADDRESS</Text>
+                  <View style={[styles.standardInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                     <TextInput
-                      style={styles.standardInput}
+                      style={[styles.standardInput, isLight && { color: colors.text }]}
                       placeholder="name@example.com"
                       placeholderTextColor="#64748b"
                       value={email}
@@ -1131,14 +1459,14 @@ export default function LoginScreen({
               <>
                 <View style={styles.fieldGroup}>
                   <View style={styles.labelRow}>
-                    <Text style={styles.inputLabel}>6-DIGIT LOGIN CODE</Text>
+                    <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>6-DIGIT LOGIN CODE</Text>
                     <TouchableOpacity onPress={handleSignInRequestOtp} disabled={loading}>
                       <Text style={styles.forgotPasswordLink}>↻ Resend Code</Text>
                     </TouchableOpacity>
                   </View>
-                  <View style={styles.otpInputWrapper}>
+                  <View style={[styles.otpInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#10b981' }]}>
                     <TextInput
-                      style={styles.otpInput}
+                      style={[styles.otpInput, isLight && { color: '#059669' }]}
                       placeholder="000000"
                       placeholderTextColor="#475569"
                       value={otp}
@@ -1199,12 +1527,12 @@ export default function LoginScreen({
         {authMode === 'signup' && step === 1 && (
           <View style={styles.formContainer}>
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>
                 FULL NAME / CREATOR NAME <Text style={{ color: '#ef4444' }}>*</Text>
               </Text>
-              <View style={styles.standardInputWrapper}>
+              <View style={[styles.standardInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 <TextInput
-                  style={styles.standardInput}
+                  style={[styles.standardInput, isLight && { color: colors.text }]}
                   placeholder="e.g. Sourabh Dhangar"
                   placeholderTextColor="#64748b"
                   value={fullName}
@@ -1215,12 +1543,12 @@ export default function LoginScreen({
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>
                 EMAIL ADDRESS <Text style={{ color: '#ef4444' }}>*</Text>
               </Text>
-              <View style={styles.standardInputWrapper}>
+              <View style={[styles.standardInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 <TextInput
-                  style={styles.standardInput}
+                  style={[styles.standardInput, isLight && { color: colors.text }]}
                   placeholder="name@example.com"
                   placeholderTextColor="#64748b"
                   value={email}
@@ -1247,10 +1575,10 @@ export default function LoginScreen({
             />
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>BIO / ABOUT YOU</Text>
-              <View style={[styles.standardInputWrapper, styles.bioInputWrapper]}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>BIO / ABOUT YOU</Text>
+              <View style={[styles.standardInputWrapper, styles.bioInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 <TextInput
-                  style={[styles.standardInput, styles.bioInput]}
+                  style={[styles.standardInput, styles.bioInput, isLight && { color: colors.text }]}
                   placeholder="Brief summary of your work, skills, or portfolio..."
                   placeholderTextColor="#64748b"
                   value={bio}
@@ -1259,6 +1587,48 @@ export default function LoginScreen({
                   numberOfLines={2}
                 />
               </View>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <View style={styles.labelRow}>
+                <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>REFERRAL CODE (OPTIONAL)</Text>
+                <Text style={styles.welcomeCoinsTag}>🎁 +25 Free Welcome Coins</Text>
+              </View>
+              <View style={[styles.standardInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
+                <TextInput
+                  style={[styles.standardInput, { letterSpacing: 1.2 }, isLight && { color: colors.text }]}
+                  placeholder="Enter friend's code (e.g. MYP123AB)"
+                  placeholderTextColor="#64748b"
+                  value={referralInput}
+                  onChangeText={(txt) => {
+                    const clean = txt.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+                    setReferralInput(clean);
+                    setReferralPreview(null);
+                    if (clean.length >= 5) {
+                      setCheckingReferral(true);
+                      validateReferralCodeApi(clean)
+                        .then((r) => {
+                          if (r?.success) setReferralPreview(r.data);
+                        })
+                        .catch(() => {})
+                        .finally(() => setCheckingReferral(false));
+                    }
+                  }}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                />
+              </View>
+              {checkingReferral ? (
+                <Text style={styles.helperText}>Checking referral code...</Text>
+              ) : referralPreview?.valid ? (
+                <Text style={styles.referralValidText}>
+                  ✓ Referral applied: {referralPreview.referrerName} earns +25 coins when you join!
+                </Text>
+              ) : referralInput.trim().length >= 5 && referralPreview && !referralPreview.valid ? (
+                <Text style={styles.referralInvalidText}>
+                  Referral code not found (you still get 25 default coins!)
+                </Text>
+              ) : null}
             </View>
 
             <TouchableOpacity
@@ -1307,10 +1677,10 @@ export default function LoginScreen({
         {/* ==================================================== */}
         {authMode === 'signup' && step === 2 && (
           <View style={styles.formContainer}>
-            <View style={styles.emailPillRow}>
+            <View style={[styles.emailPillRow, isLight && { backgroundColor: '#f8fafc', borderColor: colors.surfaceBorder }]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.confirmSubText}>VERIFICATION CODE SENT TO</Text>
-                <Text style={styles.confirmEmailText}>{email}</Text>
+                <Text style={[styles.confirmEmailText, isLight && { color: colors.text }]}>{email}</Text>
               </View>
               <TouchableOpacity
                 style={styles.editBtn}
@@ -1322,10 +1692,10 @@ export default function LoginScreen({
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>ENTER 6-DIGIT VERIFICATION CODE</Text>
-              <View style={styles.otpInputWrapper}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>ENTER 6-DIGIT VERIFICATION CODE</Text>
+              <View style={[styles.otpInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#10b981' }]}>
                 <TextInput
-                  style={styles.otpInput}
+                  style={[styles.otpInput, isLight && { color: '#059669' }]}
                   placeholder="••••••"
                   placeholderTextColor="#475569"
                   value={otp}
@@ -1369,10 +1739,10 @@ export default function LoginScreen({
         {authMode === 'signup' && step === 3 && (
           <View style={styles.formContainer}>
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>SET PASSWORD (MIN. 6 CHARACTERS)</Text>
-              <View style={styles.passwordInputWrapper}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>SET PASSWORD (MIN. 6 CHARACTERS)</Text>
+              <View style={[styles.passwordInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 <TextInput
-                  style={styles.passwordInput}
+                  style={[styles.passwordInput, isLight && { color: colors.text }]}
                   placeholder="Create strong password"
                   placeholderTextColor="#64748b"
                   value={password}
@@ -1392,10 +1762,10 @@ export default function LoginScreen({
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>CONFIRM PASSWORD</Text>
-              <View style={styles.passwordInputWrapper}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>CONFIRM PASSWORD</Text>
+              <View style={[styles.passwordInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 <TextInput
-                  style={styles.passwordInput}
+                  style={[styles.passwordInput, isLight && { color: colors.text }]}
                   placeholder="Re-enter password"
                   placeholderTextColor="#64748b"
                   value={confirmPassword}
@@ -1441,31 +1811,31 @@ export default function LoginScreen({
         {authMode === 'signup' && step === 4 && (
           <View style={styles.formContainer}>
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>
                 MOBILE NUMBER <Text style={{ color: '#ef4444' }}>*</Text>
               </Text>
-              <View style={[styles.passwordInputWrapper, { paddingHorizontal: 0 }]}>
-                <View style={{ backgroundColor: 'rgba(255,255,255,0.08)', paddingHorizontal: 12, paddingVertical: 12, borderRightWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+              <View style={[styles.passwordInputWrapper, { paddingHorizontal: 0 }, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
+                <View style={[{ backgroundColor: 'rgba(255,255,255,0.08)', paddingHorizontal: 12, paddingVertical: 12, borderRightWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }, isLight && { backgroundColor: '#f1f5f9', borderColor: '#cbd5e1' }]}>
                   <Text style={{ color: '#10b981', fontWeight: '700', fontSize: 13 }}>+91</Text>
                 </View>
                 <TextInput
-                  style={[styles.passwordInput, { letterSpacing: 1 }]}
-                  placeholder="9876543210"
+                  style={[styles.passwordInput, { letterSpacing: 1 }, isLight && { color: colors.text }]}
+                  placeholder="10-digit mobile number"
                   placeholderTextColor="#64748b"
                   keyboardType="phone-pad"
                   maxLength={10}
                   value={mobile}
-                  onChangeText={(t) => setMobile(t.replace(/\D/g, ''))}
+                  onChangeText={(t) => setMobile(t.replace(/\D/g, '').slice(0, 10))}
                   autoFocus={true}
                 />
               </View>
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>CITY / LOCATION</Text>
-              <View style={styles.standardInputWrapper}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>CITY / LOCATION</Text>
+              <View style={[styles.standardInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 <TextInput
-                  style={styles.standardInput}
+                  style={[styles.standardInput, isLight && { color: colors.text }]}
                   placeholder="e.g. Mumbai, Delhi, Bengaluru"
                   placeholderTextColor="#64748b"
                   value={city}
@@ -1475,10 +1845,10 @@ export default function LoginScreen({
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>BIO / SHORT HEADLINE</Text>
-              <View style={[styles.standardInputWrapper, styles.bioInputWrapper]}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>BIO / SHORT HEADLINE</Text>
+              <View style={[styles.standardInputWrapper, styles.bioInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 <TextInput
-                  style={[styles.standardInput, styles.bioInput]}
+                  style={[styles.standardInput, styles.bioInput, isLight && { color: colors.text }]}
                   placeholder="Briefly describe what you do or offer"
                   placeholderTextColor="#64748b"
                   multiline
@@ -1492,10 +1862,10 @@ export default function LoginScreen({
             <TouchableOpacity
               style={[
                 styles.submitBtn,
-                (!mobile.trim() || loading) && styles.submitBtnDisabled,
+                (mobile.replace(/\D/g, '').length !== 10 || loading) && styles.submitBtnDisabled,
               ]}
               onPress={handleCompleteRegistration}
-              disabled={loading || !mobile.trim()}
+              disabled={loading || mobile.replace(/\D/g, '').length !== 10}
               activeOpacity={0.8}
             >
               {loading ? (
@@ -1521,10 +1891,10 @@ export default function LoginScreen({
         {authMode === 'forgot' && step === 1 && (
           <View style={styles.formContainer}>
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>REGISTERED EMAIL ADDRESS</Text>
-              <View style={styles.standardInputWrapper}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>REGISTERED EMAIL ADDRESS</Text>
+              <View style={[styles.standardInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 <TextInput
-                  style={styles.standardInput}
+                  style={[styles.standardInput, isLight && { color: colors.text }]}
                   placeholder="name@example.com"
                   placeholderTextColor="#64748b"
                   value={email}
@@ -1564,10 +1934,10 @@ export default function LoginScreen({
         {/* ==================================================== */}
         {authMode === 'forgot' && step === 2 && (
           <View style={styles.formContainer}>
-            <View style={styles.emailPillRow}>
+            <View style={[styles.emailPillRow, isLight && { backgroundColor: '#f8fafc', borderColor: colors.surfaceBorder }]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.confirmSubText}>RECOVERY CODE SENT TO</Text>
-                <Text style={styles.confirmEmailText}>{email}</Text>
+                <Text style={[styles.confirmEmailText, isLight && { color: colors.text }]}>{email}</Text>
               </View>
               <TouchableOpacity
                 style={styles.editBtn}
@@ -1579,10 +1949,10 @@ export default function LoginScreen({
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>ENTER 6-DIGIT RECOVERY CODE</Text>
-              <View style={styles.otpInputWrapper}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>ENTER 6-DIGIT RECOVERY CODE</Text>
+              <View style={[styles.otpInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#10b981' }]}>
                 <TextInput
-                  style={styles.otpInput}
+                  style={[styles.otpInput, isLight && { color: '#059669' }]}
                   placeholder="••••••"
                   placeholderTextColor="#475569"
                   value={otp}
@@ -1626,10 +1996,10 @@ export default function LoginScreen({
         {authMode === 'forgot' && step === 3 && (
           <View style={styles.formContainer}>
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>NEW PASSWORD (MIN. 6 CHARACTERS)</Text>
-              <View style={styles.passwordInputWrapper}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>NEW PASSWORD (MIN. 6 CHARACTERS)</Text>
+              <View style={[styles.passwordInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 <TextInput
-                  style={styles.passwordInput}
+                  style={[styles.passwordInput, isLight && { color: colors.text }]}
                   placeholder="Enter new password"
                   placeholderTextColor="#64748b"
                   value={password}
@@ -1649,10 +2019,10 @@ export default function LoginScreen({
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.inputLabel}>CONFIRM NEW PASSWORD</Text>
-              <View style={styles.passwordInputWrapper}>
+              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>CONFIRM NEW PASSWORD</Text>
+              <View style={[styles.passwordInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
                 <TextInput
-                  style={styles.passwordInput}
+                  style={[styles.passwordInput, isLight && { color: colors.text }]}
                   placeholder="Re-enter new password"
                   placeholderTextColor="#64748b"
                   value={confirmPassword}
@@ -1700,7 +2070,7 @@ export default function LoginScreen({
       {/* Google Play Compliant Privacy Policy Link */}
       <View style={styles.privacyFooter}>
         <Text style={styles.privacyFooterText}>
-          By continuing, you agree to MyProfile's{' '}
+          By continuing, you agree to ProfileGO&apos;s{' '}
           <Text
             style={styles.privacyLink}
             onPress={() => Linking.openURL('https://myprofile-official-web.vercel.app/privacy')}
@@ -2422,16 +2792,309 @@ const styles = StyleSheet.create({
     color: '#34d399',
   },
   settingsLogoutBtn: {
-    paddingVertical: 8,
+    paddingVertical: 10,
     alignItems: 'center',
   },
-  settingsDeleteBtn: {
-    paddingVertical: 8,
-    alignItems: 'center',
+  settingsSubTabBar: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+    borderRadius: 16,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    marginBottom: 4,
+    gap: 4,
   },
-  settingsDeleteText: {
-    color: '#ef4444',
+  settingsSubTabBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  settingsSubTabBtnActive: {
+    backgroundColor: '#1e293b',
+  },
+  settingsSubTabText: {
     fontSize: 12,
     fontWeight: '700',
+    color: '#94a3b8',
+  },
+  settingsSubTabTextActive: {
+    color: '#ffffff',
+    fontWeight: '900',
+  },
+  themeHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+    gap: 8,
+  },
+  themeActiveBadge: {
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.35)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  themeActiveBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#34d399',
+  },
+  themeSelectorRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  themeOptionCard: {
+    flex: 1,
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(2, 6, 23, 0.6)',
+  },
+  themeOptionCardActiveDark: {
+    borderColor: '#10b981',
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+  },
+  themeOptionCardActiveLight: {
+    borderColor: '#f59e0b',
+    backgroundColor: '#fffbeb',
+  },
+  themeOptionEmoji: {
+    fontSize: 22,
+    marginBottom: 6,
+  },
+  themeOptionTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  themeOptionStatus: {
+    fontSize: 10.5,
+    color: '#94a3b8',
+    marginTop: 3,
+  },
+  secondaryOutlineBtn: {
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  secondaryOutlineBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#e2e8f0',
+  },
+  deactivateCard: {
+    borderColor: 'rgba(239, 68, 68, 0.35)',
+    backgroundColor: 'rgba(127, 29, 29, 0.14)',
+  },
+  deactivateHeading: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#fca5a5',
+    marginBottom: 6,
+  },
+  deactivateBody: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#cbd5e1',
+    marginBottom: 14,
+  },
+  deactivateAckRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(2, 6, 23, 0.6)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.25)',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+  },
+  deactivateAckText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#e2e8f0',
+    lineHeight: 16,
+  },
+  deactivateTriggerBtn: {
+    backgroundColor: '#dc2626',
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  deactivateTriggerBtnDisabled: {
+    opacity: 0.4,
+  },
+  deactivateTriggerText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  finalConfirmBox: {
+    backgroundColor: 'rgba(2, 6, 23, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.45)',
+    borderRadius: 14,
+    padding: 12,
+  },
+  finalConfirmTitle: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#fca5a5',
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  finalConfirmActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  finalCancelBtn: {
+    flex: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  finalCancelText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#e2e8f0',
+  },
+  finalConfirmBtn: {
+    flex: 1,
+    backgroundColor: '#dc2626',
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  finalConfirmBtnText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#ffffff',
+  },
+  walletSettingsCard: {
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+    backgroundColor: 'rgba(245, 158, 11, 0.08)',
+  },
+  walletSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  walletBalanceLabel: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#fbbf24',
+    letterSpacing: 0.9,
+  },
+  walletBalanceValue: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#ffffff',
+    marginTop: 2,
+  },
+  walletStatsPill: {
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.4)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  walletStatsText: {
+    color: '#34d399',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  walletHelperText: {
+    fontSize: 11.5,
+    color: '#94a3b8',
+    lineHeight: 16,
+    marginBottom: 10,
+  },
+  referralCodeDisplay: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(2, 6, 23, 0.65)',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  referralCodeLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#64748b',
+  },
+  referralCodeValue: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#fbbf24',
+    letterSpacing: 1.4,
+  },
+  walletActionRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  walletShareBtn: {
+    flex: 1,
+    backgroundColor: '#10b981',
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  walletShareBtnText: {
+    color: '#020617',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  walletHistoryBtn: {
+    backgroundColor: 'rgba(245, 158, 11, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.45)',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  walletHistoryBtnText: {
+    color: '#fbbf24',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  welcomeCoinsTag: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#fbbf24',
+  },
+  referralValidText: {
+    fontSize: 11,
+    color: '#34d399',
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  referralInvalidText: {
+    fontSize: 11,
+    color: '#fbbf24',
+    fontWeight: '600',
+    marginTop: 4,
   },
 });
