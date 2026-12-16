@@ -459,9 +459,9 @@ const LoginPage = () => {
         {/* Header Icon & Title */}
         <div className="text-center mb-6">
           <img
-            src="/logo-mark.png"
+            src="/logo-full.png"
             alt="ProfileGO"
-            className="w-14 h-14 rounded-2xl mx-auto mb-3 object-cover ring-2 ring-amber-400/50 shadow-lg shadow-amber-500/20"
+            className="w-16 h-16 rounded-2xl mx-auto mb-3 object-cover ring-2 ring-amber-400/50 shadow-xl shadow-amber-500/20"
           />
 
           <h2 className="text-2xl font-extrabold text-white tracking-tight">

@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import QRCodeImage from '../components/QRCodeImage';
+import GooglePlayBadge, { GooglePlayIcon } from '../components/GooglePlayBadge';
+import {
+  PLAY_STORE_URL,
+  EXPO_PROJECT_URL,
+  EXPO_BUILDS_URL,
+  APP_VERSION,
+} from '../config/appLinks';
 import {
   Sparkles,
   Search,
@@ -56,9 +63,7 @@ const LandingPage = () => {
   const [copiedLink, setCopiedLink] = useState(false);
   const navigate = useNavigate();
 
-  const APK_DOWNLOAD_URL = 'https://play.google.com/store/apps/details?id=com.sourabh.myprofile';
-  const EXPO_PROJECT_URL = 'https://expo.dev/accounts/sourabh-dhangar/projects/myprofile';
-  const EXPO_BUILDS_URL = 'https://expo.dev/accounts/sourabh-dhangar/projects/myprofile/builds';
+  const APK_DOWNLOAD_URL = PLAY_STORE_URL;
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -379,16 +384,19 @@ const LandingPage = () => {
           <div className="lg:col-span-7 text-left space-y-7">
             
             {/* Catchy Live Badge: App Release Announcement */}
-            <div className="inline-flex flex-wrap items-center gap-2 p-1.5 pr-4 rounded-full bg-slate-900/90 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-semibold shadow-xl shadow-emerald-500/10 backdrop-blur-md">
-              <span className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-emerald-500 text-slate-950 font-black text-[11px] uppercase tracking-wider">
-                <span className="relative flex h-2 w-2 mr-0.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-950 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-slate-950"></span>
-                </span>
-                Mobile App Live
+            <div className="inline-flex flex-wrap items-center gap-2.5 p-1.5 pr-4 rounded-full bg-slate-900/90 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-semibold shadow-xl shadow-emerald-500/15 backdrop-blur-md">
+              <span className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-[11px] uppercase tracking-wider">
+                <img
+                  src="/logo-mark.png"
+                  alt="ProfileGO"
+                  className="w-4 h-4 rounded object-cover"
+                />
+                <span>ProfileGO App</span>
               </span>
-              <span className="text-slate-300 hidden sm:inline">•</span>
-              <span className="text-slate-200">Official Android App Live on Google Play Store</span>
+              <span className="text-slate-200 flex items-center gap-1.5">
+                <GooglePlayIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>Live on Google Play Store</span>
+              </span>
               <a
                 href="#download-app"
                 className="text-emerald-400 hover:text-emerald-300 underline font-bold inline-flex items-center space-x-1 ml-auto"
@@ -413,30 +421,21 @@ const LandingPage = () => {
 
             {/* HIGH VISIBILITY DUAL CALL-TO-ACTION BUTTONS */}
             <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1">
-              {/* Primary 1: Direct Mobile App APK Download */}
-              <a
+              {/* Primary 1: Official Google Play Store Badge */}
+              <GooglePlayBadge
                 href={APK_DOWNLOAD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group relative px-6 sm:px-7 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-sm sm:text-base shadow-2xl shadow-emerald-500/30 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center space-x-3 border border-emerald-300/40"
-              >
-                <div className="w-8 h-8 rounded-xl bg-slate-950/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Download className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 stroke-[2.5]" />
-                </div>
-                <div className="text-left">
-                  <span className="block leading-tight">Get it on Google Play</span>
-                  <span className="text-[10px] font-bold text-slate-900/80 block">v1.0.0 • 52 MB • Direct Link</span>
-                </div>
-              </a>
+                meta={`${APP_VERSION} • Official Android App`}
+                className="border-emerald-500/40"
+              />
 
               {/* Primary 2: Create Web Profile */}
               <Link
                 to="/login"
-                className="px-6 py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base transition-all flex items-center space-x-2 border border-slate-700/80 hover:border-emerald-500/50 shadow-lg"
+                className="px-6 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-sm sm:text-base transition-all flex items-center space-x-2 shadow-xl shadow-emerald-500/25 hover:-translate-y-0.5 active:translate-y-0"
               >
-                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <Sparkles className="w-4 h-4 text-slate-950" />
                 <span>Create Free Profile</span>
-                <ArrowRight className="w-4 h-4 text-slate-400" />
+                <ArrowRight className="w-4 h-4 text-slate-950" />
               </Link>
 
               {/* Secondary 3: Scan QR Anchor */}
@@ -644,10 +643,17 @@ const LandingPage = () => {
 
           <div className="relative z-10 space-y-10">
             {/* Header Badge & Title */}
-            <div className="text-center max-w-3xl mx-auto space-y-3">
+            <div className="text-center max-w-3xl mx-auto space-y-4">
+              <div className="flex justify-center">
+                <img
+                  src="/logo-full.png"
+                  alt="ProfileGO"
+                  className="w-16 h-16 rounded-2xl object-cover ring-2 ring-amber-400/50 shadow-2xl shadow-amber-500/20"
+                />
+              </div>
               <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold uppercase tracking-wider">
                 <Smartphone className="w-4 h-4 text-emerald-400" />
-                <span>Official Expo EAS Release • v1.0.0</span>
+                <span>Official Google Play Release • {APP_VERSION}</span>
               </div>
               <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
                 Download the ProfileGO Mobile App
@@ -688,15 +694,11 @@ const LandingPage = () => {
 
                 {/* Action Buttons for Mobile Users */}
                 <div className="w-full space-y-2.5 pt-2">
-                  <a
+                  <GooglePlayBadge
                     href={APK_DOWNLOAD_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-500/20 active:scale-98 transition-all"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Get it on Google Play Store</span>
-                  </a>
+                    meta={`${APP_VERSION} • Free on Android`}
+                    className="w-full justify-center border-emerald-500/40"
+                  />
 
                   <button
                     type="button"

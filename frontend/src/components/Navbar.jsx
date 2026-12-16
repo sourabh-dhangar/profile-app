@@ -3,6 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/client';
+import { PLAY_STORE_URL } from '../config/appLinks';
+import { GooglePlayIcon } from './GooglePlayBadge';
 import {
   User,
   Compass,
@@ -152,22 +154,22 @@ const Navbar = () => {
               <span>Reels</span>
             </Link>
 
-            {/* Direct Mobile App APK Download CTA */}
+            {/* Direct Mobile App Google Play CTA */}
             <a
-              href="https://play.google.com/store/apps/details?id=com.sourabh.myprofile"
+              href={PLAY_STORE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="relative flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition-all shadow-sm shadow-emerald-500/10 group"
+              className="relative flex items-center space-x-2 px-3 py-1.5 rounded-xl text-xs lg:text-sm font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:border-emerald-400/60 transition-all shadow-sm shadow-emerald-500/10 group"
               title="Get ProfileGO on Google Play Store"
             >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
               </span>
-              <Smartphone className="w-4 h-4 text-emerald-400 shrink-0 group-hover:scale-110 transition-transform" />
+              <GooglePlayIcon className="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" />
               <span>Get App</span>
-              <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                Play
+              <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                Play Store
               </span>
             </a>
 
@@ -505,23 +507,23 @@ const Navbar = () => {
               )}
             </div>
 
-            {/* Direct Mobile App APK Download Banner */}
+            {/* Direct Mobile App Google Play Banner */}
             <div className="pt-1">
               <a
-                href="https://play.google.com/store/apps/details?id=com.sourabh.myprofile"
+                href={PLAY_STORE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-between p-3.5 rounded-xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-slate-900/60 border border-emerald-500/30 hover:border-emerald-500/50 transition-all group"
               >
                 <div className="flex items-center space-x-3">
-                  <div className="w-9 h-9 rounded-lg bg-emerald-500/20 flex items-center justify-center border border-emerald-500/30 group-hover:scale-105 transition-transform">
-                    <Smartphone className="w-5 h-5 text-emerald-300" />
+                  <div className="w-9 h-9 rounded-lg bg-slate-950/80 flex items-center justify-center border border-emerald-500/30 group-hover:scale-105 transition-transform">
+                    <GooglePlayIcon className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="flex items-center space-x-1.5">
                       <p className="text-sm font-bold text-emerald-200">Get ProfileGO App</p>
-                      <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        Play Store
+                      <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        Google Play
                       </span>
                     </div>
                     <p className="text-xs text-slate-400">Official Android App on Google Play</p>

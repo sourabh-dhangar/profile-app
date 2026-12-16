@@ -4,6 +4,7 @@ import api from '../api/client';
 import { getProfileAvatar } from '../utils/avatar';
 import { useAuth } from '../context/AuthContext';
 import BoostReelModal from '../components/BoostReelModal';
+import { PLAY_STORE_URL } from '../config/appLinks';
 import {
   Sparkles,
   MapPin,
@@ -318,7 +319,7 @@ const PublicProfilePage = () => {
     .map((f) => ({ icon: f.icon || '✨', label: f.label, value: f.value }));
   const allDomainSpecs = [...filledDomainSpecs, ...filledCustomSpecs];
   const isAndroidBrowser = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
-  const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.sourabh.myprofile';
+  const playStoreUrl = PLAY_STORE_URL;
   const openInAppUrl = isAndroidBrowser
     ? `intent://p/${encodeURIComponent(profile.username)}#Intent;scheme=myprofile;package=com.sourabh.myprofile;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`
     : playStoreUrl;

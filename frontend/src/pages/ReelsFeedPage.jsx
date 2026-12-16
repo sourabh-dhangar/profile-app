@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../api/client';
+import { PLAY_STORE_URL } from '../config/appLinks';
 import {
   Heart,
   Eye,
@@ -247,7 +248,7 @@ const ReelsFeedPage = () => {
 
   const currentReel = reels[currentIndex];
   const isAndroidBrowser = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
-  const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.sourabh.myprofile';
+  const playStoreUrl = PLAY_STORE_URL;
   const openReelInAppUrl = isAndroidBrowser && currentReel?._id
     ? `intent://r/${encodeURIComponent(currentReel._id)}#Intent;scheme=myprofile;package=com.sourabh.myprofile;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`
     : playStoreUrl;

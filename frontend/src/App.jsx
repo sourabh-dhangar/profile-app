@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -6,15 +6,24 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CoinsWalletModal from './components/CoinsWalletModal';
 
-import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
-import PublicProfilePage from './pages/PublicProfilePage';
-import ReelsFeedPage from './pages/ReelsFeedPage';
-import DiscoveryPage from './pages/DiscoveryPage';
-import AdminPage from './pages/AdminPage';
-import MessagesPage from './pages/MessagesPage';
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const PublicProfilePage = lazy(() => import('./pages/PublicProfilePage'));
+const ReelsFeedPage = lazy(() => import('./pages/ReelsFeedPage'));
+const DiscoveryPage = lazy(() => import('./pages/DiscoveryPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const MessagesPage = lazy(() => import('./pages/MessagesPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+
+const PageLoader = () => (
+  <div className="min-h-[60vh] flex items-center justify-center">
+    <div className="flex flex-col items-center gap-3">
+      <div className="w-10 h-10 rounded-full border-2 border-emerald-500/30 border-t-emerald-400 animate-spin" />
+      <span className="text-xs font-semibold text-slate-400 tracking-wide">Loading ProfileGO...</span>
+    </div>
+  </div>
+);
 
 // Protected Route Wrapper
 const ProtectedRoute = ({ children }) => {
@@ -63,7 +72,8 @@ function AppShell() {
     <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
       {!hideChrome && <Navbar />}
       <main className="flex-1">
-        <Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/ref/:referralCode" element={<LoginPage />} />
@@ -106,8 +116,9 @@ function AppShell() {
           />
           {/* Direct /:username routing for public profiles */}
           <Route path="/:username" element={<PublicProfilePage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </main>
       {!hideChrome && <Footer />}
       <CoinsWalletModal />

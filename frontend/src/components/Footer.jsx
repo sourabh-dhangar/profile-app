@@ -6,11 +6,17 @@ import {
   UserPlus,
   ShieldCheck,
   Smartphone,
-  Download,
   ExternalLink,
   Layers,
   Cpu,
 } from 'lucide-react';
+import GooglePlayBadge from './GooglePlayBadge';
+import {
+  PLAY_STORE_URL,
+  EXPO_PROJECT_URL,
+  EXPO_BUILDS_URL,
+  APP_VERSION,
+} from '../config/appLinks';
 
 const Footer = () => {
   return (
@@ -19,14 +25,14 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8 pb-8 border-b border-slate-800/80 text-left">
           {/* Brand Info */}
           <div className="md:col-span-2 space-y-3">
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-3.5">
               <img
-                src="/logo-mark.png"
+                src="/logo-full.png"
                 alt="ProfileGO"
-                className="w-10 h-10 rounded-xl object-cover ring-1 ring-amber-400/50 shadow-lg shadow-amber-500/15 shrink-0"
+                className="w-12 h-12 rounded-2xl object-cover ring-2 ring-amber-400/50 shadow-xl shadow-amber-500/20 shrink-0"
               />
               <div>
-                <p className="text-base font-black text-white">
+                <p className="text-lg font-black text-white tracking-tight">
                   Profile<span className="text-amber-400">GO</span>
                 </p>
                 <p className="text-[11px] text-emerald-400 font-semibold tracking-wider uppercase">
@@ -85,22 +91,17 @@ const Footer = () => {
               <span>Mobile App (Expo)</span>
             </h4>
             <ul className="space-y-2.5 text-xs text-slate-400">
-              <li>
-                <a
-                  href="https://play.google.com/store/apps/details?id=com.sourabh.myprofile"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center space-x-2 text-emerald-300 font-bold hover:text-emerald-200 transition-colors"
-                >
-                  <span className="w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
-                    <Download className="w-3.5 h-3.5" />
-                  </span>
-                  <span>Get it on Google Play</span>
-                </a>
+              <li className="pb-1">
+                <GooglePlayBadge
+                  href={PLAY_STORE_URL}
+                  meta={`${APP_VERSION} • Official Android App`}
+                  compact
+                  className="w-full sm:w-auto"
+                />
               </li>
               <li>
                 <a
-                  href="https://expo.dev/accounts/sourabh-dhangar/projects/myprofile"
+                  href={EXPO_PROJECT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group inline-flex items-center space-x-2 hover:text-white transition-colors"
@@ -114,7 +115,7 @@ const Footer = () => {
               </li>
               <li>
                 <a
-                  href="https://expo.dev/accounts/sourabh-dhangar/projects/myprofile/builds"
+                  href={EXPO_BUILDS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group inline-flex items-center space-x-2 hover:text-white transition-colors"
