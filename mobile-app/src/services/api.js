@@ -734,12 +734,14 @@ export const fetchUnreadChatCountApi = async (token) => {
 };
 
 export const searchChatUsersApi = async (token, query = '') => {
-  const res = await fetch(`${API_BASE_URL}/chat/search-users?q=${encodeURIComponent(query)}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  return res.json();
+  return fetchWithTimeout(
+    `${API_BASE_URL}/chat/search-users?q=${encodeURIComponent(String(query || '').trim())}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
 };
 
 export const deleteMyAccountApi = async (token) => {

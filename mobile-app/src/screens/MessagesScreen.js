@@ -69,14 +69,18 @@ export default function MessagesScreen({
   const [inlineQuery, setInlineQuery] = useState('');
   const [inlinePeople, setInlinePeople] = useState([]);
   const [searchingInline, setSearchingInline] = useState(false);
+  const [inlineSearchError, setInlineSearchError] = useState('');
   const [suggestedPeople, setSuggestedPeople] = useState([]);
 
   const [showNewChatModal, setShowNewChatModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [searching, setSearching] = useState(false);
+  const [modalSearchError, setModalSearchError] = useState('');
 
   const flatListRef = useRef(null);
+  const modalDebounceRef = useRef(null);
+  const modalSearchReqIdRef = useRef(0);
   const currentUserId =
     currentUser?.user?._id ||
     currentUser?.user?.id ||
@@ -148,23 +152,37 @@ export default function MessagesScreen({
     const trimmed = inlineQuery.trim();
     if (!trimmed) {
       setInlinePeople([]);
+      setInlineSearchError('');
       setSearchingInline(false);
       return;
     }
+    let cancelled = false;
     setSearchingInline(true);
+    setInlineSearchError('');
     const timer = setTimeout(() => {
       searchChatUsersApi(authToken, trimmed)
         .then((res) => {
+          if (cancelled) return;
           if (res?.success) {
             setInlinePeople(res.data?.users || []);
           } else {
             setInlinePeople([]);
+            setInlineSearchError(res?.message || 'Unable to search people right now.');
           }
         })
-        .catch(() => setInlinePeople([]))
-        .finally(() => setSearchingInline(false));
+        .catch((err) => {
+          if (cancelled) return;
+          setInlinePeople([]);
+          setInlineSearchError(err?.message || 'Network error while searching people.');
+        })
+        .finally(() => {
+          if (!cancelled) setSearchingInline(false);
+        });
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [inlineQuery, authToken]);
 
   useEffect(() => {
@@ -216,26 +234,48 @@ export default function MessagesScreen({
     }
   };
 
-  const handleSearchUsers = async (query) => {
-    setSearchQuery(query);
+  const runModalUserSearch = async (query) => {
     if (!authToken) return;
+    const reqId = ++modalSearchReqIdRef.current;
     setSearching(true);
+    setModalSearchError('');
     try {
       const res = await searchChatUsersApi(authToken, query);
+      if (reqId !== modalSearchReqIdRef.current) return;
       if (res?.success) {
         setSearchResults(res.data?.users || []);
+      } else {
+        setSearchResults([]);
+        setModalSearchError(res?.message || 'Failed to search users');
       }
     } catch (err) {
+      if (reqId !== modalSearchReqIdRef.current) return;
       console.warn('User search error:', err.message);
+      setSearchResults([]);
+      setModalSearchError(err?.message || 'Network error while searching');
     } finally {
-      setSearching(false);
+      if (reqId === modalSearchReqIdRef.current) {
+        setSearching(false);
+      }
     }
+  };
+
+  const handleSearchUsers = (query) => {
+    setSearchQuery(query);
+    if (!authToken) return;
+    if (modalDebounceRef.current) {
+      clearTimeout(modalDebounceRef.current);
+    }
+    modalDebounceRef.current = setTimeout(() => {
+      runModalUserSearch(query);
+    }, 220);
   };
 
   const openNewChatModal = () => {
     setSearchQuery('');
+    setModalSearchError('');
     setShowNewChatModal(true);
-    handleSearchUsers('');
+    runModalUserSearch('');
   };
 
   // =====================================
@@ -277,10 +317,10 @@ export default function MessagesScreen({
               style={styles.threadAvatar}
             />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.threadName} numberOfLines={1}>
+              <Text style={[styles.threadName, isLight && { color: colors.text }]} numberOfLines={1}>
                 {targetProfile?.name || `@${activeUsername}`}
               </Text>
-              <Text style={styles.threadMeta} numberOfLines={1}>
+              <Text style={[styles.threadMeta, isLight && { color: colors.textSecondary }]} numberOfLines={1}>
                 @{activeUsername}
                 {targetProfile?.category ? ` • ${targetProfile.category}` : ''}
               </Text>
@@ -351,7 +391,7 @@ export default function MessagesScreen({
             ListEmptyComponent={
               <View style={styles.emptyThreadBox}>
                 <Text style={styles.emptyEmoji}>💬</Text>
-                <Text style={styles.emptyTitle}>Start a conversation</Text>
+                <Text style={[styles.emptyTitle, isLight && { color: colors.text }]}>Start a conversation</Text>
                 <Text style={styles.mutedText}>
                   Tap a quick starter below or type your message to @{activeUsername}.
                 </Text>
@@ -406,12 +446,13 @@ export default function MessagesScreen({
   // CONVERSATIONS LIST VIEW
   // =====================================
   const trimmedInline = inlineQuery.trim().toLowerCase();
+  const qNoAt = trimmedInline.replace(/^@+/, '');
   const filteredConvs = trimmedInline
     ? conversations.filter((c) => {
         const other = c.otherProfile || {};
         return (
           other.name?.toLowerCase().includes(trimmedInline) ||
-          other.username?.toLowerCase().includes(trimmedInline) ||
+          (qNoAt && other.username?.toLowerCase().includes(qNoAt)) ||
           c.lastMessage?.text?.toLowerCase().includes(trimmedInline)
         );
       })
@@ -423,6 +464,9 @@ export default function MessagesScreen({
   const matchingPeople = inlinePeople.filter(
     (u) => u.username && !existingUsernames.has(u.username.toLowerCase())
   );
+  const showInlinePeopleSection =
+    trimmedInline.length > 0 &&
+    (searchingInline || matchingPeople.length > 0 || Boolean(inlineSearchError) || filteredConvs.length === 0);
 
   return (
     <View style={[styles.container, isLight && { backgroundColor: colors.background }]}>
@@ -444,7 +488,7 @@ export default function MessagesScreen({
       <View style={[styles.inlineSearchWrapper, isLight && { backgroundColor: '#ffffff', borderColor: colors.surfaceBorder }]}>
         <Text style={styles.inlineSearchIcon}>🔍</Text>
         <TextInput
-          style={styles.inlineSearchInput}
+          style={[styles.inlineSearchInput, isLight && { color: colors.text }]}
           value={inlineQuery}
           onChangeText={setInlineQuery}
           placeholder="Search people by name, @username, or phone..."
@@ -512,18 +556,22 @@ export default function MessagesScreen({
               )}
 
               {/* People search results directly inline */}
-              {trimmedInline.length > 0 && (
-                <View style={styles.inlinePeopleBox}>
+              {showInlinePeopleSection && (
+                <View style={[styles.inlinePeopleBox, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(16, 185, 129, 0.3)' }]}>
                   <Text style={styles.sectionMiniLabel}>
                     PEOPLE MATCHING "{inlineQuery.trim()}"
                   </Text>
                   {searchingInline ? (
                     <ActivityIndicator color="#10b981" style={{ marginVertical: 12 }} />
+                  ) : inlineSearchError ? (
+                    <Text style={[styles.mutedText, { paddingVertical: 12 }]}>
+                      {inlineSearchError}
+                    </Text>
                   ) : matchingPeople.length > 0 ? (
                     matchingPeople.map((u, idx) => (
                       <TouchableOpacity
                         key={u._id || u.username || idx}
-                        style={styles.userSearchRow}
+                        style={[styles.userSearchRow, isLight && { borderBottomColor: colors.surfaceBorder }]}
                         onPress={() => handleOpenConversation(u.username)}
                         activeOpacity={0.75}
                       >
@@ -532,10 +580,10 @@ export default function MessagesScreen({
                           style={styles.userSearchAvatar}
                         />
                         <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={styles.userSearchName} numberOfLines={1}>
-                            {u.name}
+                          <Text style={[styles.userSearchName, isLight && { color: colors.text }]} numberOfLines={1}>
+                            {u.name || `@${u.username}`}
                           </Text>
-                          <Text style={styles.userSearchMeta} numberOfLines={1}>
+                          <Text style={[styles.userSearchMeta, isLight && { color: colors.textSecondary }]} numberOfLines={1}>
                             @{u.username}
                             {u.category ? ` • ${u.category}` : ''}
                           </Text>
@@ -603,7 +651,7 @@ export default function MessagesScreen({
             trimmedInline ? null : (
               <View style={styles.emptyBox}>
                 <Text style={styles.emptyEmoji}>💬</Text>
-                <Text style={styles.emptyTitle}>No messages yet</Text>
+                <Text style={[styles.emptyTitle, isLight && { color: colors.text }]}>No messages yet</Text>
                 <Text style={styles.mutedText}>
                   Search above or tap any person to start chatting right away.
                 </Text>
@@ -661,7 +709,7 @@ export default function MessagesScreen({
                 keyExtractor={(item, idx) => String(item._id || item.username || idx)}
                 renderItem={({ item }) => (
                   <TouchableOpacity
-                    style={styles.userSearchRow}
+                    style={[styles.userSearchRow, isLight && { borderBottomColor: colors.surfaceBorder }]}
                     onPress={() => {
                       setShowNewChatModal(false);
                       handleOpenConversation(item.username);
@@ -673,10 +721,10 @@ export default function MessagesScreen({
                       style={styles.userSearchAvatar}
                     />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={styles.userSearchName} numberOfLines={1}>
-                        {item.name}
+                      <Text style={[styles.userSearchName, isLight && { color: colors.text }]} numberOfLines={1}>
+                        {item.name || `@${item.username}`}
                       </Text>
-                      <Text style={styles.userSearchMeta} numberOfLines={1}>
+                      <Text style={[styles.userSearchMeta, isLight && { color: colors.textSecondary }]} numberOfLines={1}>
                         @{item.username}
                         {item.category ? ` • ${item.category}` : ''}
                       </Text>
@@ -688,7 +736,7 @@ export default function MessagesScreen({
                 )}
                 ListEmptyComponent={
                   <Text style={[styles.mutedText, { textAlign: 'center', marginTop: 20 }]}>
-                    No users found.
+                    {modalSearchError || 'No users found.'}
                   </Text>
                 }
               />
