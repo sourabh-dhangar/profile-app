@@ -633,6 +633,30 @@ export const markAllNotificationsRead = async (token) => {
   return res.json();
 };
 
+export const registerPushTokenApi = async (token, pushToken, platform = 'android') => {
+  const res = await fetch(`${API_BASE_URL}/notifications/push-token`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ token: pushToken, platform }),
+  });
+  return res.json();
+};
+
+export const unregisterPushTokenApi = async (token, pushToken) => {
+  const res = await fetch(`${API_BASE_URL}/notifications/push-token`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ token: pushToken }),
+  });
+  return res.json();
+};
+
 export const togglePinReel = async (token, reelId) => {
   const res = await fetch(`${API_BASE_URL}/reels/${reelId}/pin`, {
     method: 'POST',

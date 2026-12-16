@@ -11,4 +11,6 @@ eas-log.*
 .vercel
 dist/
 web-build/
+*.aab
+*.apk
 !.env.example

@@ -2,7 +2,7 @@ const Conversation = require('../models/Conversation');
 const ChatMessage = require('../models/ChatMessage');
 const Profile = require('../models/Profile');
 const User = require('../models/User');
-const Notification = require('../models/Notification');
+const { createNotificationHelper } = require('./notificationController');
 
 const escapeRegex = (str = '') => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -229,17 +229,19 @@ exports.sendMessage = async (req, res) => {
 
     await conv.save();
 
-    // Notify recipient in the background
+    // Notify recipient in the background (DB + Push Notification)
     Profile.findOne({ userId: currentUserId }).then((senderProfile) => {
-      Notification.create({
-        recipientId: targetProfile.userId,
+      createNotificationHelper({
+        recipientUserId: targetProfile.userId,
         actorProfileId: senderProfile?._id || null,
         type: 'chat',
         title: `Message from ${senderProfile?.name || 'Someone'}`,
         message: text.trim().slice(0, 100),
+        entityId: conv._id,
+        entityType: 'conversation',
         metadata: {
           username: senderProfile?.username,
-          conversationId: conv._id,
+          conversationId: conv._id.toString(),
         },
       }).catch((notifErr) => console.log('Chat notification error:', notifErr.message));
     });

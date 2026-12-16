@@ -4,6 +4,8 @@ const {
   getNotifications,
   markNotificationRead,
   markAllRead,
+  registerPushToken,
+  unregisterPushToken,
 } = require('../controllers/notificationController');
 const { authenticate } = require('../middleware/auth');
 
@@ -11,6 +13,8 @@ const { authenticate } = require('../middleware/auth');
 router.use(authenticate);
 
 router.get('/', getNotifications);
+router.post('/push-token', registerPushToken);
+router.delete('/push-token', unregisterPushToken);
 router.patch('/:id/read', markNotificationRead);
 router.put('/:id/read', markNotificationRead);
 router.post('/read-all', markAllRead);

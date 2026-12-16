@@ -2,7 +2,16 @@ import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, Image } from 'react-native';
 import { COLORS, useAppTheme } from '../theme';
 
-export default function Header({ activeTab, onLogoPress, currentUser, onSignIn, coins, onOpenWallet }) {
+export default function Header({
+  activeTab,
+  onLogoPress,
+  currentUser,
+  onSignIn,
+  coins,
+  onOpenWallet,
+  unreadNotificationsCount = 0,
+  onOpenNotifications,
+}) {
   const userCoins = typeof coins === 'number' ? coins : (currentUser?.user?.coins ?? 25);
   const { isLight, colors } = useAppTheme();
 
@@ -35,6 +44,27 @@ export default function Header({ activeTab, onLogoPress, currentUser, onSignIn, 
       </TouchableOpacity>
 
       <View style={styles.rightCluster}>
+        {currentUser && (
+          <TouchableOpacity
+            style={[
+              styles.bellBtn,
+              isLight && { backgroundColor: '#f1f5f9', borderColor: 'rgba(15, 23, 42, 0.12)' },
+              unreadNotificationsCount > 0 && styles.bellBtnActive,
+            ]}
+            onPress={onOpenNotifications}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.bellIcon}>🔔</Text>
+            {unreadNotificationsCount > 0 && (
+              <View style={styles.bellBadge}>
+                <Text style={styles.bellBadgeText}>
+                  {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        )}
+
         {currentUser && (
           <TouchableOpacity
             style={styles.coinPill}
@@ -220,5 +250,42 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '900',
     color: '#fbbf24',
+  },
+  bellBtn: {
+    position: 'relative',
+    width: 30,
+    height: 28,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  bellBtnActive: {
+    borderColor: 'rgba(56, 189, 248, 0.55)',
+    backgroundColor: 'rgba(56, 189, 248, 0.16)',
+  },
+  bellIcon: {
+    fontSize: 13,
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#ef4444',
+    borderWidth: 1.5,
+    borderColor: '#030712',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  bellBadgeText: {
+    color: '#ffffff',
+    fontSize: 8.5,
+    fontWeight: '900',
   },
 });

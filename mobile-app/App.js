@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { StyleSheet, SafeAreaView, View, StatusBar, Text, TouchableOpacity, ActivityIndicator, BackHandler, Platform, Linking } from 'react-native';
+import { StyleSheet, SafeAreaView, View, StatusBar, Text, TouchableOpacity, ActivityIndicator, BackHandler, Platform, Linking, AppState } from 'react-native';
 import { COLORS, AppThemeContext, getThemeColors } from './src/theme';
 import Header from './src/components/Header';
 import TabBar from './src/components/TabBar';
 import Toast from './src/components/Toast';
 import CoinsWalletModal from './src/components/CoinsWalletModal';
 import BoostReelModal from './src/components/BoostReelModal';
+import NotificationCenterModal from './src/components/NotificationCenterModal';
+import NotificationPopupBanner from './src/components/NotificationPopupBanner';
 
 import ProfileScreen from './src/screens/ProfileScreen';
 import ReelsScreen from './src/screens/ReelsScreen';
@@ -15,6 +17,11 @@ import LoginScreen from './src/screens/LoginScreen';
 import AdminScreen from './src/screens/AdminScreen';
 
 import { saveAuthSession, loadAuthSession, clearAuthSession, saveThemeMode, loadThemeMode } from './src/services/storage';
+import {
+  Notifications,
+  registerForPushNotificationsAsync,
+  updateAppBadgeCount,
+} from './src/services/notifications';
 import {
   fetchPublicProfile,
   fetchMyProfile,
@@ -50,6 +57,8 @@ import {
   fetchNotifications,
   markNotificationRead,
   markAllNotificationsRead,
+  registerPushTokenApi,
+  unregisterPushTokenApi,
   togglePinReel,
   vouchSkill,
   fetchUnreadChatCountApi,
@@ -261,6 +270,13 @@ function MainApp() {
   const [notifications, setNotifications] = useState([]);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const [notificationCenterVisible, setNotificationCenterVisible] = useState(false);
+  const [popupNotification, setPopupNotification] = useState(null);
+  const [popupVisible, setPopupVisible] = useState(false);
+
+  const expoPushTokenRef = useRef(null);
+  const lastSeenNotifIdRef = useRef(null);
+  const popupTimerRef = useRef(null);
 
   // Super Admin Governance State
   const [adminUsers, setAdminUsers] = useState([]);
@@ -1510,9 +1526,20 @@ function MainApp() {
   };
 
   const handleLogout = async () => {
+    const effectiveToken = authToken || currentUser?.token;
+    if (effectiveToken && expoPushTokenRef.current) {
+      unregisterPushTokenApi(effectiveToken, expoPushTokenRef.current).catch(() => {});
+    }
+    expoPushTokenRef.current = null;
+    lastSeenNotifIdRef.current = null;
+    updateAppBadgeCount(0);
     await clearAuthSession();
     setAuthToken(null);
     setCurrentUser(null);
+    setNotifications([]);
+    setUnreadNotificationsCount(0);
+    setNotificationCenterVisible(false);
+    setPopupVisible(false);
     setOtpStep(1);
     setOtpInput('');
     setAuthMsg('');
@@ -1586,22 +1613,153 @@ function MainApp() {
     }
   };
 
-  const loadNotifications = async (token) => {
+  const triggerPopupNotification = (notif) => {
+    if (!notif) return;
+    setPopupNotification(notif);
+    setPopupVisible(true);
+    if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
+    popupTimerRef.current = setTimeout(() => {
+      setPopupVisible(false);
+    }, 5000);
+  };
+
+  const handleNotificationTap = (notifOrData) => {
+    setPopupVisible(false);
+    const notifId = notifOrData?._id || notifOrData?.notificationId;
+    if (notifId && !notifOrData?.read) {
+      handleMarkNotificationRead(notifId);
+    }
+
+    const type = notifOrData?.type;
+    const meta = notifOrData?.metadata || notifOrData || {};
+
+    if (type === 'chat') {
+      setNotificationCenterVisible(false);
+      setChatTargetUsername(meta?.username || notifOrData?.actorProfileId?.username || null);
+      setActiveTab('messages');
+      return;
+    }
+    if (type === 'like' || type === 'bookmark' || type === 'boost') {
+      setNotificationCenterVisible(false);
+      setActiveTab('reels');
+      return;
+    }
+    if (type === 'follow' && notifOrData?.actorProfileId?.username) {
+      setNotificationCenterVisible(false);
+      handleSelectCreator(notifOrData.actorProfileId.username);
+      return;
+    }
+    setNotificationCenterVisible(true);
+  };
+
+  const loadNotifications = async (token, { silent = false } = {}) => {
     const effectiveToken = token || authToken || currentUser?.token;
     if (!effectiveToken) return;
-    setLoadingNotifications(true);
+    if (!silent) setLoadingNotifications(true);
     try {
       const res = await fetchNotifications(effectiveToken);
       if (res?.success && res.data) {
-        setNotifications(res.data.notifications || []);
-        setUnreadNotificationsCount(res.data.unreadCount || 0);
+        const list = res.data.notifications || [];
+        const unread = res.data.unreadCount || 0;
+        setNotifications(list);
+        setUnreadNotificationsCount(unread);
+        updateAppBadgeCount(unread);
+
+        const newest = list[0];
+        if (newest?._id) {
+          if (lastSeenNotifIdRef.current && lastSeenNotifIdRef.current !== newest._id && !newest.read) {
+            triggerPopupNotification(newest);
+          }
+          lastSeenNotifIdRef.current = newest._id;
+        }
       }
     } catch (err) {
       console.log('Error loading notifications:', err.message);
     } finally {
-      setLoadingNotifications(false);
+      if (!silent) setLoadingNotifications(false);
     }
   };
+
+  // Register device for background/killed push notifications & listen for incoming notifications
+  useEffect(() => {
+    const effectiveToken = authToken || currentUser?.token;
+    if (!effectiveToken) return;
+
+    let isMounted = true;
+
+    const setupPushAndLoad = async () => {
+      await loadNotifications(effectiveToken, { silent: true });
+      const pushToken = await registerForPushNotificationsAsync();
+      if (isMounted && pushToken) {
+        expoPushTokenRef.current = pushToken;
+        registerPushTokenApi(effectiveToken, pushToken, Platform.OS).catch(() => {});
+      }
+    };
+    setupPushAndLoad();
+
+    // Foreground push received
+    const receivedSub = Notifications.addNotificationReceivedListener((event) => {
+      const content = event?.request?.content;
+      const data = content?.data || {};
+      triggerPopupNotification({
+        _id: data.notificationId || `push-${Date.now()}`,
+        type: data.type || 'system',
+        title: content?.title || 'New Notification',
+        message: content?.body || '',
+        metadata: data,
+        read: false,
+      });
+      loadNotifications(effectiveToken, { silent: true });
+    });
+
+    // User tapped notification from tray/lock-screen (background or killed)
+    const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const content = response?.notification?.request?.content;
+      const data = content?.data || {};
+      loadNotifications(effectiveToken, { silent: true });
+      handleNotificationTap({
+        ...data,
+        title: content?.title,
+        message: content?.body,
+      });
+    });
+
+    // Cold-start: check if app was launched by tapping a notification while killed
+    Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (isMounted && response?.notification) {
+          const content = response.notification.request.content;
+          const data = content?.data || {};
+          handleNotificationTap({
+            ...data,
+            title: content?.title,
+            message: content?.body,
+          });
+        }
+      })
+      .catch(() => {});
+
+    // Refresh immediately when app returns to foreground + poll every 20s while active
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        loadNotifications(effectiveToken, { silent: true });
+      }
+    });
+
+    const pollInterval = setInterval(() => {
+      if (AppState.currentState === 'active') {
+        loadNotifications(effectiveToken, { silent: true });
+      }
+    }, 20000);
+
+    return () => {
+      isMounted = false;
+      receivedSub.remove();
+      responseSub.remove();
+      appStateSub.remove();
+      clearInterval(pollInterval);
+    };
+  }, [authToken, currentUser?.token]);
 
   const handleMarkNotificationRead = async (notifId) => {
     const effectiveToken = authToken || currentUser?.token;
@@ -1610,7 +1768,11 @@ function MainApp() {
       setNotifications((prev) =>
         prev.map((n) => (n._id === notifId ? { ...n, read: true } : n))
       );
-      setUnreadNotificationsCount((prev) => Math.max(0, prev - 1));
+      setUnreadNotificationsCount((prev) => {
+        const next = Math.max(0, prev - 1);
+        updateAppBadgeCount(next);
+        return next;
+      });
       await markNotificationRead(effectiveToken, notifId);
     } catch (e) {}
   };
@@ -1621,6 +1783,7 @@ function MainApp() {
     try {
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
       setUnreadNotificationsCount(0);
+      updateAppBadgeCount(0);
       await markAllNotificationsRead(effectiveToken);
       showToast('All notifications marked as read ✓', 'success');
     } catch (e) {}
@@ -1713,6 +1876,14 @@ function MainApp() {
           visible={toast.visible}
         />
 
+        {/* In-App Real-Time Notification Pop-up Banner */}
+        <NotificationPopupBanner
+          notification={popupNotification}
+          visible={popupVisible}
+          onPress={handleNotificationTap}
+          onDismiss={() => setPopupVisible(false)}
+        />
+
         <View
           style={[
             styles.appShell,
@@ -1729,6 +1900,11 @@ function MainApp() {
             currentUser={currentUser}
             coins={currentUser?.user?.coins ?? walletData?.coins}
             onOpenWallet={handleOpenWallet}
+            unreadNotificationsCount={unreadNotificationsCount}
+            onOpenNotifications={() => {
+              loadNotifications();
+              setNotificationCenterVisible(true);
+            }}
             onSignIn={() => setActiveTab('login')}
             onLogoPress={() => {
               const isAuth = Boolean(authToken || currentUser?.token);
@@ -1977,6 +2153,19 @@ function MainApp() {
           onClose={() => setBoostTargetReel(null)}
           onConfirmBoost={handleConfirmBoost}
           onOpenEarnCoins={() => handleOpenWallet()}
+        />
+
+        {/* Global Mobile Notification Center Modal */}
+        <NotificationCenterModal
+          visible={notificationCenterVisible}
+          onClose={() => setNotificationCenterVisible(false)}
+          notifications={notifications}
+          unreadCount={unreadNotificationsCount}
+          loading={loadingNotifications}
+          onRefresh={() => loadNotifications()}
+          onMarkRead={handleMarkNotificationRead}
+          onMarkAllRead={handleMarkAllNotificationsRead}
+          onNotificationPress={handleNotificationTap}
         />
       </View>
     </SafeAreaView>

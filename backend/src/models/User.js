@@ -78,6 +78,18 @@ const UserSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  // Push Notification Tokens (Expo Push Tokens per device)
+  pushTokens: [
+    {
+      token: { type: String, required: true, trim: true },
+      platform: {
+        type: String,
+        enum: ['android', 'ios', 'web', 'unknown'],
+        default: 'unknown',
+      },
+      updatedAt: { type: Date, default: Date.now },
+    },
+  ],
   // OTP fields (stored temporarily for verification / recovery)
   otp: {
     code: { type: String },

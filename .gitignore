@@ -21,6 +21,8 @@ build/
 mobile-app/.expo/
 .vite/
 frontend/.vite/
+*.aab
+*.apk
 
 
 # Media Uploads & Databases
