@@ -116,12 +116,12 @@ const Navbar = () => {
                 <span className="text-lg sm:text-xl font-black tracking-tight text-white">
                   Profile<span className={isLight ? 'text-amber-600' : 'text-amber-400'}>GO</span>
                 </span>
-                <span className="hidden sm:inline-block ml-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  Verified
+                <span className="hidden sm:inline-block ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  Free Forever
                 </span>
               </div>
-              <span className="text-[8px] sm:text-[9px] font-bold tracking-[0.14em] text-slate-400 uppercase">
-                MY WEBSITE • MY IDENTITY
+              <span className="text-xs font-semibold text-slate-400">
+                Free Lifetime Websites
               </span>
             </div>
           </Link>
@@ -159,18 +159,11 @@ const Navbar = () => {
               href={PLAY_STORE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="relative flex items-center space-x-2 px-3 py-1.5 rounded-xl text-xs lg:text-sm font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:border-emerald-400/60 transition-all shadow-sm shadow-emerald-500/10 group"
-              title="Get ProfileGO on Google Play Store"
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 border border-slate-800 transition-colors"
+              title="Get ProfileGO Mobile App"
             >
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
-              <GooglePlayIcon className="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" />
-              <span>Get App</span>
-              <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                Play Store
-              </span>
+              <GooglePlayIcon className="w-4 h-4 shrink-0" />
+              <span>App</span>
             </a>
 
             {/* Direct 1-on-1 Messages Link */}
@@ -240,10 +233,10 @@ const Navbar = () => {
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
                       : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20'
                   }`}
-                  title="Creator Dashboard"
+                  title="Edit My Website"
                 >
                   <LayoutDashboard className="w-4 h-4 shrink-0" />
-                  <span>Dashboard</span>
+                  <span>My Website</span>
                 </Link>
 
                 {profile?.username && (
@@ -268,10 +261,10 @@ const Navbar = () => {
               </div>
             ) : (
               <Link
-                to="/login"
+                to="/login?mode=wizard"
                 className="ml-2 px-4 py-2 rounded-xl text-xs lg:text-sm font-extrabold bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/30 transition-all whitespace-nowrap"
               >
-                Get Started
+                Create Free Site
               </Link>
             )}
           </div>
@@ -475,8 +468,8 @@ const Navbar = () => {
                       <LayoutDashboard className="w-5 h-5 text-emerald-400" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold">Creator Dashboard</p>
-                      <p className="text-xs text-slate-400">Analytics, QR stand & settings</p>
+                      <p className="text-sm font-semibold">My Website Studio</p>
+                      <p className="text-xs text-slate-400">Edit site, QR stand &amp; settings</p>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-500" />

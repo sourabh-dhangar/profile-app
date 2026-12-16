@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { COLORS, useAppTheme } from '../theme';
 import CategoryDropdown from '../components/CategoryDropdown';
+import { WebsiteLaunchWizard } from '../components/WebsiteLaunchWizardModal';
 import {
   loginWithEmailApi,
   loginRequestOtpApi,
@@ -58,10 +59,14 @@ export default function LoginScreen({
   pendingReferralCode = '',
   onClearPendingReferral,
   userCoins = 25,
+  totalCoinsSpent = 0,
+  totalCoinsEarned = 25,
+  boostedPosts = [],
   referralCode: userReferralCode = '',
   referralLink = '',
   referralCount = 0,
   onOpenWallet,
+  onOpenBoostedPost,
 }) {
   const { isLight, colors, toggleTheme, setThemeMode } = useAppTheme();
   // Modes: 'signin' | 'signup' | 'forgot'
@@ -787,12 +792,50 @@ export default function LoginScreen({
                 <View style={styles.walletSummaryRow}>
                   <View>
                     <Text style={[styles.walletBalanceLabel, isLight && { color: '#b45309' }]}>YOUR COIN BALANCE</Text>
-                    <Text style={[styles.walletBalanceValue, isLight && { color: colors.text }]}>🪙 {userCoins} Coins</Text>
+                    <Text style={[styles.walletBalanceValue, isLight && { color: colors.text }]}>🪙 {userCoins} Current</Text>
                   </View>
                   <View style={styles.walletStatsPill}>
                     <Text style={[styles.walletStatsText, isLight && { color: '#047857' }]}>{referralCount} Referrals</Text>
                   </View>
                 </View>
+
+                <View style={styles.walletBreakdownRow}>
+                  <View style={[styles.walletBreakdownBox, isLight && { backgroundColor: '#ffffff', borderColor: '#fde68a' }]}>
+                    <Text style={styles.walletBreakdownLabel}>CURRENT</Text>
+                    <Text style={[styles.walletBreakdownVal, { color: '#fbbf24' }]}>{userCoins} 🪙</Text>
+                  </View>
+                  <View style={[styles.walletBreakdownBox, isLight && { backgroundColor: '#ffffff', borderColor: '#fde68a' }]}>
+                    <Text style={styles.walletBreakdownLabel}>SPENT</Text>
+                    <Text style={[styles.walletBreakdownVal, { color: '#fb7185' }]}>{totalCoinsSpent} 🪙</Text>
+                  </View>
+                  <View style={[styles.walletBreakdownBox, isLight && { backgroundColor: '#ffffff', borderColor: '#fde68a' }]}>
+                    <Text style={styles.walletBreakdownLabel}>EARNED</Text>
+                    <Text style={[styles.walletBreakdownVal, { color: '#34d399' }]}>{totalCoinsEarned} 🪙</Text>
+                  </View>
+                </View>
+
+                {boostedPosts.length > 0 && (
+                  <View style={[styles.boostedInlineList, isLight && { backgroundColor: '#ffffff', borderColor: '#fde68a' }]}>
+                    <Text style={[styles.boostedInlineTitle, isLight && { color: '#b45309' }]}>
+                      🚀 BOOSTED POSTS ({boostedPosts.length})
+                    </Text>
+                    {boostedPosts.slice(0, 3).map((bp, idx) => (
+                      <TouchableOpacity
+                        key={bp.reelId || idx}
+                        style={styles.boostedInlineItem}
+                        onPress={() => bp.reelId && onOpenBoostedPost?.(bp.reelId)}
+                        activeOpacity={0.75}
+                      >
+                        <Text style={[styles.boostedInlineCaption, isLight && { color: colors.text }]} numberOfLines={1}>
+                          • {bp.caption || 'Boosted Post'} ({bp.creatorUsername ? `@${bp.creatorUsername}` : 'Post'})
+                        </Text>
+                        <Text style={styles.boostedInlineCost}>
+                          -{bp.coinsSpent} 🪙 • {bp.isBoostActive ? 'Active' : 'Ended'}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
                 <Text style={[styles.walletHelperText, isLight && { color: colors.textSecondary }]}>
                   Boost any post or reel for 25 coins. Invite friends using your code and earn +25 coins per signup!
                 </Text>
@@ -826,7 +869,7 @@ export default function LoginScreen({
                       onPress={onOpenWallet}
                       activeOpacity={0.8}
                     >
-                      <Text style={styles.walletHistoryBtnText}>Wallet →</Text>
+                      <Text style={styles.walletHistoryBtnText}>All Boosted Posts &amp; Wallet →</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -1177,17 +1220,12 @@ export default function LoginScreen({
         />
         <View style={styles.heroBadge}>
           <Text style={styles.heroBadgeIcon}>✦</Text>
-          <Text style={styles.heroBadgeText}>PROFILEGO PLATFORM</Text>
+          <Text style={styles.heroBadgeText}>FREE LIFETIME WEBSITES</Text>
         </View>
 
         <Text style={[styles.heroTitle, isLight && { color: colors.text }]}>
           {authMode === 'signin' && 'Welcome Back'}
-          {authMode === 'signup' && (
-            step === 1 ? 'Create Your Profile' :
-            step === 2 ? 'Verify Email Code (OTP)' :
-            step === 3 ? 'Set Your Password' :
-            'Compulsory Mobile & Profile'
-          )}
+          {authMode === 'signup' && 'Launch Your Free Website'}
           {authMode === 'forgot' && (
             step === 1 ? 'Reset Your Password' :
             step === 2 ? 'Verify Recovery Code' :
@@ -1195,13 +1233,8 @@ export default function LoginScreen({
           )}
         </Text>
         <Text style={[styles.heroSubtitle, isLight && { color: colors.textSecondary }]}>
-          {authMode === 'signin' && 'Sign in with your email and password to access your dashboard.'}
-          {authMode === 'signup' && (
-            step === 1 ? 'Enter your details to receive an email verification code.' :
-            step === 2 ? `Enter the 6-digit code sent to ${email}` :
-            step === 3 ? 'Set a strong password for your account.' :
-            'Enter your compulsory mobile number and profile details.'
-          )}
+          {authMode === 'signin' && 'Sign in with your email and password to edit your website.'}
+          {authMode === 'signup' && '₹0 domain • ₹0 hosting • ₹0 renewals — live in 60 seconds.'}
           {authMode === 'forgot' && (
             step === 1 ? 'Enter your registered email to receive a password recovery code.' :
             step === 2 ? `Enter the 6-digit recovery code sent to ${email}` :
@@ -1241,39 +1274,13 @@ export default function LoginScreen({
                   authMode === 'signup' && styles.modeToggleTextActive,
                 ]}
               >
-                ✨ Create Profile
+                ✨ Free Website
               </Text>
             </TouchableOpacity>
           </View>
         )}
 
-        {/* Multi-Step Indicator for Signup / Forgot */}
-        {authMode === 'signup' && (
-          <View style={styles.stepsRow}>
-            {[
-              { num: 1, label: 'Account' },
-              { num: 2, label: 'OTP' },
-              { num: 3, label: 'Password' },
-              { num: 4, label: 'Details' },
-            ].map((s, idx) => (
-              <React.Fragment key={s.num}>
-                <View style={[styles.stepItem, step === s.num && styles.stepItemActive]}>
-                  <View style={[styles.stepBadge, step === s.num && styles.stepBadgeActive, step > s.num && { backgroundColor: '#10b981', borderColor: '#10b981' }]}>
-                    <Text style={[styles.stepBadgeText, step === s.num && styles.stepBadgeTextActive, step > s.num && { color: '#020617' }]}>
-                      {step > s.num ? '✓' : s.num}
-                    </Text>
-                  </View>
-                  <Text style={[styles.stepLabel, step === s.num && styles.stepLabelActive]}>
-                    {s.label}
-                  </Text>
-                </View>
-                {idx < 3 && (
-                  <View style={[styles.stepLine, step > idx + 1 && styles.stepLineActive]} />
-                )}
-              </React.Fragment>
-            ))}
-          </View>
-        )}
+        {/* Multi-Step Indicator for Forgot Password */}
 
         {authMode === 'forgot' && (
           <View style={styles.stepsRow}>
@@ -1514,375 +1521,26 @@ export default function LoginScreen({
               onPress={() => switchMode('signup')}
             >
               <Text style={styles.switchModeText}>
-                Don't have a profile yet?{' '}
-                <Text style={styles.switchModeHighlight}>Create Profile</Text>
+                Don't have a website yet?{' '}
+                <Text style={styles.switchModeHighlight}>Launch Free Site</Text>
               </Text>
             </TouchableOpacity>
           </View>
         )}
 
         {/* ==================================================== */}
-        {/* 2. SIGN UP: STEP 1 (Details & Request OTP)           */}
+        {/* 2. 60-SECOND GUIDED WEBSITE WIZARD (SIGN UP)         */}
         {/* ==================================================== */}
-        {authMode === 'signup' && step === 1 && (
-          <View style={styles.formContainer}>
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>
-                FULL NAME / CREATOR NAME <Text style={{ color: '#ef4444' }}>*</Text>
-              </Text>
-              <View style={[styles.standardInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
-                <TextInput
-                  style={[styles.standardInput, isLight && { color: colors.text }]}
-                  placeholder="e.g. Sourabh Dhangar"
-                  placeholderTextColor="#64748b"
-                  value={fullName}
-                  onChangeText={setFullName}
-                  autoCapitalize="words"
-                />
-              </View>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>
-                EMAIL ADDRESS <Text style={{ color: '#ef4444' }}>*</Text>
-              </Text>
-              <View style={[styles.standardInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
-                <TextInput
-                  style={[styles.standardInput, isLight && { color: colors.text }]}
-                  placeholder="name@example.com"
-                  placeholderTextColor="#64748b"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </View>
-            </View>
-
-            <CategoryDropdown
-              label="PROFILE ROLE / CATEGORY"
-              value={category}
-              options={CATEGORIES}
-              placeholder="Select your role or category..."
-              onSelect={(val) => setCategory(val)}
-              allowCustom
-              customTriggerValue="Custom"
-              customValue={customCategory}
-              onChangeCustomValue={setCustomCategory}
-              customLabel="ENTER OTHER CATEGORY"
-              customPlaceholder="e.g. Property Dealer, Photographer, Chef..."
-            />
-
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>BIO / ABOUT YOU</Text>
-              <View style={[styles.standardInputWrapper, styles.bioInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
-                <TextInput
-                  style={[styles.standardInput, styles.bioInput, isLight && { color: colors.text }]}
-                  placeholder="Brief summary of your work, skills, or portfolio..."
-                  placeholderTextColor="#64748b"
-                  value={bio}
-                  onChangeText={setBio}
-                  multiline={true}
-                  numberOfLines={2}
-                />
-              </View>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <View style={styles.labelRow}>
-                <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>REFERRAL CODE (OPTIONAL)</Text>
-                <Text style={styles.welcomeCoinsTag}>🎁 +25 Free Welcome Coins</Text>
-              </View>
-              <View style={[styles.standardInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
-                <TextInput
-                  style={[styles.standardInput, { letterSpacing: 1.2 }, isLight && { color: colors.text }]}
-                  placeholder="Enter friend's code (e.g. MYP123AB)"
-                  placeholderTextColor="#64748b"
-                  value={referralInput}
-                  onChangeText={(txt) => {
-                    const clean = txt.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-                    setReferralInput(clean);
-                    setReferralPreview(null);
-                    if (clean.length >= 5) {
-                      setCheckingReferral(true);
-                      validateReferralCodeApi(clean)
-                        .then((r) => {
-                          if (r?.success) setReferralPreview(r.data);
-                        })
-                        .catch(() => {})
-                        .finally(() => setCheckingReferral(false));
-                    }
-                  }}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                />
-              </View>
-              {checkingReferral ? (
-                <Text style={styles.helperText}>Checking referral code...</Text>
-              ) : referralPreview?.valid ? (
-                <Text style={styles.referralValidText}>
-                  ✓ Referral applied: {referralPreview.referrerName} earns +25 coins when you join!
-                </Text>
-              ) : referralInput.trim().length >= 5 && referralPreview && !referralPreview.valid ? (
-                <Text style={styles.referralInvalidText}>
-                  Referral code not found (you still get 25 default coins!)
-                </Text>
-              ) : null}
-            </View>
-
-            <TouchableOpacity
-              style={styles.checkboxRow}
-              onPress={() => setAgeConfirmed(!ageConfirmed)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.checkboxBox, ageConfirmed && styles.checkboxBoxChecked]}>
-                {ageConfirmed && <Text style={styles.checkboxCheck}>✓</Text>}
-              </View>
-              <Text style={styles.checkboxLabel}>
-                I confirm I am 18+ or have guardian consent to create a profile.
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.submitBtn,
-                (!fullName.trim() || !email.trim() || !ageConfirmed || loading) && styles.submitBtnDisabled,
-              ]}
-              onPress={handleRegisterSendOtp}
-              disabled={loading || !fullName.trim() || !email.trim() || !ageConfirmed}
-              activeOpacity={0.8}
-            >
-              {loading ? (
-                <ActivityIndicator size="small" color="#020617" />
-              ) : (
-                <Text style={styles.submitBtnText}>Send Verification Code →</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.switchModeRow}
-              onPress={() => switchMode('signin')}
-            >
-              <Text style={styles.switchModeText}>
-                Already have an account?{' '}
-                <Text style={styles.switchModeHighlight}>Sign In</Text>
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* ==================================================== */}
-        {/* 2. SIGN UP: STEP 2 (Verify OTP & Set Password)       */}
-        {/* ==================================================== */}
-        {authMode === 'signup' && step === 2 && (
-          <View style={styles.formContainer}>
-            <View style={[styles.emailPillRow, isLight && { backgroundColor: '#f8fafc', borderColor: colors.surfaceBorder }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.confirmSubText}>VERIFICATION CODE SENT TO</Text>
-                <Text style={[styles.confirmEmailText, isLight && { color: colors.text }]}>{email}</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.editBtn}
-                onPress={() => setStep(1)}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.editBtnText}>Change</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>ENTER 6-DIGIT VERIFICATION CODE</Text>
-              <View style={[styles.otpInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#10b981' }]}>
-                <TextInput
-                  style={[styles.otpInput, isLight && { color: '#059669' }]}
-                  placeholder="••••••"
-                  placeholderTextColor="#475569"
-                  value={otp}
-                  onChangeText={(text) => setOtp(text.replace(/[^0-9]/g, ''))}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  autoFocus={true}
-                />
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={[
-                styles.submitBtn,
-                (!otp.trim() || loading) && styles.submitBtnDisabled,
-              ]}
-              onPress={handleVerifyOtpOnly}
-              disabled={loading || !otp.trim()}
-              activeOpacity={0.8}
-            >
-              {loading ? (
-                <ActivityIndicator size="small" color="#020617" />
-              ) : (
-                <Text style={styles.submitBtnText}>Verify OTP →</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={() => setStep(1)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.backBtnText}>← Change Details</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* ==================================================== */}
-        {/* 2. SIGN UP: STEP 3 (Set Password)                    */}
-        {/* ==================================================== */}
-        {authMode === 'signup' && step === 3 && (
-          <View style={styles.formContainer}>
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>SET PASSWORD (MIN. 6 CHARACTERS)</Text>
-              <View style={[styles.passwordInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
-                <TextInput
-                  style={[styles.passwordInput, isLight && { color: colors.text }]}
-                  placeholder="Create strong password"
-                  placeholderTextColor="#64748b"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoFocus={true}
-                />
-                <TouchableOpacity
-                  style={styles.eyeBtn}
-                  onPress={() => setShowPassword(!showPassword)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.eyeIcon}>{showPassword ? '🔒' : '👁️'}</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>CONFIRM PASSWORD</Text>
-              <View style={[styles.passwordInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
-                <TextInput
-                  style={[styles.passwordInput, isLight && { color: colors.text }]}
-                  placeholder="Re-enter password"
-                  placeholderTextColor="#64748b"
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                  secureTextEntry={!showConfirmPassword}
-                  autoCapitalize="none"
-                />
-                <TouchableOpacity
-                  style={styles.eyeBtn}
-                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.eyeIcon}>{showConfirmPassword ? '🔒' : '👁️'}</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={[
-                styles.submitBtn,
-                (!password || !confirmPassword || loading) && styles.submitBtnDisabled,
-              ]}
-              onPress={handleSetPasswordStep}
-              disabled={loading || !password || !confirmPassword}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.submitBtnText}>Continue to Profile Details →</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={() => setStep(2)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.backBtnText}>← Back to OTP</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* ==================================================== */}
-        {/* 2. SIGN UP: STEP 4 (Compulsory Mobile & Details)     */}
-        {/* ==================================================== */}
-        {authMode === 'signup' && step === 4 && (
-          <View style={styles.formContainer}>
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>
-                MOBILE NUMBER <Text style={{ color: '#ef4444' }}>*</Text>
-              </Text>
-              <View style={[styles.passwordInputWrapper, { paddingHorizontal: 0 }, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
-                <View style={[{ backgroundColor: 'rgba(255,255,255,0.08)', paddingHorizontal: 12, paddingVertical: 12, borderRightWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }, isLight && { backgroundColor: '#f1f5f9', borderColor: '#cbd5e1' }]}>
-                  <Text style={{ color: '#10b981', fontWeight: '700', fontSize: 13 }}>+91</Text>
-                </View>
-                <TextInput
-                  style={[styles.passwordInput, { letterSpacing: 1 }, isLight && { color: colors.text }]}
-                  placeholder="10-digit mobile number"
-                  placeholderTextColor="#64748b"
-                  keyboardType="phone-pad"
-                  maxLength={10}
-                  value={mobile}
-                  onChangeText={(t) => setMobile(t.replace(/\D/g, '').slice(0, 10))}
-                  autoFocus={true}
-                />
-              </View>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>CITY / LOCATION</Text>
-              <View style={[styles.standardInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
-                <TextInput
-                  style={[styles.standardInput, isLight && { color: colors.text }]}
-                  placeholder="e.g. Mumbai, Delhi, Bengaluru"
-                  placeholderTextColor="#64748b"
-                  value={city}
-                  onChangeText={setCity}
-                />
-              </View>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.inputLabel, isLight && { color: colors.textSecondary }]}>BIO / SHORT HEADLINE</Text>
-              <View style={[styles.standardInputWrapper, styles.bioInputWrapper, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' }]}>
-                <TextInput
-                  style={[styles.standardInput, styles.bioInput, isLight && { color: colors.text }]}
-                  placeholder="Briefly describe what you do or offer"
-                  placeholderTextColor="#64748b"
-                  multiline
-                  numberOfLines={2}
-                  value={bio}
-                  onChangeText={setBio}
-                />
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={[
-                styles.submitBtn,
-                (mobile.replace(/\D/g, '').length !== 10 || loading) && styles.submitBtnDisabled,
-              ]}
-              onPress={handleCompleteRegistration}
-              disabled={loading || mobile.replace(/\D/g, '').length !== 10}
-              activeOpacity={0.8}
-            >
-              {loading ? (
-                <ActivityIndicator size="small" color="#020617" />
-              ) : (
-                <Text style={styles.submitBtnText}>Create Account & Publish →</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={() => setStep(3)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.backBtnText}>← Back to Password</Text>
-            </TouchableOpacity>
-          </View>
+        {authMode === 'signup' && (
+          <WebsiteLaunchWizard
+            initialReferralCode={referralInput}
+            onSuccess={(authData) => {
+              onClearPendingReferral?.();
+              onAuthSuccess?.(authData);
+            }}
+            onSwitchToSignIn={() => switchMode('signin')}
+            onShowToast={onShowToast}
+          />
         )}
 
         {/* ==================================================== */}
@@ -3019,6 +2677,64 @@ const styles = StyleSheet.create({
     color: '#34d399',
     fontSize: 11,
     fontWeight: '800',
+  },
+  walletBreakdownRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
+  walletBreakdownBox: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 6, 23, 0.5)',
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  walletBreakdownLabel: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#94a3b8',
+    letterSpacing: 0.5,
+  },
+  walletBreakdownVal: {
+    fontSize: 13.5,
+    fontWeight: '900',
+    marginTop: 2,
+  },
+  boostedInlineList: {
+    backgroundColor: 'rgba(2, 6, 23, 0.45)',
+    borderRadius: 12,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.25)',
+    marginBottom: 10,
+    gap: 6,
+  },
+  boostedInlineTitle: {
+    fontSize: 10.5,
+    fontWeight: '900',
+    color: '#fbbf24',
+    letterSpacing: 0.4,
+  },
+  boostedInlineItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  boostedInlineCaption: {
+    flex: 1,
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#e2e8f0',
+  },
+  boostedInlineCost: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#fbbf24',
   },
   walletHelperText: {
     fontSize: 11.5,

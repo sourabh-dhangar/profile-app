@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, Coins, Rocket, Copy, Check, Share2, Gift, RefreshCw, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { X, Coins, Rocket, Copy, Check, Share2, Gift, RefreshCw, ArrowUpRight, ArrowDownRight, ExternalLink } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from './Toast';
 
@@ -25,6 +26,9 @@ const CoinsWalletModal = () => {
   if (!walletModalOpen || !user) return null;
 
   const coins = walletData?.coins ?? user?.coins ?? 25;
+  const totalCoinsSpent = walletData?.totalCoinsSpent ?? user?.totalCoinsSpent ?? 0;
+  const totalCoinsEarned = walletData?.totalCoinsEarned ?? user?.totalCoinsEarned ?? 25;
+  const boostedPosts = walletData?.boostedPosts || [];
   const referralCode = walletData?.referralCode || user?.referralCode || '';
   const referralLink = walletData?.referralLink || user?.referralLink || (
     referralCode
@@ -108,17 +112,98 @@ const CoinsWalletModal = () => {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 mt-4">
-              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-950/60 border border-slate-800 text-slate-200">
-                🎁 +25 Welcome Coins
+            <div className="grid grid-cols-3 gap-2 mt-4">
+              <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-center">
+                <p className="text-xs text-slate-400 font-semibold">Current</p>
+                <p className="text-sm font-black text-amber-300 mt-0.5">{coins} 🪙</p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-center">
+                <p className="text-xs text-slate-400 font-semibold">Spent</p>
+                <p className="text-sm font-black text-rose-300 mt-0.5">{totalCoinsSpent} 🪙</p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-center">
+                <p className="text-xs text-slate-400 font-semibold">Earned</p>
+                <p className="text-sm font-black text-emerald-300 mt-0.5">{totalCoinsEarned} 🪙</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 mt-3">
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-950/60 border border-slate-800 text-slate-200">
+                🎁 +25 Welcome
               </span>
-              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-950/60 border border-slate-800 text-slate-200">
-                🤝 +25 per Referral
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-950/60 border border-slate-800 text-slate-200">
+                🤝 +25 / Referral
               </span>
-              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-950/60 border border-slate-800 text-slate-200">
-                🚀 25 Coins / Boost
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-950/60 border border-slate-800 text-slate-200">
+                🚀 25 / Boost
               </span>
             </div>
+          </div>
+
+          {/* Posts You Boosted */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                Posts You Boosted ({boostedPosts.length})
+              </p>
+            </div>
+            {boostedPosts.length === 0 ? (
+              <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-400">
+                You haven&apos;t boosted any post yet. Tap <span className="text-amber-300 font-bold">🚀 Boost</span> on any reel or post to feature it for 24 hours.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {boostedPosts.map((bp, idx) => (
+                  <div
+                    key={bp.reelId || idx}
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-amber-500/25"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {bp.thumbnailUrl ? (
+                        <img
+                          src={bp.thumbnailUrl}
+                          alt={bp.caption}
+                          className="w-11 h-11 rounded-lg object-cover border border-slate-800 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-11 h-11 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                          <Rocket className="w-4 h-4" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-white truncate">
+                          {bp.caption || 'Boosted Post'}
+                        </p>
+                        <p className="text-xs text-slate-400 truncate">
+                          {bp.creatorUsername ? `@${bp.creatorUsername}` : 'Creator'} • -{bp.coinsSpent} 🪙 ({bp.timesBoostedByUser}×)
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-bold border ${
+                          bp.isBoostActive
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                            : 'bg-slate-800 text-slate-400 border-slate-700'
+                        }`}
+                      >
+                        {bp.isBoostActive ? 'Active' : 'Ended'}
+                      </span>
+                      {bp.reelId && (
+                        <Link
+                          to={`/r/${bp.reelId}`}
+                          onClick={closeWallet}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          title="Open Boosted Post"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Refer & Earn Card */}

@@ -9,6 +9,7 @@ import {
   Share,
   Platform,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { useAppTheme } from '../theme';
 
@@ -16,12 +17,16 @@ export default function CoinsWalletModal({
   visible,
   onClose,
   coins = 25,
+  totalCoinsSpent = 0,
+  totalCoinsEarned = 25,
+  boostedPosts = [],
   referralCode = '',
   referralLink = '',
   referralCount = 0,
   transactions = [],
   loading = false,
   onRefresh,
+  onOpenBoostedPost,
   onShowToast,
 }) {
   const { isLight, colors } = useAppTheme();
@@ -105,6 +110,21 @@ export default function CoinsWalletModal({
                 </View>
               </View>
 
+              <View style={styles.balanceStatsGrid}>
+                <View style={[styles.balanceStatBox, isLight && { backgroundColor: '#ffffff', borderColor: '#fde68a' }]}>
+                  <Text style={styles.balanceStatLabel}>CURRENT</Text>
+                  <Text style={[styles.balanceStatVal, { color: '#fbbf24' }]}>{coins} 🪙</Text>
+                </View>
+                <View style={[styles.balanceStatBox, isLight && { backgroundColor: '#ffffff', borderColor: '#fde68a' }]}>
+                  <Text style={styles.balanceStatLabel}>SPENT</Text>
+                  <Text style={[styles.balanceStatVal, { color: '#fb7185' }]}>{totalCoinsSpent} 🪙</Text>
+                </View>
+                <View style={[styles.balanceStatBox, isLight && { backgroundColor: '#ffffff', borderColor: '#fde68a' }]}>
+                  <Text style={styles.balanceStatLabel}>EARNED</Text>
+                  <Text style={[styles.balanceStatVal, { color: '#34d399' }]}>{totalCoinsEarned} 🪙</Text>
+                </View>
+              </View>
+
               <View style={styles.rulesRow}>
                 <View style={[styles.ruleChip, isLight && { backgroundColor: '#ffffff', borderColor: '#fde68a' }]}>
                   <Text style={[styles.ruleChipText, isLight && { color: '#334155' }]}>🎁 +25 Welcome</Text>
@@ -116,6 +136,55 @@ export default function CoinsWalletModal({
                   <Text style={[styles.ruleChipText, isLight && { color: '#334155' }]}>🚀 25 / Boost</Text>
                 </View>
               </View>
+            </View>
+
+            {/* Posts You Boosted */}
+            <View style={styles.historySection}>
+              <View style={styles.historyHeader}>
+                <Text style={styles.historyTitle}>POSTS YOU BOOSTED ({boostedPosts.length})</Text>
+              </View>
+              {boostedPosts.length === 0 ? (
+                <View style={[styles.emptyHistory, isLight && { backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }]}>
+                  <Text style={styles.emptyHistoryText}>
+                    Tap 🚀 Boost on any post or reel to push it to the top for 24 hours. Boosted posts appear here.
+                  </Text>
+                </View>
+              ) : (
+                boostedPosts.map((bp, idx) => (
+                  <TouchableOpacity
+                    key={bp.reelId || idx}
+                    style={[styles.txRow, isLight && { backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }]}
+                    onPress={() => {
+                      if (bp.reelId && onOpenBoostedPost) {
+                        onClose?.();
+                        onOpenBoostedPost(bp.reelId);
+                      }
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    {bp.thumbnailUrl ? (
+                      <Image source={{ uri: bp.thumbnailUrl }} style={styles.boostThumb} />
+                    ) : (
+                      <View style={[styles.txIconBox, styles.txIconDebit]}>
+                        <Text style={styles.txIcon}>🚀</Text>
+                      </View>
+                    )}
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[styles.txDesc, isLight && { color: colors.text }]} numberOfLines={2}>
+                        {bp.caption || 'Boosted Post'}
+                      </Text>
+                      <Text style={styles.txMeta}>
+                        {bp.creatorUsername ? `@${bp.creatorUsername}` : 'Creator'} • -{bp.coinsSpent} 🪙 ({bp.timesBoostedByUser}×)
+                      </Text>
+                    </View>
+                    <View style={[styles.boostStatusPill, bp.isBoostActive ? styles.boostStatusActive : styles.boostStatusEnded]}>
+                      <Text style={[styles.boostStatusText, bp.isBoostActive ? { color: '#34d399' } : { color: '#94a3b8' }]}>
+                        {bp.isBoostActive ? 'Active' : 'Ended'}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                ))
+              )}
             </View>
 
             {/* Refer & Earn Box */}
@@ -485,5 +554,55 @@ const styles = StyleSheet.create({
   },
   txAmountDebit: {
     color: '#fbbf24',
+  },
+  balanceStatsGrid: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
+  },
+  balanceStatBox: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 6, 23, 0.55)',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  balanceStatLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#94a3b8',
+    letterSpacing: 0.5,
+  },
+  balanceStatVal: {
+    fontSize: 14,
+    fontWeight: '900',
+    marginTop: 3,
+  },
+  boostThumb: {
+    width: 42,
+    height: 48,
+    borderRadius: 10,
+    backgroundColor: '#1e293b',
+  },
+  boostStatusPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  boostStatusActive: {
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    borderColor: 'rgba(16, 185, 129, 0.35)',
+  },
+  boostStatusEnded: {
+    backgroundColor: 'rgba(148, 163, 184, 0.1)',
+    borderColor: 'rgba(148, 163, 184, 0.25)',
+  },
+  boostStatusText: {
+    fontSize: 11,
+    fontWeight: '800',
   },
 });

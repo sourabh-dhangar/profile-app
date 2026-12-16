@@ -35,11 +35,11 @@ export default function Header({
           style={[styles.logoImage, isLight && { borderColor: 'rgba(217, 119, 6, 0.45)' }]}
           resizeMode="cover"
         />
-        <View>
-          <Text style={[styles.brandTitle, isLight && { color: colors.text }]}>
+        <View style={{ minWidth: 0, flexShrink: 1 }}>
+          <Text style={[styles.brandTitle, isLight && { color: colors.text }]} numberOfLines={1}>
             Profile<Text style={[styles.brandTitleAccent, isLight && { color: '#d97706' }]}>GO</Text>
           </Text>
-          <Text style={[styles.brandSubtitle, isLight && { color: '#64748b' }]}>MY WEBSITE • MY IDENTITY</Text>
+          <Text style={[styles.brandSubtitle, isLight && { color: '#64748b' }]} numberOfLines={1}>Free Websites</Text>
         </View>
       </TouchableOpacity>
 
@@ -78,7 +78,7 @@ export default function Header({
 
         {currentUser ? (
           <View style={[styles.verifiedBadge, currentUser.user?.role === 'admin' && styles.adminVerifiedBadge]}>
-            <Text style={styles.verifiedIcon}>{currentUser.user?.role === 'admin' ? '👑' : '👤'}</Text>
+            <View style={styles.liveDot} />
             <Text style={[styles.verifiedText, currentUser.user?.role === 'admin' && styles.adminVerifiedText]}>
               {currentUser.user?.role === 'admin'
                 ? 'Admin'
@@ -92,22 +92,24 @@ export default function Header({
             activeOpacity={0.8}
           >
             <Text style={styles.newIdBtnIcon}>✨</Text>
-            <Text style={styles.newIdBtnText}>New ID</Text>
+            <Text style={styles.newIdBtnText}>Free Site</Text>
           </TouchableOpacity>
         )}
 
-        <View
-          style={[
-            styles.liveIndicator,
-            isLight && {
-              backgroundColor: '#f1f5f9',
-              borderColor: 'rgba(15, 23, 42, 0.1)',
-            },
-          ]}
-        >
-          <View style={styles.liveDot} />
-          <Text style={[styles.liveText, isLight && { color: '#475569' }]}>SYNCED</Text>
-        </View>
+        {!currentUser && (
+          <View
+            style={[
+              styles.liveIndicator,
+              isLight && {
+                backgroundColor: '#f1f5f9',
+                borderColor: 'rgba(15, 23, 42, 0.1)',
+              },
+            ]}
+          >
+            <View style={styles.liveDot} />
+            <Text style={[styles.liveText, isLight && { color: '#475569' }]}>LIVE</Text>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -149,10 +151,10 @@ const styles = StyleSheet.create({
     color: '#fbbf24',
   },
   brandSubtitle: {
-    fontSize: 7,
-    fontWeight: '800',
+    fontSize: 9.5,
+    fontWeight: '700',
     color: '#94a3b8',
-    letterSpacing: 0.7,
+    letterSpacing: 0.2,
     marginTop: 0,
   },
   rightCluster: {

@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const Profile = require('../models/Profile');
 const CoinTransaction = require('../models/CoinTransaction');
+const { normalizeMediaUrl } = require('../utils/url');
 const {
   BOOST_COST_COINS,
   REFERRAL_REWARD_COINS,
@@ -16,10 +17,74 @@ const {
 const getWallet = async (req, res, next) => {
   try {
     const syncedUser = await ensureUserEconomyInitialized(req.user);
-    const transactions = await CoinTransaction.find({ userId: syncedUser._id })
+    const rawTransactions = await CoinTransaction.find({ userId: syncedUser._id })
       .sort({ createdAt: -1 })
-      .limit(30)
+      .limit(50)
+      .populate({
+        path: 'relatedReelId',
+        select: 'caption thumbnailUrl videoUrl mediaUrl mediaType boostCount boostedUntil status profileId',
+        populate: {
+          path: 'profileId',
+          select: 'name username photoUrl',
+        },
+      })
       .lean();
+
+    const nowMs = Date.now();
+    const transactions = rawTransactions.map((tx) => {
+      const reel = tx.relatedReelId && typeof tx.relatedReelId === 'object' && tx.relatedReelId._id
+        ? {
+            _id: tx.relatedReelId._id,
+            caption: tx.relatedReelId.caption || '',
+            thumbnailUrl: normalizeMediaUrl(tx.relatedReelId.thumbnailUrl, 'thumbnail'),
+            mediaUrl: normalizeMediaUrl(tx.relatedReelId.mediaUrl || tx.relatedReelId.videoUrl, tx.relatedReelId.mediaType || 'video'),
+            mediaType: tx.relatedReelId.mediaType || 'video',
+            boostCount: tx.relatedReelId.boostCount || 0,
+            boostedUntil: tx.relatedReelId.boostedUntil || null,
+            isBoosted: Boolean(tx.relatedReelId.boostedUntil && new Date(tx.relatedReelId.boostedUntil).getTime() > nowMs),
+            creatorName: tx.relatedReelId.profileId?.name || '',
+            creatorUsername: tx.relatedReelId.profileId?.username || '',
+            creatorPhotoUrl: normalizeMediaUrl(tx.relatedReelId.profileId?.photoUrl, 'image'),
+          }
+        : null;
+
+      return {
+        ...tx,
+        relatedReel: reel,
+        relatedReelId: reel ? reel._id : tx.relatedReelId,
+      };
+    });
+
+    // Aggregate per-post boost spend history so users can always see WHICH posts they boosted
+    const boostedMap = new Map();
+    transactions.forEach((tx) => {
+      if (tx.type !== 'boost_spend') return;
+      const reel = tx.relatedReel;
+      const key = reel?._id ? String(reel._id) : String(tx._id);
+      const spentAmt = Math.abs(Number(tx.amount || 0));
+      if (!boostedMap.has(key)) {
+        boostedMap.set(key, {
+          reelId: reel?._id || null,
+          caption: reel?.caption || tx.description || 'Boosted Post',
+          thumbnailUrl: reel?.thumbnailUrl || '',
+          mediaType: reel?.mediaType || 'video',
+          creatorName: reel?.creatorName || '',
+          creatorUsername: reel?.creatorUsername || '',
+          coinsSpent: spentAmt,
+          timesBoostedByUser: 1,
+          totalBoostsOnPost: reel?.boostCount || 1,
+          boostedUntil: reel?.boostedUntil || null,
+          isBoostActive: Boolean(reel?.isBoosted),
+          lastBoostedAt: tx.createdAt,
+        });
+      } else {
+        const prev = boostedMap.get(key);
+        prev.coinsSpent += spentAmt;
+        prev.timesBoostedByUser += 1;
+      }
+    });
+
+    const boostedPosts = Array.from(boostedMap.values());
 
     res.status(200).json({
       success: true,
@@ -34,6 +99,7 @@ const getWallet = async (req, res, next) => {
         referralReward: REFERRAL_REWARD_COINS,
         defaultSignupCoins: DEFAULT_SIGNUP_COINS,
         transactions,
+        boostedPosts,
       },
     });
   } catch (error) {

@@ -19,10 +19,12 @@ import { getVCardUrl, fetchProfileQR, getQRCodeUrl } from '../services/api';
 import { normalizeMediaUrl } from '../utils/media';
 import SafeVideoPlayer from '../components/SafeVideoPlayer';
 import * as ImagePicker from 'expo-image-picker';
+import { Ionicons } from '@expo/vector-icons';
 import { uploadToCloudinary } from '../services/cloudinary';
 import ReelCreatorModal from '../components/ReelCreatorModal';
 import CategoryDropdown from '../components/CategoryDropdown';
 import ProfileWebsiteView from '../components/ProfileWebsiteView';
+import MobileEssentialsEditor from '../components/MobileEssentialsEditor';
 
 const { width } = Dimensions.get('window');
 
@@ -1201,16 +1203,16 @@ export default function ProfileScreen({
           contentContainerStyle={styles.contentContainer}
           showsVerticalScrollIndicator={false}
         >
-      {/* 1. Guest Mode Banner: Option to Create Own Isolated ID */}
+      {/* 1. Guest Mode Banner: Option to Launch Free Lifetime Website */}
       {!currentUser && (
         <View style={styles.guestBanner}>
           <View style={styles.guestBannerLeft}>
             <View style={styles.guestTagBadge}>
-              <Text style={styles.guestTagText}>DEMO PROFILE PREVIEW</Text>
+              <Text style={styles.guestTagText}>FREE LIFETIME WEBSITE PREVIEW</Text>
             </View>
             <Text style={styles.guestTitle}>Viewing @{profile.username}</Text>
             <Text style={styles.guestSub}>
-              Want your own isolated profile? Create a new ID in 30 seconds.
+              Break the website trap. Launch your own free lifetime website in 60 seconds.
             </Text>
           </View>
           <TouchableOpacity
@@ -1218,7 +1220,7 @@ export default function ProfileScreen({
             onPress={onNavigateToAuth}
             activeOpacity={0.8}
           >
-            <Text style={styles.guestActionBtnText}>+ Create My ID</Text>
+            <Text style={styles.guestActionBtnText}>+ Get Free Site</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -1247,28 +1249,50 @@ export default function ProfileScreen({
         </View>
       )}
 
-      {/* 3. Owner Status & Management Strip */}
+      {/* 3. Owner Essentials Website Studio */}
       {isOwner && (
-        <View style={[styles.ownerControlStrip, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.1)' }]}>
-          {/* Top Row: Verification Badge & Edit ID */}
+        <>
+          <MobileEssentialsEditor
+            profile={profile}
+            sectionsCount={sections.length}
+            reelsCount={reels.length}
+            unreadNotificationsCount={unreadNotificationsCount}
+            unreadInquiriesCount={unreadInquiriesCount}
+            userCoins={userCoins}
+            onEditWebsite={openEditModal}
+            onAddSection={openAddSectionModal}
+            onAddReel={openCreateReelModal}
+            onPreviewWebsite={() => setIsPreviewingWebsite(true)}
+            onShareWebsite={handleShare}
+            onOpenQr={() => setShowQrModal(true)}
+            onOpenActivity={() => {
+              setIsNotificationsModalVisible(true);
+              if (onRefreshNotifications) onRefreshNotifications();
+            }}
+            onOpenInquiries={() => setIsInboxModalVisible(true)}
+            onOpenWallet={onOpenWallet}
+          />
+          <View style={[styles.ownerControlStrip, isLight && { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.1)' }]}>
+          {/* Top Row: Website Status & Quick Edit */}
           <View style={styles.ownerHeaderRow}>
             <View style={styles.ownerStatusRow}>
               <View style={styles.ownerDot} />
               <Text style={[styles.ownerStatusText, isLight && { color: '#0f172a' }]} numberOfLines={1}>
-                MY VERIFIED ID ({currentUser?.user?.mobile || 'Active'})
+                LIVE WEBSITE ({currentUser?.user?.mobile || 'Active'})
               </Text>
             </View>
 
             <TouchableOpacity
               style={[
                 styles.ownerEditBtn,
-                { borderColor: theme.badgeBorder, backgroundColor: theme.badgeBg },
+                { borderColor: theme.badgeBorder, backgroundColor: theme.badgeBg, flexDirection: 'row', alignItems: 'center', gap: 4 },
               ]}
               onPress={openEditModal}
               activeOpacity={0.8}
             >
+              <Ionicons name="create-outline" size={14} color={theme.primary} />
               <Text style={[styles.ownerEditBtnText, { color: theme.primary }]}>
-                ✏️ Edit ID
+                Edit Site
               </Text>
             </TouchableOpacity>
           </View>
@@ -1288,7 +1312,7 @@ export default function ProfileScreen({
               }}
               activeOpacity={0.8}
             >
-              <Text style={styles.ownerInquiriesEmoji}>🔔</Text>
+              <Ionicons name="notifications-outline" size={15} color={unreadNotificationsCount > 0 ? '#38bdf8' : '#94a3b8'} />
               <Text
                 style={[
                   styles.ownerInquiriesText,
@@ -1313,7 +1337,7 @@ export default function ProfileScreen({
               onPress={() => setIsInboxModalVisible(true)}
               activeOpacity={0.8}
             >
-              <Text style={styles.ownerInquiriesEmoji}>📬</Text>
+              <Ionicons name="mail-unread-outline" size={15} color={unreadInquiriesCount > 0 ? '#fbbf24' : '#94a3b8'} />
               <Text
                 style={[
                   styles.ownerInquiriesText,
@@ -1332,13 +1356,14 @@ export default function ProfileScreen({
               onPress={() => setIsPreviewingWebsite(true)}
               activeOpacity={0.8}
             >
-              <Text style={styles.ownerInquiriesEmoji}>🌐</Text>
+              <Ionicons name="globe-outline" size={15} color="#10b981" />
               <Text style={[styles.ownerInquiriesText, isLight && { color: '#334155' }]} numberOfLines={1}>
                 Website View
               </Text>
             </TouchableOpacity>
           </View>
         </View>
+        </>
       )}
 
       {/* Hero Ambient Website Cover Backdrop */}

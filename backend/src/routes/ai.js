@@ -1,5 +1,10 @@
 const express = require('express');
 const router = express.Router();
+const {
+  claimCleanUsername,
+  buildStarterWebsitePayload,
+  sanitizeUsernameBase,
+} = require('../utils/starterWebsite');
 
 /**
  * Built-in generative templates for intelligent, offline-resilient bio generation
@@ -215,6 +220,45 @@ router.post('/generate-domain-content', async (req, res, next) => {
         tagline,
         bio,
         source: 'template',
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/v1/ai/starter-preview
+ * Body: { name, category, subCategory, city, profileType, preferredUsername }
+ */
+router.post('/starter-preview', async (req, res, next) => {
+  try {
+    const {
+      name = '',
+      category = 'Content Creator & Artist',
+      subCategory = '',
+      city = '',
+      profileType = 'Creator',
+      preferredUsername = '',
+    } = req.body || {};
+
+    const cleanInput = preferredUsername?.trim() || name?.trim() || 'my-site';
+    const { username, exactMatch } = await claimCleanUsername(cleanInput);
+    const starter = buildStarterWebsitePayload({
+      name: name?.trim() || 'Your Website',
+      category,
+      subCategory,
+      city,
+      profileType,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        suggestedUsername: username,
+        requestedSlug: sanitizeUsernameBase(cleanInput),
+        exactMatch,
+        starter,
       },
     });
   } catch (error) {

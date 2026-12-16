@@ -11,6 +11,10 @@ const { generateToken } = require('../utils/jwt');
 const { hashPhone, normalizePhone } = require('../utils/crypto');
 const { generateQRCodeDataURL } = require('../utils/qr');
 const {
+  claimCleanUsername,
+  buildStarterWebsitePayload,
+} = require('../utils/starterWebsite');
+const {
   DEFAULT_SIGNUP_COINS,
   REFERRAL_REWARD_COINS,
   generateUniqueReferralCode,
@@ -122,7 +126,6 @@ const buildAuthResponseData = async (user, fallbackProfileData = {}) => {
 
   if (!profile) {
     const resolvedName = fallbackProfileData.name?.trim() || user.name || 'New Creator';
-    const resolvedBio = fallbackProfileData.bio?.trim() || 'Digital Creator building interactive experiences and modern solutions.';
     const validProfileTypes = [
       'Personal', 'Creator', 'Student', 'Sportsperson', 'Teacher',
       'Professional', 'Freelancer', 'ServiceProvider', 'SmallBusiness',
@@ -135,10 +138,22 @@ const buildAuthResponseData = async (user, fallbackProfileData = {}) => {
     }
 
     const resolvedCategory = fallbackProfileData.category?.trim() || 'Content Creator & Artist';
-    const sanitizedName = resolvedName.toLowerCase().replace(/[^a-z0-9]/g, '_').substring(0, 14);
-    const defaultSlug = `${sanitizedName || 'user'}_${Math.random().toString(36).substring(2, 6)}`;
-    const profileWebUrl = config.frontendUrl ? `${config.frontendUrl}/p/${defaultSlug}` : `http://localhost:8081/p/${defaultSlug}`;
-    
+    const resolvedCity = fallbackProfileData.city?.trim() || 'India';
+    const starter = buildStarterWebsitePayload({
+      name: resolvedName,
+      category: resolvedCategory,
+      subCategory: fallbackProfileData.subCategory?.trim() || '',
+      city: resolvedCity,
+      profileType: resolvedProfileType,
+    });
+    const resolvedBio = fallbackProfileData.bio?.trim() || starter.bio;
+    const { username: claimedUsername } = await claimCleanUsername(
+      fallbackProfileData.preferredUsername?.trim() || resolvedName
+    );
+    const profileWebUrl = config.frontendUrl
+      ? `${config.frontendUrl}/p/${claimedUsername}`
+      : `http://localhost:8081/p/${claimedUsername}`;
+
     let qrCodeUrl = '';
     try {
       qrCodeUrl = await generateQRCodeDataURL(profileWebUrl);
@@ -146,78 +161,55 @@ const buildAuthResponseData = async (user, fallbackProfileData = {}) => {
       console.log('QR generation notice in authController:', e.message);
     }
 
+    const allowedThemes = ['default', 'clean-light', 'dark-neon', 'minimalist-luxe', 'cyberpunk-emerald', 'sunset-gradient'];
+    const resolvedTheme = allowedThemes.includes(fallbackProfileData.theme)
+      ? fallbackProfileData.theme
+      : starter.theme || 'default';
+
     profile = new Profile({
       userId: user._id,
       name: resolvedName,
-      username: defaultSlug,
+      username: claimedUsername,
       profileType: resolvedProfileType,
       category: resolvedCategory,
       customCategory: fallbackProfileData.customCategory?.trim() || '',
+      subCategory: fallbackProfileData.subCategory?.trim() || '',
       status: 'published',
       bio: resolvedBio,
-      city: fallbackProfileData.city?.trim() || 'India',
-      theme: 'default',
+      city: resolvedCity,
+      theme: resolvedTheme,
       completionPercentage: 85,
       qrCodeUrl,
+      businessDetails: {
+        businessName: fallbackProfileData.businessName?.trim() || resolvedName,
+        heroHeadline: fallbackProfileData.heroHeadline?.trim() || starter.heroHeadline,
+        tagline: fallbackProfileData.tagline?.trim() || starter.tagline,
+        highlights: starter.highlights,
+      },
       contactDetails: {
         email: user.email,
         phone: user.mobile || fallbackProfileData.mobile || '',
         showEmail: true,
         showPhone: Boolean(user.mobile || fallbackProfileData.mobile),
       },
-      socialLinks: [
-        { platform: 'website', url: 'https://example.com' },
-        { platform: 'github', url: 'https://github.com' },
-        { platform: 'linkedin', url: 'https://linkedin.com' },
-      ],
+      socialLinks: [],
     });
     profile.calculateCompletion();
     await profile.save();
 
-    // Starter modular sections
+    // Category-tailored starter website sections
     try {
-      await Section.create([
-        {
-          profileId: profile._id,
-          type: 'about',
-          title: 'About Me',
-          content: { text: resolvedBio },
-          order: 0,
-          visibility: 'public',
-        },
-        {
-          profileId: profile._id,
-          type: 'skills',
-          title: 'Core Skills & Competencies',
-          content: { items: ['Product Strategy', 'React & Mobile', 'Cloud Engineering', 'Problem Solving', 'UI/UX Design'] },
-          order: 1,
-          visibility: 'public',
-        },
-        {
-          profileId: profile._id,
-          type: 'experience',
-          title: 'Experience & Roles',
-          content: {
-            items: [
-              { role: 'Specialist & Creator', company: 'Digital Innovations', period: '2023 - Present', description: 'Architecting modern web solutions and creator experiences.' },
-            ],
-          },
-          order: 2,
-          visibility: 'public',
-        },
-        {
-          profileId: profile._id,
-          type: 'portfolio',
-          title: 'Featured Projects',
-          content: {
-            items: [
-              { title: 'MyProfile App', description: 'Modern digital identity platform with mobile reels & passwordless OTP.', link: 'https://example.com' },
-            ],
-          },
-          order: 3,
-          visibility: 'public',
-        },
-      ]);
+      const starterDocs = (starter.sections || []).map((sec, idx) => ({
+        profileId: profile._id,
+        type: sec.type,
+        title: sec.title,
+        content: sec.content,
+        order: idx,
+        visibility: 'public',
+      }));
+      if (starterDocs.length > 0) {
+        await Section.create(starterDocs);
+      }
     } catch (secErr) {
       console.log('Starter sections notice:', secErr.message);
     }
@@ -462,6 +454,12 @@ const registerVerify = async (req, res, next) => {
       profileType,
       category,
       customCategory,
+      subCategory,
+      preferredUsername,
+      theme,
+      heroHeadline,
+      tagline,
+      businessName,
       referralCode,
     } = req.body;
 
@@ -565,6 +563,12 @@ const registerVerify = async (req, res, next) => {
       profileType,
       category,
       customCategory,
+      subCategory,
+      preferredUsername,
+      theme,
+      heroHeadline,
+      tagline,
+      businessName,
     });
 
     return res.status(200).json({

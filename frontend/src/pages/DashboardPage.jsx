@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/client';
+import StudioEssentialsPanel from '../components/dashboard/StudioEssentialsPanel';
 import { getDomainConfig } from '../config/domainConfig';
 import QRCodeImage from '../components/QRCodeImage';
 import {
@@ -64,6 +65,10 @@ const DashboardPage = () => {
   const [boostModalReel, setBoostModalReel] = useState(null);
   const toast = useToast();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [showWelcomeBanner, setShowWelcomeBanner] = useState(
+    () => searchParams.get('welcome') === '1'
+  );
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -75,8 +80,8 @@ const DashboardPage = () => {
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Active Studio Tab: 'profile' | 'sections' | 'reels' | 'privacy' | 'inquiries' | 'analytics'
-  const [activeStudioTab, setActiveStudioTab] = useState('profile');
+  // Active Studio Tab: 'essentials' | 'profile' | 'sections' | 'reels' | 'privacy' | 'inquiries' | 'analytics'
+  const [activeStudioTab, setActiveStudioTab] = useState('essentials');
   const [privacySubTab, setPrivacySubTab] = useState('preferences'); // 'preferences' | 'account'
   const [deactivateChecked, setDeactivateChecked] = useState(false);
   const [confirmingDeactivate, setConfirmingDeactivate] = useState(false);
@@ -987,6 +992,42 @@ const DashboardPage = () => {
 
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
+      {showWelcomeBanner && (
+        <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-500/20 via-teal-500/10 to-slate-900 border border-emerald-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+              Free Lifetime Website Live • ₹0/year Forever
+            </p>
+            <h2 className="text-base sm:text-lg font-black text-white">
+              Welcome! Your starter website is live at {profileUrl}
+            </h2>
+            <p className="text-xs text-slate-300">
+              Share your link or print your counter QR right away, or customize the 5 essentials below anytime.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={copyProfileLink}
+              className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs"
+            >
+              {copiedLink ? 'Copied!' : 'Copy Website Link'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowWelcomeBanner(false);
+                setSearchParams({});
+              }}
+              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
+              aria-label="Dismiss welcome banner"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header Banner */}
       <div className="glass-panel p-4 sm:p-8 rounded-2xl sm:rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6 border border-slate-800">
         <div className="flex items-center space-x-4 sm:space-x-5">
@@ -1092,17 +1133,20 @@ const DashboardPage = () => {
             <Coins className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-extrabold text-white">
-                🪙 {user?.coins ?? 25} Coins
+                🪙 {user?.coins ?? 25} Current
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                {Math.floor((user?.coins ?? 25) / 25)} Boosts Available
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                {user?.totalCoinsSpent ?? 0} Spent
+              </span>
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                {Math.floor((user?.coins ?? 25) / 25)} Boosts Ready
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Boost any post for 25 coins • Refer friends with code{' '}
-              <span className="font-mono font-bold text-amber-300">{user?.referralCode || '...'}</span> to earn +25 coins!
+              Boost any post for 25 coins • Track boosted posts &amp; referral code{' '}
+              <span className="font-mono font-bold text-amber-300">{user?.referralCode || '...'}</span>
             </p>
           </div>
         </div>
@@ -1112,14 +1156,28 @@ const DashboardPage = () => {
           className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center space-x-1.5 shadow-lg shadow-amber-500/20 transition-all shrink-0"
         >
           <Gift className="w-4 h-4" />
-          <span>Refer &amp; Earn +25 🪙</span>
+          <span>Coins &amp; Boosted Posts</span>
         </button>
       </div>
 
       {/* MODULAR DASHBOARD STUDIO TABS */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 lg:gap-4 border-b border-slate-800 pb-3 sm:pb-4">
         <div className="flex items-center space-x-1.5 sm:space-x-2 overflow-x-auto pb-1 lg:pb-0 scrollbar-none scroll-smooth min-w-0">
-          {/* Tab 1: Profile & Bio */}
+          {/* Tab 0: Essentials Mode (Default) */}
+          <button
+            type="button"
+            onClick={() => setActiveStudioTab('essentials')}
+            className={`px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs flex items-center space-x-1.5 transition-all whitespace-nowrap shrink-0 ${
+              activeStudioTab === 'essentials'
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                : 'text-slate-300 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Essentials</span>
+          </button>
+
+          {/* Tab 1: All Business Fields */}
           <button
             type="button"
             onClick={() => setActiveStudioTab('profile')}
@@ -1130,7 +1188,7 @@ const DashboardPage = () => {
             }`}
           >
             <User className="w-3.5 h-3.5" />
-            <span>Profile & Bio</span>
+            <span>All Fields</span>
           </button>
 
           {/* Tab 2: Section Builder */}
@@ -1224,6 +1282,61 @@ const DashboardPage = () => {
       <div className="xl:grid xl:grid-cols-12 xl:gap-8 items-start">
         {/* Left Column: Active Modular Tab Content */}
         <div className="xl:col-span-7 space-y-6">
+          {/* TAB 0: Essentials Mode */}
+          {activeStudioTab === 'essentials' && (
+            <StudioEssentialsPanel
+              formData={formData}
+              setFormData={setFormData}
+              profile={profile}
+              sections={sections}
+              myReels={myReels}
+              saving={saving}
+              onSaveProfile={handleProfileSubmit}
+              onPhotoUpload={handlePhotoUpload}
+              onCoverUpload={handleCoverUpload}
+              uploadingCover={uploadingCover}
+              onSmartFillBio={async () => {
+                try {
+                  const res = await api.post('/ai/generate-domain-content', {
+                    category: formData.category === 'Custom Category' ? (formData.customCategory || 'Custom Business') : formData.category,
+                    subCategory: formData.subCategory,
+                    name: formData.businessName || formData.name || 'Our Business',
+                    city: formData.city,
+                  });
+                  if (res.data?.success && res.data.data) {
+                    setFormData((prev) => ({
+                      ...prev,
+                      tagline: prev.tagline || res.data.data.tagline,
+                      bio: res.data.data.bio || prev.bio,
+                    }));
+                    toast.success('Bio written! Tap Save Website to publish.');
+                  }
+                } catch {
+                  toast.error('Could not auto-write bio right now');
+                }
+              }}
+              onOpenAddSection={openAddSectionModal}
+              onOpenEditSection={openEditSectionModal}
+              onOpenAddReel={() => {
+                setReelForm({
+                  videoUrl: '',
+                  thumbnailUrl: '',
+                  mediaType: 'video',
+                  caption: '',
+                  durationSeconds: 15,
+                  visibility: 'public',
+                });
+                setReelUploadProgress(0);
+                setUploadedReelFileName('');
+                setReelFilePreviewUrl('');
+                setReelUploadSource('gallery');
+                setReelModal(true);
+              }}
+              onBoostReel={(reel) => setBoostModalReel(reel)}
+              onOpenPowerTab={(tab) => setActiveStudioTab(tab)}
+            />
+          )}
+
           {/* TAB 1: Profile & Bio Studio */}
           {activeStudioTab === 'profile' && (
             <div className="space-y-6">
@@ -1934,9 +2047,10 @@ const DashboardPage = () => {
                   <h3 className="text-sm font-bold text-white">Visual Aesthetic Themes</h3>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
                   {[
                     { id: 'default', label: 'Dark Slate', desc: 'Emerald Neon', colors: 'from-slate-900 to-emerald-950' },
+                    { id: 'clean-light', label: 'Clean Light', desc: 'Crisp White', colors: 'from-slate-100 to-emerald-200' },
                     { id: 'dark-neon', label: 'Dark Neon', desc: 'Fuchsia Glow', colors: 'from-purple-950 to-fuchsia-950' },
                     { id: 'minimalist-luxe', label: 'Luxe Gold', desc: 'Amber Accent', colors: 'from-zinc-950 to-amber-950' },
                     { id: 'cyberpunk-emerald', label: 'Cyberpunk', desc: 'Cyan / Teal', colors: 'from-teal-950 to-cyan-950' },
@@ -2257,6 +2371,37 @@ const DashboardPage = () => {
 
               {privacySubTab === 'preferences' ? (
                 <>
+                  {/* Coins Summary Card (Current & Spent) */}
+                  <div className="glass-card p-6 sm:p-8 rounded-2xl space-y-4 border-amber-500/30">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                      <div className="flex items-center space-x-2 text-amber-400">
+                        <Coins className="w-4 h-4" />
+                        <h3 className="text-sm font-bold text-white">Coins Balance &amp; Boost Spend</h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={openWallet}
+                        className="text-xs font-bold text-amber-300 hover:underline"
+                      >
+                        View Boosted Posts →
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
+                        <p className="text-xs text-slate-400">Current Coins</p>
+                        <p className="text-lg font-black text-amber-300 mt-0.5">{user?.coins ?? 25} 🪙</p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
+                        <p className="text-xs text-slate-400">Spent Coins</p>
+                        <p className="text-lg font-black text-rose-300 mt-0.5">{user?.totalCoinsSpent ?? 0} 🪙</p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
+                        <p className="text-xs text-slate-400">Earned Coins</p>
+                        <p className="text-lg font-black text-emerald-300 mt-0.5">{user?.totalCoinsEarned ?? 25} 🪙</p>
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Prominent Appearance & Display Theme Selector */}
                   <div className="glass-card p-6 sm:p-8 rounded-2xl space-y-4 border-slate-800">
                     <div className="flex items-center justify-between border-b border-slate-800 pb-2">

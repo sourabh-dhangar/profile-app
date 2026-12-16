@@ -81,6 +81,7 @@ export default function MessagesScreen({
   const flatListRef = useRef(null);
   const modalDebounceRef = useRef(null);
   const modalSearchReqIdRef = useRef(0);
+  const isSendingRef = useRef(false);
   const currentUserId =
     currentUser?.user?._id ||
     currentUser?.user?.id ||
@@ -106,15 +107,18 @@ export default function MessagesScreen({
   };
 
   const loadThread = async (username, silent = false) => {
-    if (!authToken || !username) return;
+    const cleanUsername = String(username || '').trim().replace(/^@+/, '');
+    if (!authToken || !cleanUsername) return;
+    if (silent && isSendingRef.current) return;
     if (!silent) setLoadingThread(true);
     try {
-      const res = await fetchConversationWithUserApi(authToken, username);
+      const res = await fetchConversationWithUserApi(authToken, cleanUsername);
+      if (silent && isSendingRef.current) return;
       if (res?.success) {
         setTargetProfile(res.data?.targetProfile || null);
         setMessages(res.data?.messages || []);
       } else if (!silent) {
-        onShowToast?.(res?.message || `Unable to open chat with @${username}`, 'error');
+        onShowToast?.(res?.message || `Unable to open chat with @${cleanUsername}`, 'error');
       }
     } catch (err) {
       if (!silent) {
@@ -127,8 +131,9 @@ export default function MessagesScreen({
 
   useEffect(() => {
     if (initialTargetUsername) {
-      setActiveUsername(initialTargetUsername);
-      loadThread(initialTargetUsername, false);
+      const clean = String(initialTargetUsername).trim().replace(/^@+/, '');
+      setActiveUsername(clean);
+      loadThread(clean, false);
       onClearTargetUsername?.();
     }
   }, [initialTargetUsername]);
@@ -197,39 +202,60 @@ export default function MessagesScreen({
   }, [authToken, activeUsername]);
 
   const handleOpenConversation = (username) => {
-    setActiveUsername(username);
+    const clean = String(username || '').trim().replace(/^@+/, '');
+    setActiveUsername(clean);
     setTargetProfile(null);
     setMessages([]);
-    loadThread(username, false);
+    loadThread(clean, false);
   };
 
   const handleSendMessage = async (overrideText = null) => {
     const raw = typeof overrideText === 'string' ? overrideText : inputText;
     const trimmed = raw.trim();
-    if (!trimmed || !activeUsername || sending) return;
+    const cleanTarget = String(activeUsername || '').trim().replace(/^@+/, '');
+    if (!trimmed || !cleanTarget || sending || !authToken) return;
 
+    const tempId = `temp-${Date.now()}`;
+    const optimisticMsg = {
+      _id: tempId,
+      senderId: currentUserId,
+      text: trimmed,
+      createdAt: new Date().toISOString(),
+      read: false,
+      _optimistic: true,
+    };
+
+    isSendingRef.current = true;
     setSending(true);
+    setMessages((prev) => [...prev, optimisticMsg]);
     if (typeof overrideText !== 'string') {
       setInputText('');
     }
+    setTimeout(() => {
+      flatListRef.current?.scrollToEnd({ animated: true });
+    }, 50);
+
     try {
-      const res = await sendChatMessageApi(authToken, activeUsername, trimmed);
+      const res = await sendChatMessageApi(authToken, cleanTarget, trimmed);
       const createdMessage =
         res?.data?.message || (res?.data && res.data._id ? res.data : null);
       if (res?.success && createdMessage) {
-        setMessages((prev) => [...prev, createdMessage]);
+        setMessages((prev) => prev.map((m) => (m._id === tempId ? createdMessage : m)));
         loadConversations(true);
         setTimeout(() => {
           flatListRef.current?.scrollToEnd({ animated: true });
         }, 80);
       } else {
+        setMessages((prev) => prev.filter((m) => m._id !== tempId));
         if (typeof overrideText !== 'string') setInputText(trimmed);
         onShowToast?.(res?.message || 'Failed to send message', 'error');
       }
     } catch (err) {
+      setMessages((prev) => prev.filter((m) => m._id !== tempId));
       if (typeof overrideText !== 'string') setInputText(trimmed);
-      onShowToast?.('Network error while sending message', 'error');
+      onShowToast?.(err?.message || 'Network error while sending message', 'error');
     } finally {
+      isSendingRef.current = false;
       setSending(false);
     }
   };
@@ -285,8 +311,8 @@ export default function MessagesScreen({
     return (
       <KeyboardAvoidingView
         style={[styles.container, isLight && { backgroundColor: colors.background }]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 20}
       >
         <View style={[styles.threadHeader, isLight && { backgroundColor: '#ffffff', borderBottomColor: colors.surfaceBorder }]}>
           <TouchableOpacity
@@ -361,11 +387,13 @@ export default function MessagesScreen({
           <FlatList
             ref={flatListRef}
             data={messages}
+            keyboardShouldPersistTaps="handled"
             keyExtractor={(item, idx) => String(item._id || idx)}
             contentContainerStyle={styles.messagesList}
             onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: false })}
             renderItem={({ item }) => {
-              const isMine = String(item.senderId) === String(currentUserId);
+              const senderIdStr = String(item.senderId?._id || item.senderId || '');
+              const isMine = Boolean(currentUserId) && senderIdStr === String(currentUserId);
               return (
                 <View
                   style={[

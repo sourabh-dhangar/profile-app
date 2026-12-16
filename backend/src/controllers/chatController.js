@@ -75,7 +75,7 @@ exports.getConversations = async (req, res) => {
 exports.getOrCreateConversationWithUser = async (req, res) => {
   try {
     const currentUserId = req.user._id;
-    const targetUsername = req.params.username.toLowerCase().trim();
+    const targetUsername = req.params.username.toLowerCase().trim().replace(/^@+/, '');
 
     const targetProfile = await Profile.findOne({ username: targetUsername })
       .select('name username photoUrl profileType category subCategory userId bio contactDetails')
@@ -165,7 +165,7 @@ exports.getOrCreateConversationWithUser = async (req, res) => {
 exports.sendMessage = async (req, res) => {
   try {
     const currentUserId = req.user._id;
-    const targetUsername = req.params.username.toLowerCase().trim();
+    const targetUsername = req.params.username.toLowerCase().trim().replace(/^@+/, '');
     const { text } = req.body;
 
     if (!text || typeof text !== 'string' || !text.trim()) {
@@ -222,29 +222,37 @@ exports.sendMessage = async (req, res) => {
       createdAt: new Date(),
     };
 
-    // Increment recipient unread count
+    // Increment recipient unread count safely (works for Mongoose Map or plain object)
     const recipientKey = targetProfile.userId.toString();
-    const currentUnread = conv.unreadCounts ? conv.unreadCounts.get(recipientKey) || 0 : 0;
-    conv.unreadCounts.set(recipientKey, currentUnread + 1);
+    if (conv.unreadCounts && typeof conv.unreadCounts.get === 'function') {
+      const currentUnread = conv.unreadCounts.get(recipientKey) || 0;
+      conv.unreadCounts.set(recipientKey, currentUnread + 1);
+    } else {
+      const nextMap = new Map(Object.entries(conv.unreadCounts || {}));
+      nextMap.set(recipientKey, (Number(nextMap.get(recipientKey)) || 0) + 1);
+      conv.unreadCounts = nextMap;
+    }
 
     await conv.save();
 
     // Notify recipient in the background (DB + Push Notification)
-    Profile.findOne({ userId: currentUserId }).then((senderProfile) => {
-      createNotificationHelper({
-        recipientUserId: targetProfile.userId,
-        actorProfileId: senderProfile?._id || null,
-        type: 'chat',
-        title: `Message from ${senderProfile?.name || 'Someone'}`,
-        message: text.trim().slice(0, 100),
-        entityId: conv._id,
-        entityType: 'conversation',
-        metadata: {
-          username: senderProfile?.username,
-          conversationId: conv._id.toString(),
-        },
-      }).catch((notifErr) => console.log('Chat notification error:', notifErr.message));
-    });
+    Profile.findOne({ userId: currentUserId })
+      .then((senderProfile) => {
+        createNotificationHelper({
+          recipientUserId: targetProfile.userId,
+          actorProfileId: senderProfile?._id || null,
+          type: 'chat',
+          title: `Message from ${senderProfile?.name || 'Someone'}`,
+          message: text.trim().slice(0, 100),
+          entityId: conv._id,
+          entityType: 'conversation',
+          metadata: {
+            username: senderProfile?.username,
+            conversationId: conv._id.toString(),
+          },
+        }).catch((notifErr) => console.log('Chat notification error:', notifErr.message));
+      })
+      .catch((profErr) => console.log('Sender profile lookup notice:', profErr.message));
 
     res.status(201).json({
       success: true,

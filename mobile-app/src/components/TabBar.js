@@ -17,7 +17,7 @@ export default function TabBar({
         { id: 'reels', label: 'Reels', iconActive: 'play-circle', iconInactive: 'play-circle-outline' },
         { id: 'discover', label: 'Discover', iconActive: 'compass', iconInactive: 'compass-outline' },
         { id: 'messages', label: 'Chat', iconActive: 'chatbubble-ellipses', iconInactive: 'chatbubble-ellipses-outline' },
-        { id: 'profile', label: 'My Profile', iconActive: 'person-circle', iconInactive: 'person-circle-outline' },
+        { id: 'profile', label: 'My Site', iconActive: 'globe', iconInactive: 'globe-outline' },
         ...(isAdmin || activeTab === 'admin'
           ? [{ id: 'admin', label: 'Admin', iconActive: 'shield-checkmark', iconInactive: 'shield-checkmark-outline' }]
           : []),
@@ -26,8 +26,8 @@ export default function TabBar({
     : [
         { id: 'reels', label: 'Reels', iconActive: 'play-circle', iconInactive: 'play-circle-outline' },
         { id: 'discover', label: 'Discover', iconActive: 'compass', iconInactive: 'compass-outline' },
-        { id: 'profile', label: 'Profile', iconActive: 'person-circle', iconInactive: 'person-circle-outline', isLocked: true },
-        { id: 'login', label: 'Sign In', iconActive: 'log-in', iconInactive: 'log-in-outline' },
+        { id: 'profile', label: 'My Site', iconActive: 'globe', iconInactive: 'globe-outline' },
+        { id: 'login', label: 'Free Site', iconActive: 'sparkles', iconInactive: 'sparkles-outline' },
       ];
 
   return (

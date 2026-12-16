@@ -25,6 +25,8 @@ export const AuthProvider = ({ children }) => {
             ? {
                 ...prev,
                 coins: res.data.data.coins,
+                totalCoinsEarned: res.data.data.totalCoinsEarned,
+                totalCoinsSpent: res.data.data.totalCoinsSpent,
                 referralCode: res.data.data.referralCode,
                 referralLink: res.data.data.referralLink,
                 referralCount: res.data.data.referralCount,
@@ -82,9 +84,27 @@ export const AuthProvider = ({ children }) => {
     setProfile(updatedProfile);
   };
 
-  const updateUserCoins = (nextCoins) => {
-    setUser((prev) => (prev ? { ...prev, coins: nextCoins } : prev));
-    setWalletData((prev) => (prev ? { ...prev, coins: nextCoins } : prev));
+  const updateUserCoins = (nextCoins, nextSpent, nextEarned) => {
+    setUser((prev) =>
+      prev
+        ? {
+            ...prev,
+            coins: nextCoins,
+            ...(typeof nextSpent === 'number' ? { totalCoinsSpent: nextSpent } : {}),
+            ...(typeof nextEarned === 'number' ? { totalCoinsEarned: nextEarned } : {}),
+          }
+        : prev
+    );
+    setWalletData((prev) =>
+      prev
+        ? {
+            ...prev,
+            coins: nextCoins,
+            ...(typeof nextSpent === 'number' ? { totalCoinsSpent: nextSpent } : {}),
+            ...(typeof nextEarned === 'number' ? { totalCoinsEarned: nextEarned } : {}),
+          }
+        : prev
+    );
   };
 
   const openWallet = () => setWalletModalOpen(true);

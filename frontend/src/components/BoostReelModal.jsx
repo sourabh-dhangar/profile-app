@@ -25,8 +25,13 @@ const BoostReelModal = ({ reel, onClose, onBoosted }) => {
     try {
       const res = await api.post(`/reels/${reel._id}/boost`);
       if (res.data?.success && res.data?.data) {
-        const { coins: newCoins, reel: boostedReel } = res.data.data;
-        updateUserCoins(newCoins);
+        const {
+          coins: newCoins,
+          totalCoinsSpent,
+          totalCoinsEarned,
+          reel: boostedReel,
+        } = res.data.data;
+        updateUserCoins(newCoins, totalCoinsSpent, totalCoinsEarned);
         refreshWallet();
         toast.success(res.data.message || 'Post boosted to the top of the discovery feed! 🚀');
         onBoosted?.(boostedReel, newCoins);

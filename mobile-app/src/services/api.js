@@ -8,10 +8,15 @@ const fetchWithTimeout = async (url, options = {}, timeoutMs = 15000) => {
     const res = await fetch(url, { ...options, signal: controller.signal });
     const text = await res.text();
     try {
-      return JSON.parse(text);
+      const parsed = JSON.parse(text);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return { ...parsed, status: res.status };
+      }
+      return parsed;
     } catch {
       return {
         success: false,
+        status: res.status,
         message: res.ok
           ? 'Unexpected server response. Please try again.'
           : `Server error (${res.status}). Please try again.`,
@@ -38,12 +43,11 @@ export const fetchPublicProfile = async (username) => {
 };
 
 export const fetchMyProfile = async (token) => {
-  const res = await fetch(`${API_BASE_URL}/profiles/me`, {
+  return fetchWithTimeout(`${API_BASE_URL}/profiles/me`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
   });
-  return res.json();
 };
 
 export const updateMyProfile = async (token, profileData) => {
@@ -167,6 +171,14 @@ export const registerVerifyApi = async (payload) => {
       email: payload.email?.trim().toLowerCase(),
     }),
   }, 20000);
+};
+
+export const fetchStarterPreviewApi = async (payload) => {
+  return fetchWithTimeout(`${API_BASE_URL}/ai/starter-preview`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload || {}),
+  }, 15000);
 };
 
 export const forgotPasswordRequestOtpApi = async (email) => {
@@ -605,12 +617,11 @@ export const replyToInquiry = async (token, inquiryId, message) => {
 // Notifications & Expansion Hub APIs
 // ==========================================
 export const fetchNotifications = async (token, page = 1, limit = 20) => {
-  const res = await fetch(`${API_BASE_URL}/notifications?page=${page}&limit=${limit}`, {
+  return fetchWithTimeout(`${API_BASE_URL}/notifications?page=${page}&limit=${limit}`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
   });
-  return res.json();
 };
 
 export const markNotificationRead = async (token, notificationId) => {
@@ -695,25 +706,25 @@ export const fetchReelByIdApi = async (reelId) => {
 // ==========================================
 
 export const fetchConversationsApi = async (token) => {
-  const res = await fetch(`${API_BASE_URL}/chat/conversations`, {
+  return fetchWithTimeout(`${API_BASE_URL}/chat/conversations`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
   });
-  return res.json();
 };
 
 export const fetchConversationWithUserApi = async (token, username) => {
-  const res = await fetch(`${API_BASE_URL}/chat/conversations/${encodeURIComponent(username)}`, {
+  const cleanUsername = String(username || '').trim().replace(/^@+/, '');
+  return fetchWithTimeout(`${API_BASE_URL}/chat/conversations/${encodeURIComponent(cleanUsername)}`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
   });
-  return res.json();
 };
 
 export const sendChatMessageApi = async (token, username, text) => {
-  const res = await fetch(`${API_BASE_URL}/chat/conversations/${encodeURIComponent(username)}/messages`, {
+  const cleanUsername = String(username || '').trim().replace(/^@+/, '');
+  return fetchWithTimeout(`${API_BASE_URL}/chat/conversations/${encodeURIComponent(cleanUsername)}/messages`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -721,16 +732,14 @@ export const sendChatMessageApi = async (token, username, text) => {
     },
     body: JSON.stringify({ text }),
   });
-  return res.json();
 };
 
 export const fetchUnreadChatCountApi = async (token) => {
-  const res = await fetch(`${API_BASE_URL}/chat/unread-count`, {
+  return fetchWithTimeout(`${API_BASE_URL}/chat/unread-count`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
   });
-  return res.json();
 };
 
 export const searchChatUsersApi = async (token, query = '') => {

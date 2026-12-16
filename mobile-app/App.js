@@ -230,10 +230,13 @@ function MainApp() {
   const [walletModalVisible, setWalletModalVisible] = useState(false);
   const [walletData, setWalletData] = useState({
     coins: 25,
+    totalCoinsEarned: 25,
+    totalCoinsSpent: 0,
     referralCode: '',
     referralLink: '',
     referralCount: 0,
     transactions: [],
+    boostedPosts: [],
   });
   const [loadingWallet, setLoadingWallet] = useState(false);
   const [boostTargetReel, setBoostTargetReel] = useState(null);
@@ -285,6 +288,30 @@ function MainApp() {
   const [loadingAdmin, setLoadingAdmin] = useState(false);
 
   const activeDeepLinkRef = useRef(false);
+  const expiredHandledRef = useRef(false);
+
+  const handleExpiredSession = async () => {
+    if (expiredHandledRef.current) return;
+    expiredHandledRef.current = true;
+    setAuthToken(null);
+    setCurrentUser(null);
+    setUnreadChatsCount(0);
+    setUnreadNotificationsCount(0);
+    setNotifications([]);
+    setWalletData({
+      coins: 25,
+      totalCoinsEarned: 25,
+      totalCoinsSpent: 0,
+      referralCode: '',
+      referralLink: '',
+      referralCount: 0,
+      transactions: [],
+      boostedPosts: [],
+    });
+    await clearAuthSession().catch(() => {});
+    setActiveTab((prev) => (prev === 'messages' || prev === 'profile' || prev === 'admin' ? 'login' : prev));
+    showToast('Session expired — please sign in again', 'info');
+  };
 
   // Restore persistent mobile session across app restarts & tab reloads
   useEffect(() => {
@@ -297,19 +324,31 @@ function MainApp() {
         const savedSession = await loadAuthSession();
         if (savedSession && savedSession.token) {
           const { token, user } = savedSession;
-          setAuthToken(token);
-          if (user) {
-            setCurrentUser(user);
+          const meRes = await fetchAuthMeApi(token).catch(() => null);
+          if (meRes && meRes.status === 401) {
+            await clearAuthSession().catch(() => {});
+            setIsRestoringSession(false);
             if (!activeDeepLinkRef.current) {
-              if (user.profile?.username) {
-                setProfileUsername(user.profile.username);
+              setActiveTab('reels');
+            }
+            return;
+          }
+
+          expiredHandledRef.current = false;
+          setAuthToken(token);
+          const freshUser = meRes?.success && meRes.data ? meRes.data : user;
+          if (freshUser) {
+            setCurrentUser(freshUser);
+            if (!activeDeepLinkRef.current) {
+              if (freshUser.profile?.username) {
+                setProfileUsername(freshUser.profile.username);
               }
-              if (user.profile) {
+              if (freshUser.profile) {
                 setProfileData((prev) => ({
                   ...prev,
-                  profile: user.profile,
-                  sections: user.sections || prev.sections || [],
-                  reels: user.reels || prev.reels || [],
+                  profile: freshUser.profile,
+                  sections: freshUser.sections || prev.sections || [],
+                  reels: freshUser.reels || prev.reels || [],
                 }));
               }
             }
@@ -317,7 +356,7 @@ function MainApp() {
           // Direct reel section opens immediately on app open unless launched via deep link
           if (!activeDeepLinkRef.current) {
             setActiveTab('reels');
-            loadMyProfile(token, user?.profile?.username);
+            loadMyProfile(token, freshUser?.profile?.username);
           }
           setIsRestoringSession(false);
 
@@ -404,6 +443,10 @@ function MainApp() {
     const checkUnread = () => {
       fetchUnreadChatCountApi(token)
         .then((res) => {
+          if (res?.status === 401) {
+            handleExpiredSession();
+            return;
+          }
           if (res?.success && typeof res.data?.unreadCount === 'number') {
             setUnreadChatsCount(res.data.unreadCount);
           }
@@ -547,6 +590,10 @@ function MainApp() {
     setLoadingWallet(true);
     try {
       const res = await fetchWalletApi(token);
+      if (res?.status === 401) {
+        handleExpiredSession();
+        return;
+      }
       if (res?.success && res.data) {
         setWalletData(res.data);
         setCurrentUser((prev) => {
@@ -554,6 +601,8 @@ function MainApp() {
           const nextUserObj = {
             ...(prev.user || {}),
             coins: res.data.coins,
+            totalCoinsEarned: res.data.totalCoinsEarned ?? prev.user?.totalCoinsEarned ?? 25,
+            totalCoinsSpent: res.data.totalCoinsSpent ?? prev.user?.totalCoinsSpent ?? 0,
             referralCode: res.data.referralCode,
             referralLink: res.data.referralLink,
             referralCount: res.data.referralCount,
@@ -583,6 +632,10 @@ function MainApp() {
 
   const handleRequestBoost = (reel) => {
     if (!reel?._id) return;
+    if (reel.isDemo || String(reel._id).startsWith('demo') || String(reel._id).startsWith('reel-demo')) {
+      showToast('This is a sample reel. Boost any creator reel or upload your own post!', 'info');
+      return;
+    }
     const token = authToken || currentUser?.token;
     if (!token) {
       showToast('Sign in to get 25 free coins & boost posts 🚀', 'info');
@@ -601,14 +654,26 @@ function MainApp() {
       const res = await boostReelApi(token, reel._id);
       if (res?.success && res.data) {
         const nextCoins = res.data.coins;
+        const nextSpent = res.data.totalCoinsSpent;
+        const nextEarned = res.data.totalCoinsEarned;
         const boostedReelInfo = res.data.reel || {};
 
-        setWalletData((prev) => ({ ...prev, coins: nextCoins }));
+        setWalletData((prev) => ({
+          ...prev,
+          coins: nextCoins,
+          ...(typeof nextSpent === 'number' ? { totalCoinsSpent: nextSpent } : {}),
+          ...(typeof nextEarned === 'number' ? { totalCoinsEarned: nextEarned } : {}),
+        }));
         setCurrentUser((prev) => {
           if (!prev) return prev;
           const updated = {
             ...prev,
-            user: { ...(prev.user || {}), coins: nextCoins },
+            user: {
+              ...(prev.user || {}),
+              coins: nextCoins,
+              ...(typeof nextSpent === 'number' ? { totalCoinsSpent: nextSpent } : {}),
+              ...(typeof nextEarned === 'number' ? { totalCoinsEarned: nextEarned } : {}),
+            },
           };
           saveAuthSession(token, updated).catch(() => {});
           return updated;
@@ -685,6 +750,10 @@ function MainApp() {
     setIsFollowingCurrentProfile(false);
     try {
       const res = await fetchMyProfile(token);
+      if (res?.status === 401) {
+        handleExpiredSession();
+        return;
+      }
       if (res.success && res.data) {
         const safeProfile = {
           ...res.data.profile,
@@ -1012,6 +1081,7 @@ function MainApp() {
 
   const handleAuthSuccess = async (authData) => {
     if (!authData) return;
+    expiredHandledRef.current = false;
     const token = authData.token;
     const profile = authData.profile;
     const user = authData.user;
@@ -1565,7 +1635,12 @@ function MainApp() {
   const handleTabPress = (tabId) => {
     const isAuth = Boolean(authToken || currentUser?.token);
     if (!isAuth && (tabId === 'profile' || tabId === 'admin')) {
-      showToast(`🔒 Sign in required to access ${tabId === 'admin' ? 'Admin' : 'Profile'}`, 'info');
+      showToast(
+        tabId === 'admin'
+          ? 'Sign in required to access Admin'
+          : 'Launch your free lifetime website in 60 seconds!',
+        'info'
+      );
       setActiveTab('login');
       return;
     }
@@ -1658,6 +1733,10 @@ function MainApp() {
     if (!silent) setLoadingNotifications(true);
     try {
       const res = await fetchNotifications(effectiveToken);
+      if (res?.status === 401) {
+        handleExpiredSession();
+        return;
+      }
       if (res?.success && res.data) {
         const list = res.data.notifications || [];
         const unread = res.data.unreadCount || 0;
@@ -2109,10 +2188,17 @@ function MainApp() {
                   pendingReferralCode={pendingReferralCode}
                   onClearPendingReferral={() => setPendingReferralCode('')}
                   userCoins={currentUser?.user?.coins ?? walletData?.coins ?? 25}
+                  totalCoinsSpent={currentUser?.user?.totalCoinsSpent ?? walletData?.totalCoinsSpent ?? 0}
+                  totalCoinsEarned={currentUser?.user?.totalCoinsEarned ?? walletData?.totalCoinsEarned ?? 25}
+                  boostedPosts={walletData?.boostedPosts || []}
                   referralCode={currentUser?.user?.referralCode || walletData?.referralCode || ''}
                   referralLink={currentUser?.user?.referralLink || walletData?.referralLink || ''}
                   referralCount={currentUser?.user?.referralCount ?? walletData?.referralCount ?? 0}
                   onOpenWallet={handleOpenWallet}
+                  onOpenBoostedPost={(reelId) => {
+                    setDeepLinkReelId(reelId);
+                    setActiveTab('reels');
+                  }}
                 />
               )}
             </>
@@ -2134,12 +2220,19 @@ function MainApp() {
           visible={walletModalVisible}
           onClose={() => setWalletModalVisible(false)}
           coins={currentUser?.user?.coins ?? walletData?.coins ?? 25}
+          totalCoinsSpent={currentUser?.user?.totalCoinsSpent ?? walletData?.totalCoinsSpent ?? 0}
+          totalCoinsEarned={currentUser?.user?.totalCoinsEarned ?? walletData?.totalCoinsEarned ?? 25}
+          boostedPosts={walletData?.boostedPosts || []}
           referralCode={currentUser?.user?.referralCode || walletData?.referralCode || ''}
           referralLink={currentUser?.user?.referralLink || walletData?.referralLink || ''}
           referralCount={currentUser?.user?.referralCount ?? walletData?.referralCount ?? 0}
           transactions={walletData?.transactions || []}
           loading={loadingWallet}
           onRefresh={() => loadWallet()}
+          onOpenBoostedPost={(reelId) => {
+            setDeepLinkReelId(reelId);
+            setActiveTab('reels');
+          }}
           onShowToast={showToast}
         />
 

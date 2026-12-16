@@ -28,6 +28,7 @@ export default function MyProfileDashboardScreen({
   onLogout,
   onShowToast,
   onViewPublicProfile,
+  onRequestBoost,
 }) {
   const [subTab, setSubTab] = useState('reels'); // 'reels' | 'sections' | 'inquiries' | 'analytics' | 'privacy'
   const [inquiryFilter, setInquiryFilter] = useState('all'); // 'all' | 'new' | 'contacted'
@@ -375,6 +376,20 @@ export default function MyProfileDashboardScreen({
                       </Text>
                     </View>
                   </View>
+                  {onRequestBoost && (
+                    <TouchableOpacity
+                      style={[
+                        styles.addMiniBtn,
+                        { backgroundColor: 'rgba(245, 158, 11, 0.18)', borderWidth: 1, borderColor: 'rgba(245, 158, 11, 0.45)', alignSelf: 'center', marginLeft: 8 },
+                      ]}
+                      onPress={() => onRequestBoost(reel)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[styles.addMiniBtnText, { color: '#fbbf24' }]}>
+                        {reel.isBoosted ? `🚀 ×${reel.boostCount || 1}` : '🚀 Boost'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               ))
             )}

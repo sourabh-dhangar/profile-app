@@ -339,35 +339,35 @@ const LandingPage = () => {
   // FAQ Items
   const faqItems = [
     {
-      q: 'How do I download and install the ProfileGO mobile app?',
-      a: 'You can install the official ProfileGO Android app directly from Google Play Store by clicking "Get it on Google Play" on this page, or by scanning the QR code with your smartphone camera.'
+      q: 'Is my website really free for a lifetime — no domain or renewal fees?',
+      a: 'Yes! Your ProfileGO website link, hosting, updates, QR stand, and client inquiry tools are 100% free forever. You never have to buy a domain, hire a developer, pay for hosting space, or stress over yearly renewal bills.'
     },
     {
-      q: 'Do I get instant updates without reinstalling the app?',
-      a: 'Yes! The ProfileGO mobile app is configured with Expo EAS Over-The-Air (OTA) updates on the "production" channel with runtime version 1.0.0. Whenever we publish new features (like updated chat or business tools), your app updates automatically in the background without needing a full re-download.'
+      q: 'How do I download and install the ProfileGO mobile app?',
+      a: 'You can install the official ProfileGO Android app directly from Google Play Store by clicking "Get it on Google Play" on this page, or by scanning the QR code with your smartphone camera. You can also build and edit everything right from any web browser.'
+    },
+    {
+      q: 'How fast can I get my website live?',
+      a: 'About 60 seconds! Pick what you do, enter your business or personal name, claim your free link, and ProfileGO builds a ready-to-share website with starter sections, theme, WhatsApp button, and printable QR code.'
     },
     {
       q: 'What is ProfileGO and how is it different from a basic link-in-bio?',
-      a: 'Traditional link-in-bio tools are just static lists of hyperlinks. ProfileGO is a complete digital business identity platform: it combines verified professional credentials, bookable service cards with transparent pricing, direct 1-on-1 real-time chat, 30-60 second video reels, 1-tap WhatsApp lead generation, instant vCard phonebook sync, and physical tabletop acrylic QR stands.'
+      a: 'Link-in-bio tools are just lists of links. ProfileGO is a full mobile-and-web website: showcase your services and rate cards, collect instant 1-on-1 chat and WhatsApp leads, publish 60-second video reels, and print counter QR stands for walk-in customers.'
     },
     {
-      q: 'Do my clients need to install an app to view my profile?',
-      a: 'No app is needed for clients. Anyone with any smartphone (iPhone or Android) can point their native camera at your tabletop QR stand or digital QR code. Your complete portfolio and rate card loads instantly in their mobile browser in under 1 second.'
+      q: 'Do my customers need to install an app to view my website?',
+      a: 'No app is needed for your customers. Anyone on iPhone or Android can tap your link or scan your QR code to open your complete website in their phone browser in under 1 second.'
     },
     {
-      q: 'How does the Tabletop QR Stand work for physical stores?',
-      a: 'Every profile automatically generates high-resolution, print-ready QR codes formatted for acrylic tabletop stands, counter displays, and visiting cards. Place them at your salon styling station, clinic reception desk, gym counter, or cafe table for instant walk-in client engagement.'
-    },
-    {
-      q: 'Is my phone number safe from spammers and web scrapers?',
-      a: 'Yes! ProfileGO utilizes cryptographic HMAC-SHA256 one-way hashing for phone discovery. Your raw phone number is never exposed in plain text in the HTML code or accessible to automated web crawlers. You have full privacy control.'
+      q: 'Is my phone number safe from spammers and scrapers?',
+      a: 'Yes! Your personal phone number stays hidden by default. You control exactly what is shown publicly, and customers can message you through built-in 1-on-1 chat or inquiries before you ever share your number.'
     }
   ];
 
   const currentTab = industryTabs[activeTab];
 
   return (
-    <div className="relative overflow-hidden space-y-24 sm:space-y-32 py-6 sm:py-10">
+    <div className="relative overflow-hidden space-y-16 sm:space-y-20 py-6 sm:py-10">
       {/* Dynamic Ambient Mesh Glows */}
       <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[600px] bg-gradient-to-b from-emerald-500/25 via-teal-500/15 to-transparent blur-3xl -z-10 rounded-full" />
       <div className="pointer-events-none absolute top-[650px] -left-40 w-[600px] h-[600px] bg-gradient-to-r from-cyan-500/15 via-teal-500/10 to-transparent blur-3xl -z-10 rounded-full" />
@@ -383,60 +383,52 @@ const LandingPage = () => {
           {/* Left Column: Headline, Mobile App CTA & Search */}
           <div className="lg:col-span-7 text-left space-y-7">
             
-            {/* Catchy Live Badge: App Release Announcement */}
+            {/* Catchy Live Badge: Lifetime Free Mission */}
             <div className="inline-flex flex-wrap items-center gap-2.5 p-1.5 pr-4 rounded-full bg-slate-900/90 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-semibold shadow-xl shadow-emerald-500/15 backdrop-blur-md">
-              <span className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-[11px] uppercase tracking-wider">
+              <span className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs uppercase tracking-wider">
                 <img
                   src="/logo-mark.png"
                   alt="ProfileGO"
                   className="w-4 h-4 rounded object-cover"
                 />
-                <span>ProfileGO App</span>
+                <span>Free Lifetime Website</span>
               </span>
               <span className="text-slate-200 flex items-center gap-1.5">
-                <GooglePlayIcon className="w-3.5 h-3.5 shrink-0" />
-                <span>Live on Google Play Store</span>
+                <span>₹0 Domain • ₹0 Hosting • ₹0 Renewals</span>
               </span>
-              <a
-                href="#download-app"
-                className="text-emerald-400 hover:text-emerald-300 underline font-bold inline-flex items-center space-x-1 ml-auto"
-              >
-                <span>Get App</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </a>
             </div>
 
             {/* Main Headline */}
             <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-white leading-[1.1]">
-              Your Entire Business Identity <br />
+              Break the Website Trap. <br />
               <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
-                in One Link, NFC Tap & Mobile App.
+                Launch Yours Free Forever.
               </span>
             </h1>
 
             {/* Sub-headline */}
             <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
-              Replace outdated paper business cards with an interactive digital profile. Showcase your services, receive instant 1-on-1 client messages & WhatsApp leads, share tabletop QR stands, and publish 60s video reels — all in under 2 minutes.
+              Stop buying domains, hunting for developers, paying for hosting space, and stressing over yearly renewals. Build a fast, complete website for your business or personal brand in 60 seconds—on Web or Mobile, completely free for life.
             </p>
 
-            {/* HIGH VISIBILITY DUAL CALL-TO-ACTION BUTTONS */}
+            {/* HIGH VISIBILITY CALL-TO-ACTION BUTTONS */}
             <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1">
-              {/* Primary 1: Official Google Play Store Badge */}
-              <GooglePlayBadge
-                href={APK_DOWNLOAD_URL}
-                meta={`${APP_VERSION} • Official Android App`}
-                className="border-emerald-500/40"
-              />
-
-              {/* Primary 2: Create Web Profile */}
+              {/* Primary 1: Launch Free Lifetime Website */}
               <Link
-                to="/login"
+                to="/login?mode=wizard"
                 className="px-6 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-sm sm:text-base transition-all flex items-center space-x-2 shadow-xl shadow-emerald-500/25 hover:-translate-y-0.5 active:translate-y-0"
               >
                 <Sparkles className="w-4 h-4 text-slate-950" />
-                <span>Create Free Profile</span>
+                <span>Launch Free Website in 60s</span>
                 <ArrowRight className="w-4 h-4 text-slate-950" />
               </Link>
+
+              {/* Primary 2: Official Google Play Store Badge */}
+              <GooglePlayBadge
+                href={APK_DOWNLOAD_URL}
+                meta={`${APP_VERSION} • Android App`}
+                className="border-emerald-500/40"
+              />
 
               {/* Secondary 3: Scan QR Anchor */}
               <a
@@ -444,7 +436,7 @@ const LandingPage = () => {
                 className="px-4 py-4 rounded-2xl glass-panel hover:bg-slate-800/80 text-emerald-300 font-semibold text-sm transition-all flex items-center space-x-2 border border-emerald-500/30"
               >
                 <QrCode className="w-4 h-4 text-emerald-400" />
-                <span>Scan QR for Phone</span>
+                <span>Why Free Forever?</span>
               </a>
             </div>
 
@@ -495,15 +487,15 @@ const LandingPage = () => {
               </div>
               <div className="flex items-center space-x-1.5 text-slate-300">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>Zero Commission</span>
+                <span>No Yearly Renewals</span>
               </div>
               <div className="flex items-center space-x-1.5 text-slate-300">
-                <Radio className="w-4 h-4 text-teal-400 animate-pulse" />
-                <span>EAS Live OTA Updates</span>
+                <Globe2 className="w-4 h-4 text-teal-400" />
+                <span>Free Hosting Forever</span>
               </div>
               <div className="flex items-center space-x-1.5 text-slate-300">
                 <Lock className="w-4 h-4 text-cyan-400" />
-                <span>Phone Privacy Guard</span>
+                <span>Spam-Safe Number Privacy</span>
               </div>
             </div>
           </div>
@@ -527,14 +519,14 @@ const LandingPage = () => {
               </div>
             </div>
 
-            {/* Floating Live Badge: Direct APK Live Ready */}
+            {/* Floating Live Badge: Zero Trap Guarantee */}
             <div className="absolute -bottom-4 -right-4 sm:-right-8 z-20 px-3.5 py-2.5 rounded-2xl bg-slate-900/95 border border-cyan-500/40 shadow-2xl flex items-center space-x-2.5 text-xs text-white backdrop-blur-md">
               <div className="w-8 h-8 rounded-xl bg-cyan-500 flex items-center justify-center text-slate-950 font-bold shadow-md shadow-cyan-500/30">
-                <Smartphone className="w-4 h-4" />
+                <Globe2 className="w-4 h-4" />
               </div>
               <div>
-                <p className="font-bold text-cyan-300">Android App v1.0.0</p>
-                <p className="text-[10px] text-slate-400">Expo EAS Production Live</p>
+                <p className="font-bold text-cyan-300">₹0/year Forever</p>
+                <p className="text-xs text-slate-400">No Domain or Hosting Bills</p>
               </div>
             </div>
 
@@ -720,109 +712,103 @@ const LandingPage = () => {
                 </div>
               </div>
 
-              {/* Column 2: Expo Cloud & EAS Developer Hub */}
+              {/* Column 2: Old Website Trap vs. ProfileGO Free Forever */}
               <div className="lg:col-span-7 flex flex-col justify-between space-y-6">
                 
-                {/* EAS Spec Card */}
-                <div className="glass-card p-6 sm:p-7 rounded-3xl border border-slate-700/80 bg-slate-950/60 space-y-4">
+                {/* Mission Comparison Card */}
+                <div className="glass-card p-6 sm:p-7 rounded-3xl border border-slate-700/80 bg-slate-950/60 space-y-5">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                     <div className="flex items-center space-x-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold">
-                        <Cpu className="w-4 h-4" />
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-bold">
+                        <Globe2 className="w-4 h-4" />
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-white">Expo EAS Cloud Build</h4>
-                        <p className="text-[11px] text-slate-400">React Native 0.76 • Expo SDK 52</p>
+                        <h4 className="text-sm font-bold text-white">Old Website Trap vs. ProfileGO</h4>
+                        <p className="text-xs text-slate-400">Why we built a free lifetime home for everyone</p>
                       </div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center space-x-1">
-                      <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
-                      <span>Production</span>
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold">
+                      Free Forever
                     </span>
                   </div>
 
-                  {/* Build Spec Badges */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-left">
-                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Runtime Version</span>
-                      <span className="text-xs font-bold text-white">1.0.0</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-left">
+                    <div className="p-4 rounded-2xl bg-rose-500/5 border border-rose-500/25 space-y-2">
+                      <span className="text-xs uppercase font-extrabold text-rose-400 block">The Old Website Trap</span>
+                      <ul className="space-y-1.5 text-xs text-slate-300">
+                        <li>• Paying yearly for domain renewals</li>
+                        <li>• Hunting &amp; paying developers for edits</li>
+                        <li>• Monthly hosting &amp; server bills</li>
+                        <li>• Broken pages when plans expire</li>
+                      </ul>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">OTA Channel</span>
-                      <span className="text-xs font-bold text-emerald-400">production</span>
-                    </div>
-                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 col-span-2 sm:col-span-1">
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Architecture</span>
-                      <span className="text-xs font-bold text-teal-300">ARM64 & x86_64</span>
+                    <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/35 space-y-2">
+                      <span className="text-xs uppercase font-extrabold text-emerald-300 block">ProfileGO Free Forever</span>
+                      <ul className="space-y-1.5 text-xs text-slate-200">
+                        <li>• Instant free link in 60 seconds</li>
+                        <li>• Edit anytime from phone or laptop</li>
+                        <li>• Hosting, QR &amp; updates included free</li>
+                        <li>• Stays live for a lifetime — ₹0/year</li>
+                      </ul>
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    The mobile app is actively deployed to Expo Cloud. Any new updates we release are broadcast seamlessly to your phone via Over-The-Air (OTA) channel without needing to re-install.
-                  </p>
-
-                  {/* Expo External Links */}
                   <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <a
-                      href={EXPO_PROJECT_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 flex items-center space-x-1.5 transition-colors"
+                    <Link
+                      to="/login?mode=wizard"
+                      className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center space-x-1.5 transition-colors"
                     >
-                      <span>Expo Project Dashboard</span>
-                      <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                    </a>
-                    <a
-                      href={EXPO_BUILDS_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 flex items-center space-x-1.5 transition-colors"
+                      <span>Create Your Free Website</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <Link
+                      to="/discover"
+                      className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition-colors"
                     >
-                      <span>EAS Builds & Artifacts</span>
-                      <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                    </a>
+                      See Live Examples
+                    </Link>
                   </div>
                 </div>
 
-                {/* 4 Key Native Mobile Advantages */}
+                {/* 4 Key Everyday Advantages */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
                     <div className="flex items-center space-x-2 text-emerald-400">
                       <MessageSquare className="w-4 h-4" />
-                      <span className="text-xs font-bold text-white">Instant Client Chat</span>
+                      <span className="text-xs font-bold text-white">Direct Client Chat</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Receive immediate 1-on-1 notifications whenever a new prospect messages you on your profile.
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Receive instant 1-on-1 messages &amp; inquiries whenever a customer visits your website.
                     </p>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
                     <div className="flex items-center space-x-2 text-teal-400">
                       <QrCode className="w-4 h-4" />
-                      <span className="text-xs font-bold text-white">In-App QR Scanner</span>
+                      <span className="text-xs font-bold text-white">Printable Counter QR</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Use your camera to scan other creator cards and tabletop stands with zero external scanning apps.
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Print your ready-made QR stand for your shop desk, clinic, or visiting card in 1 click.
                     </p>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
                     <div className="flex items-center space-x-2 text-cyan-400">
                       <RefreshCw className="w-4 h-4" />
-                      <span className="text-xs font-bold text-white">Over-The-Air Updates</span>
+                      <span className="text-xs font-bold text-white">Edit From Phone Anytime</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Features update instantly in the background via EAS branch deployment without manual downloads.
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Change prices, photos, or timings in seconds—zero developer wait or extra charges.
                     </p>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
                     <div className="flex items-center space-x-2 text-purple-400">
                       <Sparkles className="w-4 h-4" />
-                      <span className="text-xs font-bold text-white">Offline Contact Sync</span>
+                      <span className="text-xs font-bold text-white">1-Tap Contact Save</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Export vCard phonebook entries and save visiting cards directly to your phone contacts in 1-tap.
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Visitors save your details directly into their phonebook with one tap—no typing errors.
                     </p>
                   </div>
                 </div>
@@ -841,34 +827,34 @@ const LandingPage = () => {
         <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-800/90 shadow-2xl grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
           <div className="space-y-1">
             <p className="text-2xl sm:text-3xl font-black bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
-              10-Second Setup
+              60-Second Launch
             </p>
-            <p className="text-xs sm:text-sm font-semibold text-white">Zero Code Required</p>
-            <p className="text-[11px] text-slate-400">No technical skills needed</p>
+            <p className="text-xs sm:text-sm font-semibold text-white">Zero Code or Devs</p>
+            <p className="text-xs text-slate-400">Ready to share right away</p>
           </div>
 
           <div className="space-y-1">
             <p className="text-2xl sm:text-3xl font-black bg-gradient-to-r from-teal-400 to-cyan-300 bg-clip-text text-transparent">
-              1-on-1 Direct Chat
+              ₹0 Forever
             </p>
-            <p className="text-xs sm:text-sm font-semibold text-white">Realtime Messaging</p>
-            <p className="text-[11px] text-slate-400">Negotiate and confirm bookings</p>
+            <p className="text-xs sm:text-sm font-semibold text-white">No Domain or Hosting Bills</p>
+            <p className="text-xs text-slate-400">Zero yearly renewal stress</p>
           </div>
 
           <div className="space-y-1">
             <p className="text-2xl sm:text-3xl font-black bg-gradient-to-r from-cyan-400 to-blue-300 bg-clip-text text-transparent">
-              Tabletop QR & NFC
+              Tabletop QR &amp; Chat
             </p>
-            <p className="text-xs sm:text-sm font-semibold text-white">Desks, Counters & Stands</p>
-            <p className="text-[11px] text-slate-400">Salons, cafes, clinics & gyms</p>
+            <p className="text-xs sm:text-sm font-semibold text-white">Walk-Ins &amp; WhatsApp Leads</p>
+            <p className="text-xs text-slate-400">Salons, cafes, clinics &amp; pros</p>
           </div>
 
           <div className="space-y-1">
             <p className="text-2xl sm:text-3xl font-black bg-gradient-to-r from-purple-400 to-pink-300 bg-clip-text text-transparent">
-              Android App Ready
+              Web &amp; Mobile Ready
             </p>
-            <p className="text-xs sm:text-sm font-semibold text-white">Expo EAS Production</p>
-            <p className="text-[11px] text-slate-400">Official Google Play Store app</p>
+            <p className="text-xs sm:text-sm font-semibold text-white">Edit From Any Device</p>
+            <p className="text-xs text-slate-400">Instant browser &amp; Android app</p>
           </div>
         </div>
       </section>
@@ -1176,19 +1162,19 @@ const LandingPage = () => {
 
           <div className="relative z-10 max-w-2xl mx-auto space-y-6">
             <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
-              Ready to upgrade your professional identity?
+              Set your business free from website costs forever.
             </h2>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Join hundreds of creators, consultants, and business owners who share their work seamlessly across web and mobile.
+              Claim your free lifetime link, auto-generate your starter website in 60 seconds, and edit anytime from your phone or computer.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
-                to="/login"
+                to="/login?mode=wizard"
                 className="w-full sm:w-auto px-10 py-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base shadow-xl shadow-emerald-500/25 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center space-x-2"
               >
-                <span>Claim Your Username Now</span>
+                <span>Launch Free Lifetime Website</span>
                 <ArrowRight className="w-5 h-5" />
               </Link>
 
@@ -1204,7 +1190,7 @@ const LandingPage = () => {
             </div>
 
             <p className="text-xs text-slate-400 font-medium">
-              Free forever tier • No credit card required • Instant Over-The-Air Expo Updates
+              ₹0 Domain • ₹0 Hosting • ₹0 Yearly Renewals • Free Forever
             </p>
           </div>
         </div>

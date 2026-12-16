@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Reel = require('../models/Reel');
 const Profile = require('../models/Profile');
 const User = require('../models/User');
@@ -1179,6 +1180,12 @@ const getCloudinaryConfig = (req, res) => {
 const boostReel = async (req, res, next) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'This demo item cannot be boosted. Boost any live post or upload your own!',
+      });
+    }
     const reel = await Reel.findById(id).populate({
       path: 'profileId',
       select: 'name username userId',
@@ -1241,13 +1248,21 @@ const boostReel = async (req, res, next) => {
     );
 
     const targetCreatorUsername = reel.profileId?.username ? `@${reel.profileId.username}` : 'creator';
+    const rawCaption = String(reel.caption || '').trim();
+    const captionSnippet = rawCaption
+      ? `"${rawCaption.slice(0, 42)}${rawCaption.length > 42 ? '…' : ''}"`
+      : '';
+    const txDescription = captionSnippet
+      ? `Boosted ${captionSnippet} by ${targetCreatorUsername} (-${BOOST_COST_COINS} coins)`
+      : `Boosted ${targetCreatorUsername}'s post (-${BOOST_COST_COINS} coins)`;
+
     await CoinTransaction.create({
       userId: req.user._id,
       type: 'boost_spend',
       amount: -BOOST_COST_COINS,
       balanceAfter: updatedUser.coins,
       relatedReelId: reel._id,
-      description: `Boosted ${targetCreatorUsername}'s post (-25 coins)`,
+      description: txDescription,
     });
 
     // Notify post creator if someone else boosted their post
@@ -1280,9 +1295,12 @@ const boostReel = async (req, res, next) => {
       data: {
         coins: updatedUser.coins,
         totalCoinsSpent: updatedUser.totalCoinsSpent,
+        totalCoinsEarned: updatedUser.totalCoinsEarned,
         boostCost: BOOST_COST_COINS,
         reel: {
           _id: reelObj._id,
+          caption: reelObj.caption || '',
+          thumbnailUrl: normalizeMediaUrl(reelObj.thumbnailUrl, 'thumbnail'),
           boostCount: reelObj.boostCount,
           boostCoinsTotal: reelObj.boostCoinsTotal,
           boostedUntil: reelObj.boostedUntil,

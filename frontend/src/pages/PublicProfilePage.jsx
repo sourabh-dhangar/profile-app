@@ -1200,13 +1200,13 @@ const PublicProfilePage = () => {
             </div>
           </div>
 
-          <div className={`pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] ${currentTheme.divider} ${currentTheme.mutedText}`}>
+          <div className={`pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs ${currentTheme.divider} ${currentTheme.mutedText}`}>
             <p>© {new Date().getFullYear()} {brandDisplayName}. All rights reserved.</p>
             <Link
-              to="/"
-              className="hover:text-slate-300 transition-colors"
+              to="/login?mode=wizard"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 font-semibold transition-colors"
             >
-              Powered by <span className="font-bold text-emerald-400">ProfileGO</span>
+              <span>Built Free Forever on ProfileGO — Claim yours in 60s →</span>
             </Link>
           </div>
         </div>

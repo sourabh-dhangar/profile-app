@@ -40,8 +40,8 @@ const Footer = () => {
                 </p>
               </div>
             </div>
-            <p className="text-xs text-slate-400 max-w-sm leading-relaxed">
-              Replace outdated paper visiting cards with interactive digital portfolios, 1-on-1 direct client chat, tabletop acrylic QR stands, and service rate cards for every modern trade.
+            <p className="text-sm text-slate-400 max-w-md leading-relaxed">
+              Break the website trap forever. Launch a fast, mobile-ready website with ₹0 domain fees, ₹0 hosting bills, and ₹0 yearly renewals—complete with instant WhatsApp leads, QR stands, and 60s video reels.
             </p>
           </div>
 
@@ -84,48 +84,42 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Mobile App & Expo */}
+          {/* Mobile App & Promise */}
           <div className="space-y-3">
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-400 flex items-center space-x-1.5">
               <Smartphone className="w-3.5 h-3.5" />
-              <span>Mobile App (Expo)</span>
+              <span>Free Forever &amp; Mobile</span>
             </h4>
             <ul className="space-y-2.5 text-xs text-slate-400">
               <li className="pb-1">
                 <GooglePlayBadge
                   href={PLAY_STORE_URL}
-                  meta={`${APP_VERSION} • Official Android App`}
+                  meta={`${APP_VERSION} • Android App`}
                   compact
                   className="w-full sm:w-auto"
                 />
               </li>
               <li>
-                <a
-                  href={EXPO_PROJECT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center space-x-2 hover:text-white transition-colors"
+                <Link
+                  to="/login?mode=wizard"
+                  className="group inline-flex items-center space-x-2 hover:text-emerald-300 transition-colors"
                 >
-                  <span className="w-6 h-6 rounded-lg bg-slate-800/80 border border-slate-700/80 flex items-center justify-center text-slate-300 group-hover:border-emerald-500/40 transition-colors">
+                  <span className="w-6 h-6 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
                     <Layers className="w-3.5 h-3.5" />
                   </span>
-                  <span>Expo Project Hub</span>
-                  <ExternalLink className="w-3 h-3 text-slate-500" />
-                </a>
+                  <span>Launch Free Lifetime Website</span>
+                </Link>
               </li>
               <li>
-                <a
-                  href={EXPO_BUILDS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  to="/discover"
                   className="group inline-flex items-center space-x-2 hover:text-white transition-colors"
                 >
                   <span className="w-6 h-6 rounded-lg bg-slate-800/80 border border-slate-700/80 flex items-center justify-center text-slate-300 group-hover:border-emerald-500/40 transition-colors">
                     <Cpu className="w-3.5 h-3.5" />
                   </span>
-                  <span>EAS Cloud Builds</span>
-                  <ExternalLink className="w-3 h-3 text-slate-500" />
-                </a>
+                  <span>Browse Live Websites</span>
+                </Link>
               </li>
             </ul>
           </div>
@@ -133,13 +127,13 @@ const Footer = () => {
 
         {/* Bottom Line */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} ProfileGO. Cryptographic Anti-Scraping Phone Guard & Tabletop QR enabled.</p>
+          <p>© {new Date().getFullYear()} ProfileGO. Free Lifetime Websites — ₹0 Domain, ₹0 Hosting, ₹0 Renewals.</p>
           <div className="flex items-center space-x-4">
             <span className="flex items-center space-x-1.5 text-emerald-400/80">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>All Systems Operational</span>
+              <span>Always Free &amp; Online</span>
             </span>
-            <span>OTA Channel: production (v1.0.0)</span>
+            <span>Web &amp; Android Ready</span>
           </div>
         </div>
       </div>

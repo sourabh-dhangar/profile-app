@@ -7,4 +7,4 @@ export const EXPO_PROJECT_URL =
 export const EXPO_BUILDS_URL =
   'https://expo.dev/accounts/sourabh-dhangar/projects/myprofile/builds';
 
-export const APP_VERSION = 'v1.0.3';
+export const APP_VERSION = 'v1.0.4';

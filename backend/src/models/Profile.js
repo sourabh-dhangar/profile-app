@@ -144,7 +144,7 @@ const ProfileSchema = new mongoose.Schema({
   },
   theme: {
     type: String,
-    enum: ['default', 'dark-neon', 'minimalist-luxe', 'cyberpunk-emerald', 'sunset-gradient'],
+    enum: ['default', 'clean-light', 'dark-neon', 'minimalist-luxe', 'cyberpunk-emerald', 'sunset-gradient'],
     default: 'default',
   },
   analytics: {
