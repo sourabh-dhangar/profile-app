@@ -86,7 +86,17 @@ export const THEME_ACCENTS = {
     badgeBg: 'rgba(16, 185, 129, 0.12)',
     badgeBorder: 'rgba(16, 185, 129, 0.3)',
     text: '#34d399',
+    lightText: '#047857',
     name: 'Emerald Classic',
+  },
+  'clean-light': {
+    primary: '#10b981',
+    glow: 'rgba(16, 185, 129, 0.18)',
+    badgeBg: 'rgba(16, 185, 129, 0.12)',
+    badgeBorder: 'rgba(16, 185, 129, 0.3)',
+    text: '#34d399',
+    lightText: '#047857',
+    name: 'Clean Light',
   },
   'dark-neon': {
     primary: '#d946ef',
@@ -94,6 +104,7 @@ export const THEME_ACCENTS = {
     badgeBg: 'rgba(217, 70, 239, 0.12)',
     badgeBorder: 'rgba(217, 70, 239, 0.3)',
     text: '#e879f9',
+    lightText: '#a21caf',
     name: 'Cyberpunk Neon',
   },
   'minimalist-luxe': {
@@ -102,6 +113,7 @@ export const THEME_ACCENTS = {
     badgeBg: 'rgba(245, 158, 11, 0.12)',
     badgeBorder: 'rgba(245, 158, 11, 0.3)',
     text: '#fbbf24',
+    lightText: '#b45309',
     name: 'Gold Luxe',
   },
   'cyberpunk-emerald': {
@@ -110,6 +122,7 @@ export const THEME_ACCENTS = {
     badgeBg: 'rgba(6, 182, 212, 0.12)',
     badgeBorder: 'rgba(6, 182, 212, 0.3)',
     text: '#22d3ee',
+    lightText: '#0e7490',
     name: 'Neon Cyan',
   },
   'sunset-gradient': {
@@ -118,6 +131,7 @@ export const THEME_ACCENTS = {
     badgeBg: 'rgba(244, 63, 94, 0.12)',
     badgeBorder: 'rgba(244, 63, 94, 0.3)',
     text: '#fb7185',
+    lightText: '#be123c',
     name: 'Sunset Rose',
   },
 };

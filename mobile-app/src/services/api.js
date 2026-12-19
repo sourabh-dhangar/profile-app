@@ -282,6 +282,18 @@ export const deleteSection = async (token, sectionId) => {
   return res.json();
 };
 
+export const reorderSections = async (token, sectionOrders) => {
+  const res = await fetch(`${API_BASE_URL}/sections/reorder`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ sectionOrders }),
+  });
+  return res.json();
+};
+
 export const trackProfileView = async (username) => {
   try {
     const res = await fetch(`${API_BASE_URL}/profiles/${username}/view`, { method: 'POST' });

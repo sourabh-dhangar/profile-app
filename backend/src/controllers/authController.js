@@ -187,9 +187,9 @@ const buildAuthResponseData = async (user, fallbackProfileData = {}) => {
         highlights: starter.highlights,
       },
       contactDetails: {
-        email: user.email,
+        email: user.email || '',
         phone: user.mobile || fallbackProfileData.mobile || '',
-        showEmail: true,
+        showEmail: Boolean(user.email),
         showPhone: Boolean(user.mobile || fallbackProfileData.mobile),
       },
       socialLinks: [],
@@ -258,7 +258,7 @@ const buildAuthResponseData = async (user, fallbackProfileData = {}) => {
     token,
     user: {
       id: user._id,
-      email: user.email,
+      email: user.email || '',
       name: user.name || profile.name,
       role: user.role,
       isVerified: user.isVerified,
@@ -1009,7 +1009,7 @@ const getMe = async (req, res, next) => {
       data: {
         user: {
           id: syncedUser._id,
-          email: syncedUser.email,
+          email: syncedUser.email || '',
           name: syncedUser.name || profile?.name,
           role: syncedUser.role,
           isVerified: syncedUser.isVerified,

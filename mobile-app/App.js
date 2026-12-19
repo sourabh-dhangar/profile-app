@@ -29,6 +29,7 @@ import {
   createSection,
   updateSection,
   deleteSection,
+  reorderSections,
   fetchReels,
   createReel,
   likeReelApi,
@@ -1406,6 +1407,31 @@ function MainApp() {
     }
   };
 
+  const handleReorderSections = async (reorderedSections) => {
+    const effectiveToken = authToken || currentUser?.token;
+    if (!effectiveToken || !Array.isArray(reorderedSections)) return false;
+    const previousSections = profileData?.sections || [];
+    setProfileData((prev) => ({ ...(prev || {}), sections: reorderedSections }));
+    try {
+      const sectionOrders = reorderedSections
+        .filter((s) => s?._id)
+        .map((s, idx) => ({ id: s._id, order: idx }));
+      const res = await reorderSections(effectiveToken, sectionOrders);
+      if (res.success && Array.isArray(res.data)) {
+        setProfileData((prev) => ({ ...(prev || {}), sections: res.data }));
+        showToast('Section order updated!', 'success');
+        return true;
+      }
+      setProfileData((prev) => ({ ...(prev || {}), sections: previousSections }));
+      showToast(res?.message || 'Failed to reorder sections', 'error');
+      return false;
+    } catch (e) {
+      setProfileData((prev) => ({ ...(prev || {}), sections: previousSections }));
+      showToast(e.message || 'Failed to reorder sections', 'error');
+      return false;
+    }
+  };
+
   const handleCreateReel = async (reelData) => {
     const effectiveToken = authToken || currentUser?.token;
     if (!effectiveToken) {
@@ -2044,6 +2070,7 @@ function MainApp() {
                   onCreateSection={handleCreateSection}
                   onUpdateSection={handleUpdateSection}
                   onDeleteSection={handleDeleteSection}
+                  onReorderSections={handleReorderSections}
                   onCreateReel={handleCreateReel}
                   onUpdateReel={handleUpdateReel}
                   onLikeReel={handleLikeReel}

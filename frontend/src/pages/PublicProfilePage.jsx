@@ -565,28 +565,42 @@ const PublicProfilePage = () => {
                           : section.content?.imageUrl
                           ? [section.content.imageUrl]
                           : [];
+                        const secCaptions = Array.isArray(section.content?.imageCaptions) ? section.content.imageCaptions : [];
                         return (
                         <div key={section._id} className="space-y-3">
-                          <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                          <h3 className={`text-base sm:text-lg font-extrabold flex items-center gap-2 ${currentTheme.heading}`}>
                             <span className={`w-2 h-2 rounded-full ${currentTheme.accentBg}`} />
                             <span>{section.title}</span>
                           </h3>
                           {section.content?.text && (
-                            <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+                            <p className={`text-sm leading-relaxed whitespace-pre-line ${currentTheme.bodyText}`}>
                               {section.content.text}
                             </p>
                           )}
                           {secImages.length > 0 && (
                             <div className={`grid gap-3 ${secImages.length === 1 ? 'grid-cols-1 max-w-xl' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
-                              {secImages.map((imgUrl, iIdx) => (
-                                <div key={iIdx} className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70">
-                                  <img
-                                    src={imgUrl}
-                                    alt={`${section.title} ${iIdx + 1}`}
-                                    className="w-full h-48 sm:h-56 object-cover"
-                                  />
-                                </div>
-                              ))}
+                              {secImages.map((imgUrl, iIdx) => {
+                                const cap = secCaptions[iIdx] || '';
+                                return (
+                                  <button
+                                    key={iIdx}
+                                    type="button"
+                                    onClick={() => setLightboxImage({ url: imgUrl, caption: cap || section.title })}
+                                    className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70 text-left group cursor-zoom-in"
+                                  >
+                                    <img
+                                      src={imgUrl}
+                                      alt={cap || `${section.title} ${iIdx + 1}`}
+                                      className="w-full h-48 sm:h-56 object-cover group-hover:scale-105 transition-transform duration-300"
+                                    />
+                                    {cap && (
+                                      <div className="p-2.5 text-xs font-medium text-slate-200 bg-slate-950/90 border-t border-slate-800/80">
+                                        {cap}
+                                      </div>
+                                    )}
+                                  </button>
+                                );
+                              })}
                             </div>
                           )}
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -600,7 +614,7 @@ const PublicProfilePage = () => {
                               return (
                                 <div
                                   key={idx}
-                                  className="p-5 rounded-2xl ${currentTheme.subCard} border/90 hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3 group"
+                                  className={`p-5 rounded-2xl ${currentTheme.subCard} border hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3 group`}
                                 >
                                   <div className="space-y-2">
                                     <div className="flex items-start justify-between gap-2">
@@ -641,6 +655,7 @@ const PublicProfilePage = () => {
                         : section.content?.imageUrl
                         ? [section.content.imageUrl]
                         : [];
+                      const secCaptions = Array.isArray(section.content?.imageCaptions) ? section.content.imageCaptions : [];
                       return (
                       <section
                         key={section._id}
@@ -657,62 +672,101 @@ const PublicProfilePage = () => {
                           </div>
                         </div>
 
-                        {section.type === 'experience' ? (
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {section.content?.items?.map((exp, idx) => (
-                              <div
-                                key={idx}
-                                className="p-5 rounded-2xl ${currentTheme.subCard} border space-y-2"
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <p className={`text-base font-extrabold ${currentTheme.heading}`}>
-                                    {typeof exp === 'object' ? exp.role : exp}
-                                  </p>
-                                  {typeof exp === 'object' && exp.period && (
-                                    <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-300 shrink-0">
-                                      {exp.period}
-                                    </span>
-                                  )}
-                                </div>
-                                {typeof exp === 'object' && exp.company && (
-                                  <p className={`text-xs font-bold ${currentTheme.accentText}`}>{exp.company}</p>
-                                )}
-                                {typeof exp === 'object' && exp.description && (
-                                  <p className={`text-xs leading-relaxed pt-1 ${currentTheme.bodyText}`}>{exp.description}</p>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        ) : section.type === 'portfolio' ? (
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                            {section.content?.items?.map((proj, idx) => (
-                              <div
-                                key={idx}
-                                className="p-5 rounded-2xl ${currentTheme.subCard} border hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3"
-                              >
-                                <div className="space-y-1.5">
-                                  <div className="flex items-center justify-between gap-2">
+                        {section.type === 'experience' || section.type === 'education' ? (
+                          <div className="space-y-4">
+                            {section.content?.text && (
+                              <p className={`text-sm sm:text-base leading-relaxed whitespace-pre-line ${currentTheme.bodyText}`}>
+                                {section.content.text}
+                              </p>
+                            )}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {section.content?.items?.map((exp, idx) => (
+                                <div
+                                  key={idx}
+                                  className={`p-5 rounded-2xl ${currentTheme.subCard} border space-y-2`}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
                                     <p className={`text-base font-extrabold ${currentTheme.heading}`}>
-                                      {typeof proj === 'object' ? proj.title : proj}
+                                      {typeof exp === 'object' ? (exp.role || exp.title || exp.degree || exp.name) : exp}
                                     </p>
-                                    {typeof proj === 'object' && proj.link && (
-                                      <a
-                                        href={proj.link}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-xs font-bold text-emerald-400 hover:bg-emerald-500/20 flex items-center space-x-1 shrink-0"
-                                      >
-                                        <span>Visit</span>
-                                        <ExternalLink className="w-3 h-3" />
-                                      </a>
+                                    {typeof exp === 'object' && (exp.period || exp.year) && (
+                                      <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-300 shrink-0">
+                                        {exp.period || exp.year}
+                                      </span>
                                     )}
                                   </div>
-                                  {typeof proj === 'object' && proj.description && (
-                                    <p className={`text-xs leading-relaxed ${currentTheme.bodyText}`}>{proj.description}</p>
+                                  {typeof exp === 'object' && (exp.company || exp.institution || exp.school) && (
+                                    <p className={`text-xs font-bold ${currentTheme.accentText}`}>
+                                      {exp.company || exp.institution || exp.school}
+                                    </p>
+                                  )}
+                                  {typeof exp === 'object' && exp.description && (
+                                    <p className={`text-xs leading-relaxed pt-1 ${currentTheme.bodyText}`}>{exp.description}</p>
                                   )}
                                 </div>
-                              </div>
-                            ))}
+                              ))}
+                            </div>
+                          </div>
+                        ) : section.type === 'faq' && Array.isArray(section.content?.items) && section.content.items.length > 0 ? (
+                          <div className="space-y-4">
+                            {section.content?.text && (
+                              <p className={`text-sm sm:text-base leading-relaxed whitespace-pre-line ${currentTheme.bodyText}`}>
+                                {section.content.text}
+                              </p>
+                            )}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {section.content.items.map((faqItem, idx) => {
+                                const q = typeof faqItem === 'object' ? (faqItem.question || faqItem.title || '') : String(faqItem);
+                                const a = typeof faqItem === 'object' ? (faqItem.answer || faqItem.description || '') : '';
+                                return (
+                                  <div
+                                    key={idx}
+                                    className={`p-5 rounded-2xl ${currentTheme.subCard} border space-y-2`}
+                                  >
+                                    <p className={`text-sm sm:text-base font-extrabold ${currentTheme.heading}`}>{q}</p>
+                                    {a && <p className={`text-xs sm:text-sm leading-relaxed ${currentTheme.bodyText}`}>{a}</p>}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : section.type === 'portfolio' ? (
+                          <div className="space-y-4">
+                            {section.content?.text && (
+                              <p className={`text-sm sm:text-base leading-relaxed whitespace-pre-line ${currentTheme.bodyText}`}>
+                                {section.content.text}
+                              </p>
+                            )}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                              {section.content?.items?.map((proj, idx) => (
+                                <div
+                                  key={idx}
+                                  className={`p-5 rounded-2xl ${currentTheme.subCard} border hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3`}
+                                >
+                                  <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <p className={`text-base font-extrabold ${currentTheme.heading}`}>
+                                        {typeof proj === 'object' ? proj.title : proj}
+                                      </p>
+                                      {typeof proj === 'object' && proj.link && (
+                                        <a
+                                          href={proj.link}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-xs font-bold text-emerald-400 hover:bg-emerald-500/20 flex items-center space-x-1 shrink-0"
+                                        >
+                                          <span>Visit</span>
+                                          <ExternalLink className="w-3 h-3" />
+                                        </a>
+                                      )}
+                                    </div>
+                                    {typeof proj === 'object' && proj.description && (
+                                      <p className={`text-xs leading-relaxed ${currentTheme.bodyText}`}>{proj.description}</p>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         ) : secImages.length === 1 && section.content?.text ? (
                           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
@@ -733,13 +787,22 @@ const PublicProfilePage = () => {
                                 </div>
                               )}
                             </div>
-                            <div className="lg:col-span-5 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70 shadow-lg">
+                            <button
+                              type="button"
+                              onClick={() => setLightboxImage({ url: secImages[0], caption: secCaptions[0] || section.title })}
+                              className="lg:col-span-5 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70 shadow-lg text-left group cursor-zoom-in"
+                            >
                               <img
                                 src={secImages[0]}
-                                alt={section.title}
-                                className="w-full h-56 sm:h-64 object-cover"
+                                alt={secCaptions[0] || section.title}
+                                className="w-full h-56 sm:h-64 object-cover group-hover:scale-105 transition-transform duration-300"
                               />
-                            </div>
+                              {secCaptions[0] && (
+                                <div className="p-3 text-xs font-medium text-slate-200 bg-slate-950/90 border-t border-slate-800/80">
+                                  {secCaptions[0]}
+                                </div>
+                              )}
+                            </button>
                           </div>
                         ) : (
                           <>
@@ -762,17 +825,30 @@ const PublicProfilePage = () => {
                             )}
                           </>
                         )}
-                        {secImages.length > 0 && !(secImages.length === 1 && section.content?.text && section.type !== 'experience' && section.type !== 'portfolio') && (
+                        {secImages.length > 0 && !(secImages.length === 1 && section.content?.text && !['experience', 'education', 'portfolio', 'faq'].includes(section.type)) && (
                           <div className={`grid gap-4 pt-2 ${secImages.length === 1 ? 'grid-cols-1 max-w-2xl' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
-                            {secImages.map((imgUrl, iIdx) => (
-                              <div key={iIdx} className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70">
-                                <img
-                                  src={imgUrl}
-                                  alt={`${section.title} ${iIdx + 1}`}
-                                  className="w-full h-52 sm:h-60 object-cover"
-                                />
-                              </div>
-                            ))}
+                            {secImages.map((imgUrl, iIdx) => {
+                              const cap = secCaptions[iIdx] || '';
+                              return (
+                                <button
+                                  key={iIdx}
+                                  type="button"
+                                  onClick={() => setLightboxImage({ url: imgUrl, caption: cap || section.title })}
+                                  className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70 text-left group cursor-zoom-in"
+                                >
+                                  <img
+                                    src={imgUrl}
+                                    alt={cap || `${section.title} ${iIdx + 1}`}
+                                    className="w-full h-52 sm:h-60 object-cover group-hover:scale-105 transition-transform duration-300"
+                                  />
+                                  {cap && (
+                                    <div className="p-2.5 text-xs font-medium text-slate-200 bg-slate-950/90 border-t border-slate-800/80">
+                                      {cap}
+                                    </div>
+                                  )}
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
                       </section>

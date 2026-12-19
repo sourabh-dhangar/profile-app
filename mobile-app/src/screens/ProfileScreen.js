@@ -29,6 +29,7 @@ import MobileEssentialsEditor from '../components/MobileEssentialsEditor';
 const { width } = Dimensions.get('window');
 
 const SECTION_ICONS = {
+  photos: '🖼️',
   about: '📖',
   experience: '🏢',
   education: '🎓',
@@ -39,6 +40,7 @@ const SECTION_ICONS = {
   menu: '🍽️',
   portfolio: '🚀',
   achievements: '🏆',
+  awards: '🥇',
   contact: '📞',
   social: '🌐',
   faq: '❓',
@@ -95,6 +97,7 @@ const BUSINESS_CATEGORIES = [
 ];
 
 const SECTION_TYPES = [
+  { type: 'photos', label: 'Photo Gallery & Showcase', icon: '🖼️' },
   { type: 'about', label: 'About Us / Story', icon: '📖' },
   { type: 'business_info', label: 'Contact & Business Info', icon: '📞' },
   { type: 'services', label: 'Services & Rates', icon: '💇' },
@@ -105,11 +108,13 @@ const SECTION_TYPES = [
   { type: 'portfolio', label: 'Portfolio & Projects', icon: '🚀' },
   { type: 'experience', label: 'Milestones & History', icon: '🏢' },
   { type: 'education', label: 'Certifications & Licenses', icon: '📜' },
-  { type: 'achievements', label: 'Achievements & Awards', icon: '🏆' },
+  { type: 'achievements', label: 'Achievements', icon: '🏆' },
+  { type: 'awards', label: 'Awards & Recognition', icon: '🥇' },
   { type: 'faq', label: 'FAQ & Details', icon: '❓' },
 ];
 
 const SECTION_DEFAULT_TITLES = {
+  photos: 'Photo Showcase',
   about: 'About Us',
   business_info: 'Business Information',
   services: 'Our Services',
@@ -120,7 +125,8 @@ const SECTION_DEFAULT_TITLES = {
   portfolio: 'Portfolio & Projects',
   experience: 'Experience & Milestones',
   education: 'Education & Certifications',
-  achievements: 'Achievements & Awards',
+  achievements: 'Achievements & Milestones',
+  awards: 'Awards & Recognition',
   faq: 'Frequently Asked Questions',
 };
 
@@ -216,6 +222,7 @@ export default function ProfileScreen({
   onCreateSection,
   onUpdateSection,
   onDeleteSection,
+  onReorderSections,
   onCreateReel,
   onUpdateReel,
   onLikeReel,
@@ -360,16 +367,19 @@ export default function ProfileScreen({
     title: '',
     meta: '',
     period: '',
+    link: '',
     description: '',
   });
   const [sectionForm, setSectionForm] = useState({
-    type: 'about',
-    title: 'About Us',
+    type: 'photos',
+    title: 'Photo Showcase',
+    visibility: 'public',
     itemsText: '',
     itemsList: [],
     structuredItems: [],
     text: '',
     images: [],
+    imageCaptions: [],
   });
 
   // Inline Quick Add Skill State
@@ -709,9 +719,9 @@ export default function ProfileScreen({
   const handlePickSectionImage = async (source = 'gallery') => {
     try {
       const currentCount = sectionForm.images?.length || 0;
-      const remainingSlots = Math.max(0, 6 - currentCount);
+      const remainingSlots = Math.max(0, 8 - currentCount);
       if (remainingSlots === 0) {
-        onShowToast?.('Maximum 6 photos allowed per section.', 'info');
+        onShowToast?.('Maximum 8 photos allowed per section.', 'info');
         return;
       }
 
@@ -759,10 +769,16 @@ export default function ProfileScreen({
       }
 
       if (uploadedUrls.length > 0) {
-        setSectionForm((prev) => ({
-          ...prev,
-          images: [...(prev.images || []), ...uploadedUrls].slice(0, 6),
-        }));
+        setSectionForm((prev) => {
+          const nextImages = [...(prev.images || []), ...uploadedUrls].slice(0, 8);
+          const prevCaptions = Array.isArray(prev.imageCaptions) ? prev.imageCaptions : [];
+          const nextCaptions = nextImages.map((_, i) => prevCaptions[i] || '');
+          return {
+            ...prev,
+            images: nextImages,
+            imageCaptions: nextCaptions,
+          };
+        });
         onShowToast?.(
           `📸 Uploaded ${uploadedUrls.length} ${uploadedUrls.length === 1 ? 'photo' : 'photos'}!`,
           'success'
@@ -779,15 +795,17 @@ export default function ProfileScreen({
   const openAddSectionModal = () => {
     setEditingSectionId(null);
     setSectionItemInput('');
-    setStructuredItemDraft({ title: '', meta: '', period: '', description: '' });
+    setStructuredItemDraft({ title: '', meta: '', period: '', link: '', description: '' });
     setSectionForm({
-      type: 'about',
-      title: SECTION_DEFAULT_TITLES.about,
+      type: 'photos',
+      title: SECTION_DEFAULT_TITLES.photos,
+      visibility: 'public',
       itemsText: '',
       itemsList: [],
       structuredItems: [],
       text: '',
       images: [],
+      imageCaptions: [],
     });
     setIsSectionModalVisible(true);
   };
@@ -795,7 +813,7 @@ export default function ProfileScreen({
   const openEditSectionModal = (sec) => {
     setEditingSectionId(sec._id);
     setSectionItemInput('');
-    setStructuredItemDraft({ title: '', meta: '', period: '', description: '' });
+    setStructuredItemDraft({ title: '', meta: '', period: '', link: '', description: '' });
 
     const secType = sec.type || 'about';
     const rawItems = Array.isArray(sec.content?.items) ? sec.content.items : [];
@@ -804,16 +822,18 @@ export default function ProfileScreen({
 
     rawItems.forEach((item) => {
       if (typeof item === 'object' && item !== null) {
-        const itemTitle = item.title || item.name || item.role || '';
-        const itemMeta = item.price || item.cost || item.rate || item.company || '';
-        const itemPeriod = item.period || '';
-        const itemDesc = item.description || item.desc || item.details || '';
+        const itemTitle = item.title || item.question || item.role || item.degree || item.name || '';
+        const itemMeta = item.price || item.cost || item.rate || item.company || item.institution || '';
+        const itemPeriod = item.period || item.year || '';
+        const itemLink = item.link || item.url || '';
+        const itemDesc = item.description || item.answer || item.desc || item.details || '';
         if (itemTitle) {
           parsedTags.push(itemTitle.trim());
           parsedStructured.push({
             title: itemTitle.trim(),
             meta: String(itemMeta || '').trim(),
             period: String(itemPeriod || '').trim(),
+            link: String(itemLink || '').trim(),
             description: String(itemDesc || '').trim(),
           });
         }
@@ -824,6 +844,7 @@ export default function ProfileScreen({
           title: parts[0] || item.trim(),
           meta: parts[1] || '',
           period: parts.length >= 4 ? parts[2] : '',
+          link: '',
           description: parts.length >= 4 ? parts[3] : parts[2] || '',
         });
       }
@@ -835,15 +856,18 @@ export default function ProfileScreen({
         : sec.content?.imageUrl
         ? [sec.content.imageUrl]
         : [];
+    const existingCaptions = Array.isArray(sec.content?.imageCaptions) ? sec.content.imageCaptions : [];
 
     setSectionForm({
       type: secType,
       title: sec.title || SECTION_DEFAULT_TITLES[secType] || '',
+      visibility: sec.visibility === 'private' ? 'private' : 'public',
       itemsText: parsedTags.join(', '),
       itemsList: parsedTags,
       structuredItems: parsedStructured,
       text: sec.content?.text || '',
       images: existingImages,
+      imageCaptions: existingImages.map((_, i) => String(existingCaptions[i] || '')),
     });
     setIsSectionModalVisible(true);
   };
@@ -883,20 +907,32 @@ export default function ProfileScreen({
 
   const handleAddStructuredItem = () => {
     if (!structuredItemDraft.title.trim()) {
-      onShowToast?.('Please enter an item name first', 'error');
+      onShowToast?.(sectionForm.type === 'faq' ? 'Please enter a question first' : 'Please enter an item name first', 'error');
       return;
     }
     const newItem = {
       title: structuredItemDraft.title.trim(),
       meta: structuredItemDraft.meta.trim(),
       period: structuredItemDraft.period.trim(),
+      link: (structuredItemDraft.link || '').trim(),
       description: structuredItemDraft.description.trim(),
     };
     setSectionForm((prev) => ({
       ...prev,
       structuredItems: [...(prev.structuredItems || []), newItem],
     }));
-    setStructuredItemDraft({ title: '', meta: '', period: '', description: '' });
+    setStructuredItemDraft({ title: '', meta: '', period: '', link: '', description: '' });
+  };
+
+  const handleMoveSection = async (index, direction) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= sections.length) return;
+    const reordered = [...sections];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+    if (onReorderSections) {
+      await onReorderSections(reordered);
+    }
   };
 
   const handleSaveSection = async () => {
@@ -907,8 +943,10 @@ export default function ProfileScreen({
     setSavingSection(true);
     try {
       const isCatalogType = ['services', 'products', 'rate_card', 'menu'].includes(sectionForm.type);
-      const isExperienceType = ['experience', 'portfolio', 'education'].includes(sectionForm.type);
-      const isTagType = ['skills', 'achievements'].includes(sectionForm.type);
+      const isPortfolioType = sectionForm.type === 'portfolio';
+      const isFaqType = sectionForm.type === 'faq';
+      const isExperienceType = ['experience', 'education'].includes(sectionForm.type);
+      const isTagType = ['skills', 'achievements', 'awards'].includes(sectionForm.type);
 
       let content = {};
       if (isCatalogType) {
@@ -923,6 +961,34 @@ export default function ProfileScreen({
           title: it.title,
           price: it.meta || '',
           description: it.description || '',
+        }));
+        if (items.length > 0) content.items = items;
+      } else if (isPortfolioType) {
+        const pendingDraft = structuredItemDraft.title.trim()
+          ? [{
+              title: structuredItemDraft.title.trim(),
+              link: (structuredItemDraft.link || '').trim(),
+              description: structuredItemDraft.description.trim(),
+            }]
+          : [];
+        const items = [...(sectionForm.structuredItems || []), ...pendingDraft].map((it) => ({
+          title: it.title,
+          link: it.link || '',
+          description: it.description || '',
+        }));
+        if (items.length > 0) content.items = items;
+      } else if (isFaqType) {
+        const pendingDraft = structuredItemDraft.title.trim()
+          ? [{
+              title: structuredItemDraft.title.trim(),
+              description: structuredItemDraft.description.trim(),
+            }]
+          : [];
+        const items = [...(sectionForm.structuredItems || []), ...pendingDraft].map((it) => ({
+          title: it.title,
+          question: it.title,
+          description: it.description || '',
+          answer: it.description || '',
         }));
         if (items.length > 0) content.items = items;
       } else if (isTagType) {
@@ -943,6 +1009,7 @@ export default function ProfileScreen({
           : [];
         const items = [...(sectionForm.structuredItems || []), ...pendingDraft].map((it) => ({
           title: it.title,
+          role: it.title,
           company: it.meta || '',
           period: it.period || '',
           description: it.description || '',
@@ -954,33 +1021,40 @@ export default function ProfileScreen({
         content.text = sectionForm.text.trim();
       }
 
-      const images = (sectionForm.images || []).filter(Boolean);
-      if (images.length > 0) {
-        content.imageUrl = images[0];
-        content.images = images;
+      const rawImages = sectionForm.images || [];
+      const rawCaptions = Array.isArray(sectionForm.imageCaptions) ? sectionForm.imageCaptions : [];
+      const pairedImages = rawImages
+        .map((url, idx) => ({ url, caption: String(rawCaptions[idx] || '').trim() }))
+        .filter((p) => Boolean(p.url));
+
+      if (pairedImages.length > 0) {
+        content.imageUrl = pairedImages[0].url;
+        content.images = pairedImages.map((p) => p.url);
+        if (pairedImages.some((p) => p.caption)) {
+          content.imageCaptions = pairedImages.map((p) => p.caption);
+        }
       }
 
-      if (!content.text && (!content.items || content.items.length === 0) && images.length === 0) {
+      if (!content.text && (!content.items || content.items.length === 0) && pairedImages.length === 0) {
         onShowToast('Please add some content, items, or photos', 'error');
         setSavingSection(false);
         return;
       }
 
+      const payload = {
+        type: sectionForm.type,
+        title: sectionForm.title.trim(),
+        visibility: sectionForm.visibility || 'public',
+        content,
+      };
+
       if (editingSectionId) {
         if (onUpdateSection) {
-          await onUpdateSection(editingSectionId, {
-            type: sectionForm.type,
-            title: sectionForm.title.trim(),
-            content,
-          });
+          await onUpdateSection(editingSectionId, payload);
         }
       } else {
         if (onCreateSection) {
-          await onCreateSection({
-            type: sectionForm.type,
-            title: sectionForm.title.trim(),
-            content,
-          });
+          await onCreateSection(payload);
         }
       }
       setIsSectionModalVisible(false);
@@ -2326,7 +2400,7 @@ export default function ProfileScreen({
                   <View style={styles.sectionHeaderTexts}>
                     <Text style={[styles.sectionTitleText, isLight && { color: '#0f172a' }]}>{section.title}</Text>
                     <Text style={styles.sectionTypeTag}>
-                      {section.type?.toUpperCase()}
+                      {section.type?.toUpperCase()}{section.visibility === 'private' ? ' • DRAFT' : ''}
                     </Text>
                   </View>
 
@@ -2334,6 +2408,24 @@ export default function ProfileScreen({
                   <View style={styles.sectionHeaderRight}>
                     {isOwner && (
                       <View style={styles.sectionActionBtns}>
+                        {onReorderSections && idx > 0 && (
+                          <TouchableOpacity
+                            style={styles.secEditBtn}
+                            onPress={() => handleMoveSection(idx, -1)}
+                            activeOpacity={0.7}
+                          >
+                            <Text style={styles.secEditBtnText}>↑</Text>
+                          </TouchableOpacity>
+                        )}
+                        {onReorderSections && idx < sections.length - 1 && (
+                          <TouchableOpacity
+                            style={styles.secEditBtn}
+                            onPress={() => handleMoveSection(idx, 1)}
+                            activeOpacity={0.7}
+                          >
+                            <Text style={styles.secEditBtnText}>↓</Text>
+                          </TouchableOpacity>
+                        )}
                         <TouchableOpacity
                           style={styles.secEditBtn}
                           onPress={() => openEditSectionModal(section)}
@@ -2609,11 +2701,30 @@ export default function ProfileScreen({
                       </View>
                     )}
                   </View>
+                ) : /* 4. FAQ Q&A */
+                section.type === 'faq' &&
+                  section.content?.items &&
+                  Array.isArray(section.content.items) ? (
+                  <View style={styles.structuredItemsContainer}>
+                    {section.content.items.map((faqItem, faqIdx) => {
+                      const q = typeof faqItem === 'object' ? (faqItem.question || faqItem.title || '') : String(faqItem);
+                      const a = typeof faqItem === 'object' ? (faqItem.answer || faqItem.description || '') : '';
+                      return (
+                        <View
+                          key={faqIdx}
+                          style={[styles.structuredItemCard, { borderLeftColor: theme.primary }]}
+                        >
+                          <Text style={styles.structuredItemTitle}>{q}</Text>
+                          {a ? <Text style={styles.structuredItemDesc}>{a}</Text> : null}
+                        </View>
+                      );
+                    })}
+                  </View>
                 ) : (
-                  /* 4. Text / About */
-                  <Text style={styles.sectionBodyText}>
-                    {section.content?.text || 'No description provided.'}
-                  </Text>
+                  /* 5. Text / About / Photos */
+                  section.content?.text ? (
+                    <Text style={styles.sectionBodyText}>{section.content.text}</Text>
+                  ) : null
                 )}
 
                 {/* Section Uploaded Images */}
@@ -2624,6 +2735,7 @@ export default function ProfileScreen({
                       : section.content?.imageUrl
                       ? [section.content.imageUrl]
                       : [];
+                  const secCaptions = Array.isArray(section.content?.imageCaptions) ? section.content.imageCaptions : [];
                   if (secImages.length === 0) return null;
                   return (
                     <ScrollView
@@ -2633,17 +2745,23 @@ export default function ProfileScreen({
                       contentContainerStyle={{ gap: 10 }}
                     >
                       {secImages.map((imgUrl, iIdx) => (
-                        <Image
-                          key={iIdx}
-                          source={{ uri: imgUrl }}
-                          style={{
-                            width: secImages.length === 1 ? 260 : 180,
-                            height: 150,
-                            borderRadius: 14,
-                            backgroundColor: '#0f172a',
-                          }}
-                          resizeMode="cover"
-                        />
+                        <View key={iIdx} style={{ width: secImages.length === 1 ? 260 : 180 }}>
+                          <Image
+                            source={{ uri: imgUrl }}
+                            style={{
+                              width: secImages.length === 1 ? 260 : 180,
+                              height: 150,
+                              borderRadius: 14,
+                              backgroundColor: '#0f172a',
+                            }}
+                            resizeMode="cover"
+                          />
+                          {Boolean(secCaptions[iIdx]) && (
+                            <Text style={{ color: '#cbd5e1', fontSize: 11, marginTop: 5, fontWeight: '600' }} numberOfLines={2}>
+                              {secCaptions[iIdx]}
+                            </Text>
+                          )}
+                        </View>
                       ))}
                     </ScrollView>
                   );
@@ -2744,6 +2862,40 @@ export default function ProfileScreen({
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
+              {/* Quick Starter Templates */}
+              {!editingSectionId && (
+                <View style={{ marginBottom: 10 }}>
+                  <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>⚡ QUICK TEMPLATES</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                    {[
+                      { type: 'photos', title: 'Photo Showcase', label: '🖼️ Photo Gallery + Info' },
+                      { type: 'services', title: 'Our Services', label: '🛠️ Services + Rates' },
+                      { type: 'portfolio', title: 'Featured Work', label: '🚀 Project + Link' },
+                      { type: 'faq', title: 'Frequently Asked Questions', label: '❓ Q & A (FAQ)' },
+                    ].map((tpl) => (
+                      <TouchableOpacity
+                        key={tpl.type}
+                        style={[
+                          styles.typeChip,
+                          sectionForm.type === tpl.type && { borderColor: theme.primary, backgroundColor: theme.badgeBg },
+                        ]}
+                        onPress={() =>
+                          setSectionForm((prev) => ({
+                            ...prev,
+                            type: tpl.type,
+                            title: tpl.title,
+                          }))
+                        }
+                      >
+                        <Text style={[styles.typeChipText, sectionForm.type === tpl.type && { color: theme.text, fontWeight: '800' }]}>
+                          {tpl.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+
               {/* Section Type Selection */}
               <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>CHOOSE SECTION CATEGORY</Text>
               <ScrollView
@@ -2778,15 +2930,37 @@ export default function ProfileScreen({
                 })}
               </ScrollView>
 
-              {/* Title / Heading */}
-              <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>SECTION HEADING</Text>
+              {/* Title / Heading & Visibility */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>SECTION HEADING</Text>
+                <TouchableOpacity
+                  onPress={() =>
+                    setSectionForm((prev) => ({
+                      ...prev,
+                      visibility: prev.visibility === 'private' ? 'public' : 'private',
+                    }))
+                  }
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderRadius: 8,
+                    backgroundColor: sectionForm.visibility === 'private' ? 'rgba(245, 158, 11, 0.14)' : 'rgba(16, 185, 129, 0.14)',
+                    borderWidth: 1,
+                    borderColor: sectionForm.visibility === 'private' ? 'rgba(245, 158, 11, 0.35)' : 'rgba(16, 185, 129, 0.35)',
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: sectionForm.visibility === 'private' ? '#fbbf24' : '#34d399' }}>
+                    {sectionForm.visibility === 'private' ? '🔒 Hidden Draft' : '🌐 Public'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
               <TextInput
                 style={[styles.modalInput, isLight && { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', color: appColors.text }]}
                 value={sectionForm.title}
                 onChangeText={(text) =>
                   setSectionForm((prev) => ({ ...prev, title: text }))
                 }
-                placeholder="e.g. Our Services, About Us, Portfolio"
+                placeholder="e.g. Photo Showcase, Our Services, Portfolio"
                 placeholderTextColor="#64748b"
               />
 
@@ -2971,7 +3145,7 @@ export default function ProfileScreen({
                     </TouchableOpacity>
                   </View>
                 </View>
-              ) : ['skills', 'achievements'].includes(sectionForm.type) ? (
+              ) : ['skills', 'achievements', 'awards'].includes(sectionForm.type) ? (
                 <View style={{ marginTop: 4 }}>
                   <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>
                     ITEMS / TAGS ({sectionForm.itemsList?.length || 0})
@@ -3033,10 +3207,10 @@ export default function ProfileScreen({
                     </View>
                   )}
                 </View>
-              ) : ['experience', 'portfolio', 'education'].includes(sectionForm.type) ? (
+              ) : ['experience', 'portfolio', 'education', 'faq'].includes(sectionForm.type) ? (
                 <View style={{ marginTop: 4 }}>
                   <Text style={[styles.modalInputLabel, isLight && { color: appColors.textSecondary }]}>
-                    ENTRIES ({sectionForm.structuredItems?.length || 0})
+                    {sectionForm.type === 'faq' ? 'QUESTIONS & ANSWERS' : 'ENTRIES'} ({sectionForm.structuredItems?.length || 0})
                   </Text>
 
                   {sectionForm.structuredItems && sectionForm.structuredItems.length > 0 && (
@@ -3060,9 +3234,9 @@ export default function ProfileScreen({
                             <Text style={{ color: '#f8fafc', fontSize: 13, fontWeight: '700' }}>
                               {item.title}
                             </Text>
-                            {(item.meta || item.period) ? (
+                            {(item.meta || item.period || item.link) ? (
                               <Text style={{ color: '#38bdf8', fontSize: 11, marginTop: 2 }}>
-                                {[item.meta, item.period].filter(Boolean).join(' • ')}
+                                {[item.meta, item.period, item.link].filter(Boolean).join(' • ')}
                               </Text>
                             ) : null}
                             {item.description ? (
@@ -3102,7 +3276,9 @@ export default function ProfileScreen({
                       value={structuredItemDraft.title}
                       onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, title: v }))}
                       placeholder={
-                        sectionForm.type === 'portfolio'
+                        sectionForm.type === 'faq'
+                          ? 'Question (e.g. What are your timings?)'
+                          : sectionForm.type === 'portfolio'
                           ? 'Project Title'
                           : sectionForm.type === 'education'
                           ? 'Degree / Certification'
@@ -3110,27 +3286,39 @@ export default function ProfileScreen({
                       }
                       placeholderTextColor="#64748b"
                     />
-                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {sectionForm.type === 'portfolio' && (
                       <TextInput
-                        style={[styles.modalInput, { flex: 1.2, marginBottom: 0 }]}
-                        value={structuredItemDraft.meta}
-                        onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, meta: v }))}
-                        placeholder={sectionForm.type === 'education' ? 'Institute' : 'Company / Subtitle'}
+                        style={[styles.modalInput, { marginBottom: 0 }]}
+                        value={structuredItemDraft.link}
+                        onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, link: v }))}
+                        placeholder="Project URL (https://... optional)"
                         placeholderTextColor="#64748b"
+                        autoCapitalize="none"
                       />
-                      <TextInput
-                        style={[styles.modalInput, { flex: 0.8, marginBottom: 0 }]}
-                        value={structuredItemDraft.period}
-                        onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, period: v }))}
-                        placeholder="Year (2024)"
-                        placeholderTextColor="#64748b"
-                      />
-                    </View>
+                    )}
+                    {['experience', 'education'].includes(sectionForm.type) && (
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <TextInput
+                          style={[styles.modalInput, { flex: 1.2, marginBottom: 0 }]}
+                          value={structuredItemDraft.meta}
+                          onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, meta: v }))}
+                          placeholder={sectionForm.type === 'education' ? 'Institute' : 'Company / Subtitle'}
+                          placeholderTextColor="#64748b"
+                        />
+                        <TextInput
+                          style={[styles.modalInput, { flex: 0.8, marginBottom: 0 }]}
+                          value={structuredItemDraft.period}
+                          onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, period: v }))}
+                          placeholder="Year (2024)"
+                          placeholderTextColor="#64748b"
+                        />
+                      </View>
+                    )}
                     <TextInput
                       style={[styles.modalInput, { marginBottom: 0 }]}
                       value={structuredItemDraft.description}
                       onChangeText={(v) => setStructuredItemDraft((d) => ({ ...d, description: v }))}
-                      placeholder="Short summary (optional)"
+                      placeholder={sectionForm.type === 'faq' ? 'Answer...' : 'Short summary (optional)'}
                       placeholderTextColor="#64748b"
                     />
                     <TouchableOpacity
@@ -3146,7 +3334,7 @@ export default function ProfileScreen({
                       activeOpacity={0.8}
                     >
                       <Text style={{ color: '#34d399', fontSize: 12, fontWeight: '700' }}>
-                        + Add Entry
+                        {sectionForm.type === 'faq' ? '+ Add Q&A' : '+ Add Entry'}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -3175,11 +3363,11 @@ export default function ProfileScreen({
                 />
               </View>
 
-              {/* Section Photos Upload (Gallery Multi-Select + Camera) */}
+              {/* Section Photos Upload (Gallery Multi-Select + Camera + Captions + Reorder) */}
               <View style={{ marginTop: 14 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                   <Text style={[styles.modalInputLabel, { marginBottom: 0, marginTop: 0 }]}>
-                    PHOTOS ({sectionForm.images?.length || 0}/6)
+                    PHOTOS ({sectionForm.images?.length || 0}/8)
                   </Text>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <TouchableOpacity
@@ -3192,7 +3380,7 @@ export default function ProfileScreen({
                         borderColor: 'rgba(16, 185, 129, 0.35)',
                       }}
                       onPress={() => handlePickSectionImage('gallery')}
-                      disabled={uploadingSectionImage || (sectionForm.images?.length || 0) >= 6}
+                      disabled={uploadingSectionImage || (sectionForm.images?.length || 0) >= 8}
                       activeOpacity={0.8}
                     >
                       <Text style={{ color: '#34d399', fontSize: 11, fontWeight: '700' }}>
@@ -3209,7 +3397,7 @@ export default function ProfileScreen({
                         borderColor: 'rgba(56, 189, 248, 0.3)',
                       }}
                       onPress={() => handlePickSectionImage('camera')}
-                      disabled={uploadingSectionImage || (sectionForm.images?.length || 0) >= 6}
+                      disabled={uploadingSectionImage || (sectionForm.images?.length || 0) >= 8}
                       activeOpacity={0.8}
                     >
                       <Text style={{ color: '#38bdf8', fontSize: 11, fontWeight: '700' }}>
@@ -3220,42 +3408,87 @@ export default function ProfileScreen({
                 </View>
 
                 {sectionForm.images && sectionForm.images.length > 0 ? (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 10, paddingVertical: 6 }}
-                  >
+                  <View style={{ gap: 10, paddingVertical: 4 }}>
                     {sectionForm.images.map((imgUrl, idx) => (
-                      <View key={idx} style={{ position: 'relative' }}>
-                        <Image
-                          source={{ uri: imgUrl }}
-                          style={{ width: 96, height: 72, borderRadius: 10, backgroundColor: '#0f172a' }}
-                          resizeMode="cover"
-                        />
-                        <TouchableOpacity
-                          onPress={() =>
-                            setSectionForm((prev) => ({
-                              ...prev,
-                              images: prev.images.filter((_, i) => i !== idx),
-                            }))
-                          }
-                          style={{
-                            position: 'absolute',
-                            top: -6,
-                            right: -6,
-                            width: 22,
-                            height: 22,
-                            borderRadius: 11,
-                            backgroundColor: '#ef4444',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>✕</Text>
-                        </TouchableOpacity>
+                      <View
+                        key={idx}
+                        style={{
+                          flexDirection: 'row',
+                          gap: 10,
+                          alignItems: 'center',
+                          backgroundColor: 'rgba(15, 23, 42, 0.7)',
+                          borderWidth: 1,
+                          borderColor: 'rgba(255,255,255,0.08)',
+                          borderRadius: 12,
+                          padding: 8,
+                        }}
+                      >
+                        <View style={{ position: 'relative' }}>
+                          <Image
+                            source={{ uri: imgUrl }}
+                            style={{ width: 84, height: 64, borderRadius: 10, backgroundColor: '#0f172a' }}
+                            resizeMode="cover"
+                          />
+                          {idx === 0 && (
+                            <View style={{ position: 'absolute', bottom: 4, left: 4, backgroundColor: '#10b981', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
+                              <Text style={{ color: '#020617', fontSize: 9, fontWeight: '800' }}>COVER</Text>
+                            </View>
+                          )}
+                        </View>
+                        <View style={{ flex: 1, gap: 6 }}>
+                          <TextInput
+                            style={[styles.modalInput, { marginBottom: 0, paddingVertical: 7, fontSize: 12 }]}
+                            value={(sectionForm.imageCaptions || [])[idx] || ''}
+                            onChangeText={(val) =>
+                              setSectionForm((prev) => {
+                                const caps = [...(prev.imageCaptions || [])];
+                                while (caps.length < prev.images.length) caps.push('');
+                                caps[idx] = val;
+                                return { ...prev, imageCaptions: caps };
+                              })
+                            }
+                            placeholder={`Caption for photo #${idx + 1} (optional)`}
+                            placeholderTextColor="#64748b"
+                          />
+                          <View style={{ flexDirection: 'row', gap: 6 }}>
+                            {idx > 0 && (
+                              <TouchableOpacity
+                                onPress={() =>
+                                  setSectionForm((prev) => {
+                                    const imgs = [...prev.images];
+                                    const caps = [...(prev.imageCaptions || [])];
+                                    while (caps.length < imgs.length) caps.push('');
+                                    const [movedImg] = imgs.splice(idx, 1);
+                                    const [movedCap] = caps.splice(idx, 1);
+                                    return {
+                                      ...prev,
+                                      images: [movedImg, ...imgs],
+                                      imageCaptions: [movedCap, ...caps],
+                                    };
+                                  })
+                                }
+                                style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(245, 158, 11, 0.16)' }}
+                              >
+                                <Text style={{ color: '#fbbf24', fontSize: 10, fontWeight: '700' }}>★ Make Cover</Text>
+                              </TouchableOpacity>
+                            )}
+                            <TouchableOpacity
+                              onPress={() =>
+                                setSectionForm((prev) => ({
+                                  ...prev,
+                                  images: prev.images.filter((_, i) => i !== idx),
+                                  imageCaptions: (prev.imageCaptions || []).filter((_, i) => i !== idx),
+                                }))
+                              }
+                              style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(239, 68, 68, 0.16)' }}
+                            >
+                              <Text style={{ color: '#f87171', fontSize: 10, fontWeight: '700' }}>Remove</Text>
+                            </TouchableOpacity>
+                          </View>
+                        </View>
                       </View>
                     ))}
-                  </ScrollView>
+                  </View>
                 ) : (
                   <TouchableOpacity
                     onPress={() => handlePickSectionImage('gallery')}
@@ -3276,7 +3509,7 @@ export default function ProfileScreen({
                       🖼️ Tap to pick photos from your Gallery
                     </Text>
                     <Text style={{ color: '#64748b', fontSize: 11, marginTop: 2 }}>
-                      Upload up to 6 photos for this section
+                      Upload up to 8 photos with captions for this section
                     </Text>
                   </TouchableOpacity>
                 )}

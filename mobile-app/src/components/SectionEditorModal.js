@@ -15,7 +15,8 @@ const SECTION_TYPES = [
   { id: 'experience', label: 'Experience', icon: '💼', defaultTitle: 'Work Experience' },
   { id: 'education', label: 'Education', icon: '🎓', defaultTitle: 'Education & Degrees' },
   { id: 'services', label: 'Services', icon: '🛠️', defaultTitle: 'Client Services & Offerings' },
-  { id: 'custom', label: 'Custom', icon: '📑', defaultTitle: 'About My Work' },
+  { id: 'photos', label: 'Photos', icon: '🖼️', defaultTitle: 'Photo Showcase' },
+  { id: 'about', label: 'About', icon: '📑', defaultTitle: 'About My Work' },
 ];
 
 export default function SectionEditorModal({

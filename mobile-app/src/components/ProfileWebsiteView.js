@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -11,7 +11,7 @@ import {
   Modal,
   ActivityIndicator,
 } from 'react-native';
-import { COLORS, THEME_ACCENTS } from '../theme';
+import { THEME_ACCENTS, useAppTheme } from '../theme';
 import { normalizeMediaUrl } from '../utils/media';
 
 const APPOINTMENT_CATEGORIES = [
@@ -100,6 +100,8 @@ export default function ProfileWebsiteView({
   onEditProfile,
   onShowToast,
 }) {
+  const { isLight, colors: appColors } = useAppTheme();
+  const styles = useMemo(() => createStyles(appColors, isLight), [appColors, isLight]);
   const scrollRef = useRef(null);
   const [sectionOffsets, setSectionOffsets] = useState({});
   const [menuOpen, setMenuOpen] = useState(false);
@@ -110,7 +112,11 @@ export default function ProfileWebsiteView({
     title: '',
   });
 
-  const theme = THEME_ACCENTS[profile.theme] || THEME_ACCENTS.default;
+  const baseTheme = THEME_ACCENTS[profile.theme] || THEME_ACCENTS.default;
+  const theme = useMemo(
+    () => (isLight ? { ...baseTheme, text: baseTheme.lightText || baseTheme.primary } : baseTheme),
+    [baseTheme, isLight]
+  );
   const bd = profile.businessDetails || {};
   const cd = profile.contactDetails || {};
 
@@ -405,6 +411,35 @@ export default function ProfileWebsiteView({
       );
     }
 
+    if (sec.type === 'faq' && items.length > 0) {
+      return (
+        <View>
+          {renderSectionText(text)}
+          <View style={styles.cardsStack}>
+            {items.map((faqItem, idx) => {
+              const q =
+                typeof faqItem === 'object' && faqItem !== null
+                  ? faqItem.question || faqItem.title || ''
+                  : String(faqItem);
+              const a =
+                typeof faqItem === 'object' && faqItem !== null
+                  ? faqItem.answer || faqItem.description || ''
+                  : '';
+              return (
+                <View
+                  key={idx}
+                  style={[styles.serviceCard, { borderLeftColor: theme.primary }]}
+                >
+                  <Text style={styles.serviceTitle}>{q}</Text>
+                  {Boolean(a) && <Text style={styles.serviceDesc}>{a}</Text>}
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      );
+    }
+
     if (
       items.length > 0 &&
       typeof items[0] === 'object' &&
@@ -655,7 +690,7 @@ export default function ProfileWebsiteView({
             {coverUri ? (
               <Image source={{ uri: coverUri }} style={styles.heroImage} resizeMode="cover" />
             ) : (
-              <View style={[styles.heroCoverFallback, { backgroundColor: COLORS.backgroundSecondary }]}>
+              <View style={[styles.heroCoverFallback, { backgroundColor: appColors.backgroundSecondary }]}>
                 <View style={[styles.heroFallbackGlow, { backgroundColor: theme.glow }]} />
                 <Text style={styles.heroFallbackInitials}>
                   {(profile.name || 'M').slice(0, 2).toUpperCase()}
@@ -747,6 +782,7 @@ export default function ProfileWebsiteView({
                   : sec.content?.imageUrl
                   ? [sec.content.imageUrl]
                   : [];
+              const secCaptions = Array.isArray(sec.content?.imageCaptions) ? sec.content.imageCaptions : [];
               if (!rendered && secImages.length === 0) return null;
               return (
                 <View key={sec._id || sIdx} style={styles.sectionBlock}>
@@ -763,7 +799,7 @@ export default function ProfileWebsiteView({
                           visible: true,
                           images: secImages,
                           index: 0,
-                          title: sec.title || '',
+                          title: secCaptions[0] || sec.title || '',
                         })
                       }
                     >
@@ -774,10 +810,15 @@ export default function ProfileWebsiteView({
                           height: 210,
                           borderRadius: 16,
                           marginTop: 14,
-                          backgroundColor: '#0f172a',
+                          backgroundColor: appColors.backgroundSecondary,
                         }}
                         resizeMode="cover"
                       />
+                      {Boolean(secCaptions[0]) && (
+                        <Text style={{ color: appColors.textSecondary, fontSize: 12, marginTop: 6, fontWeight: '600' }}>
+                          {secCaptions[0]}
+                        </Text>
+                      )}
                     </TouchableOpacity>
                   )}
                   {secImages.length > 1 && (
@@ -791,12 +832,13 @@ export default function ProfileWebsiteView({
                         <TouchableOpacity
                           key={iIdx}
                           activeOpacity={0.9}
+                          style={{ width: 220 }}
                           onPress={() =>
                             setLightboxState({
                               visible: true,
                               images: secImages,
                               index: iIdx,
-                              title: sec.title || '',
+                              title: secCaptions[iIdx] || sec.title || '',
                             })
                           }
                         >
@@ -806,10 +848,18 @@ export default function ProfileWebsiteView({
                               width: 220,
                               height: 165,
                               borderRadius: 14,
-                              backgroundColor: '#0f172a',
+                              backgroundColor: appColors.backgroundSecondary,
                             }}
                             resizeMode="cover"
                           />
+                          {Boolean(secCaptions[iIdx]) && (
+                            <Text
+                              style={{ color: appColors.textSecondary, fontSize: 11, marginTop: 5, fontWeight: '600' }}
+                              numberOfLines={2}
+                            >
+                              {secCaptions[iIdx]}
+                            </Text>
+                          )}
                         </TouchableOpacity>
                       ))}
                     </ScrollView>
@@ -1018,7 +1068,7 @@ export default function ProfileWebsiteView({
             value={bookName}
             onChangeText={setBookName}
             placeholder="Enter your full name"
-            placeholderTextColor={COLORS.textMuted}
+            placeholderTextColor={appColors.textMuted}
           />
 
           <Text style={styles.inputLabel}>Email Address *</Text>
@@ -1027,7 +1077,7 @@ export default function ProfileWebsiteView({
             value={bookEmail}
             onChangeText={setBookEmail}
             placeholder="you@example.com"
-            placeholderTextColor={COLORS.textMuted}
+            placeholderTextColor={appColors.textMuted}
             keyboardType="email-address"
             autoCapitalize="none"
           />
@@ -1038,7 +1088,7 @@ export default function ProfileWebsiteView({
             value={bookPhone}
             onChangeText={(t) => setBookPhone(t.replace(/\D/g, '').slice(0, 10))}
             placeholder="10-digit mobile (e.g. 9876543210)"
-            placeholderTextColor={COLORS.textMuted}
+            placeholderTextColor={appColors.textMuted}
             keyboardType="phone-pad"
             maxLength={10}
           />
@@ -1051,7 +1101,7 @@ export default function ProfileWebsiteView({
                 value={bookDate}
                 onChangeText={setBookDate}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor={COLORS.textMuted}
+                placeholderTextColor={appColors.textMuted}
               />
             </>
           )}
@@ -1068,7 +1118,7 @@ export default function ProfileWebsiteView({
                 ? 'e.g. Consultation, Quote, Demo'
                 : 'e.g. Project Inquiry, Job Opportunity'
             }
-            placeholderTextColor={COLORS.textMuted}
+            placeholderTextColor={appColors.textMuted}
           />
 
           <Text style={styles.inputLabel}>Message *</Text>
@@ -1077,7 +1127,7 @@ export default function ProfileWebsiteView({
             value={bookMessage}
             onChangeText={setBookMessage}
             placeholder={`Write your message for ${profile.name || brandName}...`}
-            placeholderTextColor={COLORS.textMuted}
+            placeholderTextColor={appColors.textMuted}
             multiline
           />
 
@@ -1528,7 +1578,8 @@ export default function ProfileWebsiteView({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS, isLight = false) =>
+  StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -1695,7 +1746,7 @@ const styles = StyleSheet.create({
   secondaryCtaBtn: {
     flex: 1,
     minWidth: 130,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: isLight ? COLORS.backgroundSecondary : 'rgba(255, 255, 255, 0.05)',
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
     borderRadius: 12,
@@ -1752,7 +1803,7 @@ const styles = StyleSheet.create({
   heroFallbackInitials: {
     fontSize: 48,
     fontWeight: '900',
-    color: 'rgba(248, 250, 252, 0.2)',
+    color: isLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(248, 250, 252, 0.2)',
     letterSpacing: 4,
   },
   floatingIdentityCard: {
@@ -1760,7 +1811,7 @@ const styles = StyleSheet.create({
     bottom: 10,
     left: 10,
     right: 10,
-    backgroundColor: 'rgba(3, 7, 18, 0.88)',
+    backgroundColor: isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(3, 7, 18, 0.88)',
     borderWidth: 1,
     borderRadius: 14,
     padding: 11,
@@ -2034,7 +2085,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   meetSecondaryBtn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: isLight ? COLORS.surfaceSolid : 'rgba(255, 255, 255, 0.06)',
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
     borderRadius: 12,
@@ -2070,7 +2121,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   galleryCaptionText: {
-    color: COLORS.text,
+    color: '#f8fafc',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -2119,7 +2170,7 @@ const styles = StyleSheet.create({
     bottom: 8,
     left: 8,
     right: 8,
-    color: COLORS.text,
+    color: '#f8fafc',
     fontSize: 11,
     fontWeight: '700',
   },
@@ -2213,7 +2264,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   inlineChatDirectText: {
-    color: '#34d399',
+    color: isLight ? '#047857' : '#34d399',
     fontSize: 13,
     fontWeight: '800',
   },
@@ -2248,7 +2299,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   trustBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: isLight ? COLORS.backgroundSecondary : 'rgba(255, 255, 255, 0.05)',
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
     borderRadius: 8,
@@ -2458,4 +2509,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.text,
   },
-});
+  });

@@ -798,7 +798,7 @@ const getMyInquiries = async (req, res, next) => {
         });
         matchedUsers.forEach((u) => {
           const uname = userIdToUsername[u._id.toString()];
-          if (uname) emailToUsername[u.email.toLowerCase()] = uname;
+          if (uname && u.email) emailToUsername[u.email.toLowerCase()] = uname;
         });
       }
     }
