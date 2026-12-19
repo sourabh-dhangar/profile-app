@@ -98,12 +98,16 @@ html[data-theme="light"] body {
 html[data-theme="light"] .bg-slate-950,
 html[data-theme="light"] .bg-slate-950\/95,
 html[data-theme="light"] .bg-slate-950\/90,
+html[data-theme="light"] .bg-slate-950\/85,
 html[data-theme="light"] .bg-slate-950\/80,
+html[data-theme="light"] .bg-slate-950\/75,
 html[data-theme="light"] .bg-slate-950\/70,
 html[data-theme="light"] .bg-slate-950\/60,
 html[data-theme="light"] .bg-slate-950\/50,
 html[data-theme="light"] .bg-slate-950\/40,
 html[data-theme="light"] .bg-slate-950\/30,
+html[data-theme="light"] .bg-zinc-950,
+html[data-theme="light"] .bg-zinc-950\/80,
 html[data-theme="light"] .bg-\[\#020617\],
 html[data-theme="light"] .bg-\[\#020617\]\/95 {
   background-color: rgba(248, 250, 252, 0.96) !important;
@@ -112,12 +116,17 @@ html[data-theme="light"] .bg-\[\#020617\]\/95 {
 html[data-theme="light"] .bg-slate-900,
 html[data-theme="light"] .bg-slate-900\/95,
 html[data-theme="light"] .bg-slate-900\/90,
+html[data-theme="light"] .bg-slate-900\/85,
 html[data-theme="light"] .bg-slate-900\/80,
+html[data-theme="light"] .bg-slate-900\/75,
 html[data-theme="light"] .bg-slate-900\/70,
 html[data-theme="light"] .bg-slate-900\/60,
+html[data-theme="light"] .bg-slate-900\/55,
 html[data-theme="light"] .bg-slate-900\/50,
 html[data-theme="light"] .bg-slate-900\/40,
-html[data-theme="light"] .bg-slate-900\/30 {
+html[data-theme="light"] .bg-slate-900\/30,
+html[data-theme="light"] .bg-zinc-900,
+html[data-theme="light"] .bg-zinc-900\/60 {
   background-color: #ffffff !important;
 }
 
@@ -139,8 +148,41 @@ html[data-theme="light"] .bg-slate-800\/90,
 html[data-theme="light"] .bg-slate-800\/80,
 html[data-theme="light"] .bg-slate-800\/60,
 html[data-theme="light"] .bg-slate-800\/50,
-html[data-theme="light"] .bg-slate-800\/40 {
+html[data-theme="light"] .bg-slate-800\/40,
+html[data-theme="light"] .bg-slate-850 {
   background-color: #f1f5f9 !important;
+}
+
+/* Light-mode dark gradient stop overrides */
+html[data-theme="light"] .from-slate-950,
+html[data-theme="light"] .from-slate-900,
+html[data-theme="light"] .from-slate-900\/90,
+html[data-theme="light"] .from-slate-900\/40,
+html[data-theme="light"] .from-slate-850,
+html[data-theme="light"] .from-slate-800,
+html[data-theme="light"] .from-zinc-950,
+html[data-theme="light"] .from-emerald-950\/60 {
+  --tw-gradient-from: #f8fafc var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(248 250 252 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+html[data-theme="light"] .via-slate-950,
+html[data-theme="light"] .via-slate-900,
+html[data-theme="light"] .via-slate-850,
+html[data-theme="light"] .via-slate-800 {
+  --tw-gradient-stops: var(--tw-gradient-from), #ffffff var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+}
+
+html[data-theme="light"] .to-slate-950,
+html[data-theme="light"] .to-slate-950\/90,
+html[data-theme="light"] .to-slate-950\/95,
+html[data-theme="light"] .to-slate-900,
+html[data-theme="light"] .to-slate-900\/60,
+html[data-theme="light"] .to-slate-850,
+html[data-theme="light"] .to-slate-850\/80,
+html[data-theme="light"] .to-black {
+  --tw-gradient-to: #f1f5f9 var(--tw-gradient-to-position) !important;
 }
 
 html[data-theme="light"] .glass-panel {
@@ -156,55 +198,100 @@ html[data-theme="light"] .glass-card {
 }
 
 html[data-theme="light"] .border-slate-800,
+html[data-theme="light"] .border-slate-800\/90,
 html[data-theme="light"] .border-slate-800\/80,
 html[data-theme="light"] .border-slate-800\/70,
+html[data-theme="light"] .border-slate-800\/60,
 html[data-theme="light"] .border-slate-700,
-html[data-theme="light"] .border-slate-700\/80 {
+html[data-theme="light"] .border-slate-700\/80,
+html[data-theme="light"] .border-slate-700\/60,
+html[data-theme="light"] .border-zinc-800 {
   border-color: #e2e8f0 !important;
 }
 
 html[data-theme="light"] .text-white:not(:where(.keep-light-text, .bg-rose-600, .bg-emerald-600)),
 html[data-theme="light"] .text-slate-100,
-html[data-theme="light"] .text-slate-200 {
+html[data-theme="light"] .text-slate-200,
+html[data-theme="light"] .text-zinc-100 {
   color: #0f172a !important;
 }
 
-html[data-theme="light"] .text-slate-300 {
+html[data-theme="light"] .text-slate-300,
+html[data-theme="light"] .text-zinc-300 {
   color: #334155 !important;
 }
 
-html[data-theme="light"] .text-slate-400 {
+html[data-theme="light"] .text-slate-400,
+html[data-theme="light"] .text-zinc-400 {
   color: #475569 !important;
 }
 
+html[data-theme="light"] .text-amber-200,
 html[data-theme="light"] .text-amber-300,
 html[data-theme="light"] .text-amber-400 {
   color: #b45309 !important;
 }
 
+html[data-theme="light"] .text-emerald-200,
 html[data-theme="light"] .text-emerald-300,
 html[data-theme="light"] .text-emerald-400 {
   color: #047857 !important;
 }
 
+html[data-theme="light"] .text-teal-200,
 html[data-theme="light"] .text-teal-300,
 html[data-theme="light"] .text-teal-400 {
   color: #0f766e !important;
 }
 
-/* Preserve dark media stages (e.g. Reels 9:16 player & Dashboard phone chassis) in Light Mode */
-html[data-theme="light"] .keep-dark-stage {
-  background-color: #000000 !important;
+html[data-theme="light"] .text-cyan-300,
+html[data-theme="light"] .text-cyan-400 {
+  color: #0e7490 !important;
+}
+
+/* Preserve white/light text on dark image/video scrims */
+html[data-theme="light"] .from-black\/85 .text-white,
+html[data-theme="light"] .from-black\/80 .text-white,
+html[data-theme="light"] .bg-black\/90 .text-white,
+html[data-theme="light"] .bg-black\/85 .text-white,
+html[data-theme="light"] .bg-black\/80 .text-white,
+html[data-theme="light"] .bg-black\/60 .text-white,
+html[data-theme="light"] .bg-black\/50 .text-white {
   color: #ffffff !important;
 }
 
+/* Preserve dark media stages (e.g. Reels 9:16 player & phone chassis mockups) in Light Mode */
+html[data-theme="light"] .keep-dark-stage {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #334155 !important;
+}
+
+html[data-theme="light"] .keep-dark-stage .from-slate-850,
+html[data-theme="light"] .keep-dark-stage .from-slate-900 {
+  --tw-gradient-from: #0f172a var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(15 23 42 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+html[data-theme="light"] .keep-dark-stage .via-slate-900 {
+  --tw-gradient-stops: var(--tw-gradient-from), #0f172a var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+}
+
+html[data-theme="light"] .keep-dark-stage .to-slate-950,
+html[data-theme="light"] .keep-dark-stage .to-slate-850 {
+  --tw-gradient-to: #020617 var(--tw-gradient-to-position) !important;
+}
+
 html[data-theme="light"] .keep-dark-stage .bg-slate-950,
-html[data-theme="light"] .keep-dark-stage .bg-slate-950\/95 {
+html[data-theme="light"] .keep-dark-stage .bg-slate-950\/95,
+html[data-theme="light"] .keep-dark-stage .bg-slate-950\/70 {
   background-color: #020617 !important;
 }
 
 html[data-theme="light"] .keep-dark-stage .bg-slate-900,
 html[data-theme="light"] .keep-dark-stage .bg-slate-900\/95,
+html[data-theme="light"] .keep-dark-stage .bg-slate-900\/90,
 html[data-theme="light"] .keep-dark-stage .bg-slate-900\/80 {
   background-color: rgba(15, 23, 42, 0.92) !important;
 }
@@ -218,6 +305,7 @@ html[data-theme="light"] .keep-dark-stage .bg-slate-800\/60 {
 
 html[data-theme="light"] .keep-dark-stage .border-slate-800,
 html[data-theme="light"] .keep-dark-stage .border-slate-700,
+html[data-theme="light"] .keep-dark-stage .border-slate-700\/80,
 html[data-theme="light"] .keep-dark-stage .border-slate-700\/60 {
   border-color: #334155 !important;
 }
@@ -245,6 +333,12 @@ html[data-theme="light"] .keep-dark-stage .text-amber-400 {
 html[data-theme="light"] .keep-dark-stage .text-emerald-300,
 html[data-theme="light"] .keep-dark-stage .text-emerald-400 {
   color: #34d399 !important;
+}
+
+html[data-theme="light"] .keep-dark-stage .text-teal-300,
+html[data-theme="light"] .keep-dark-stage .text-cyan-300,
+html[data-theme="light"] .keep-dark-stage .text-cyan-400 {
+  color: #5eead4 !important;
 }
 
 html[data-theme="light"] ::-webkit-scrollbar-track {

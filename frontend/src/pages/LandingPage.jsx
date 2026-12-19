@@ -55,8 +55,10 @@ import {
   FileCheck2
 } from 'lucide-react';
 import { getProfileAvatar } from '../utils/avatar';
+import { useTheme } from '../context/ThemeContext';
 
 const LandingPage = () => {
+  const { isLight } = useTheme();
   const [searchUsername, setSearchUsername] = useState('');
   const [activeTab, setActiveTab] = useState('freelancers');
   const [openFaq, setOpenFaq] = useState(null);
@@ -531,7 +533,7 @@ const LandingPage = () => {
             </div>
 
             {/* Mobile Device Frame */}
-            <div className="w-full max-w-[340px] rounded-[38px] bg-slate-900 border-4 border-slate-700/80 shadow-2xl shadow-emerald-500/20 p-3.5 text-left relative overflow-hidden ring-1 ring-white/10">
+            <div className="keep-dark-stage w-full max-w-[340px] rounded-[38px] bg-slate-900 border-4 border-slate-700/80 shadow-2xl shadow-emerald-500/20 p-3.5 text-left relative overflow-hidden ring-1 ring-white/10">
               {/* Speaker Notch */}
               <div className="w-24 h-4 bg-slate-950 rounded-full mx-auto mb-3 flex items-center justify-center">
                 <div className="w-3 h-3 rounded-full bg-slate-800" />
@@ -630,8 +632,14 @@ const LandingPage = () => {
           2. DEDICATED SHOWCASE: EXPO MOBILE APP DOWNLOAD HUB
           =================================================== */}
       <section id="download-app" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative rounded-3xl overflow-hidden p-6 sm:p-12 bg-gradient-to-br from-slate-900 via-slate-850 to-slate-900 border-2 border-emerald-500/40 shadow-2xl shadow-emerald-500/10">
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-cyan-500/15 blur-3xl" />
+        <div
+          className={`relative rounded-3xl overflow-hidden p-6 sm:p-12 border-2 shadow-2xl ${
+            isLight
+              ? 'bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/90 border-emerald-200 shadow-emerald-500/10'
+              : 'bg-gradient-to-br from-slate-900 via-slate-850 to-slate-900 border-emerald-500/40 shadow-emerald-500/10'
+          }`}
+        >
+          <div className={`pointer-events-none absolute inset-0 blur-3xl ${isLight ? 'bg-gradient-to-r from-emerald-500/5 via-teal-500/5 to-cyan-500/5' : 'bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-cyan-500/15'}`} />
 
           <div className="relative z-10 space-y-10">
             {/* Header Badge & Title */}
@@ -1157,8 +1165,14 @@ const LandingPage = () => {
           8. BOTTOM HIGH-IMPACT CTA BANNER
           =================================================== */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative rounded-3xl overflow-hidden p-8 sm:p-14 text-center bg-gradient-to-br from-slate-900 via-slate-850 to-slate-900 border border-emerald-500/30 shadow-2xl">
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-cyan-500/15 blur-2xl" />
+        <div
+          className={`relative rounded-3xl overflow-hidden p-8 sm:p-14 text-center border shadow-2xl ${
+            isLight
+              ? 'bg-gradient-to-br from-emerald-50 via-white to-teal-50 border-emerald-200'
+              : 'bg-gradient-to-br from-slate-900 via-slate-850 to-slate-900 border-emerald-500/30'
+          }`}
+        >
+          <div className={`pointer-events-none absolute inset-0 blur-2xl ${isLight ? 'bg-gradient-to-r from-emerald-500/5 via-teal-500/5 to-cyan-500/5' : 'bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-cyan-500/15'}`} />
 
           <div className="relative z-10 max-w-2xl mx-auto space-y-6">
             <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">

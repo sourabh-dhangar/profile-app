@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import { getProfileAvatar } from '../utils/avatar';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import BoostReelModal from '../components/BoostReelModal';
 import { PLAY_STORE_URL } from '../config/appLinks';
 import {
@@ -58,6 +59,7 @@ const PublicProfilePage = () => {
   const { username } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { isLight, toggleTheme } = useTheme();
   const [boostModalReel, setBoostModalReel] = useState(null);
   const [profile, setProfile] = useState(null);
   const [sections, setSections] = useState([]);
@@ -66,7 +68,7 @@ const PublicProfilePage = () => {
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('overview'); // overview | reels
   const [activeSection, setActiveSection] = useState('site-hero');
-  const [previewLightMode, setPreviewLightMode] = useState(false);
+  const [previewLightMode, setPreviewLightMode] = useState(isLight);
   const [lightboxImage, setLightboxImage] = useState(null);
   const [contactForm, setContactForm] = useState({
     senderName: '',
@@ -258,6 +260,10 @@ const PublicProfilePage = () => {
   };
 
   useEffect(() => {
+    setPreviewLightMode(isLight);
+  }, [isLight]);
+
+  useEffect(() => {
     if (!profile || activeTab !== 'overview') return;
     const sectionIds = ['site-hero', 'site-about', 'site-services', 'site-sections', 'site-reviews', 'site-contact'];
     const observer = new IntersectionObserver(
@@ -367,7 +373,9 @@ const PublicProfilePage = () => {
         onShare={handleShare}
         onTrackClick={handleTrackClick}
         isLightMode={previewLightMode}
-        onToggleLightMode={() => setPreviewLightMode((prev) => !prev)}
+        onToggleLightMode={() => {
+          toggleTheme();
+        }}
       />
 
       <ProfileHero
@@ -428,12 +436,12 @@ const PublicProfilePage = () => {
                     </span>
                   )}
                   {profile.subCategory && (
-                    <span className="px-3.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 text-xs font-semibold">
+                    <span className={`px-3.5 py-1.5 rounded-xl border text-xs font-semibold ${currentTheme.pillBg}`}>
                       {profile.subCategory}
                     </span>
                   )}
                   {profile.profileType && (
-                    <span className="px-3.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-xs font-semibold">
+                    <span className={`px-3.5 py-1.5 rounded-xl border text-xs font-semibold ${currentTheme.pillBg}`}>
                       {profile.profileType}
                     </span>
                   )}
@@ -618,7 +626,7 @@ const PublicProfilePage = () => {
                                 >
                                   <div className="space-y-2">
                                     <div className="flex items-start justify-between gap-2">
-                                      <span className="text-sm sm:text-base font-bold text-white group-hover:text-emerald-300 transition-colors">
+                                      <span className={`text-sm sm:text-base font-bold group-hover:text-emerald-400 transition-colors ${currentTheme.heading}`}>
                                         {label}
                                       </span>
                                       {price && (
@@ -945,13 +953,13 @@ const PublicProfilePage = () => {
             id="site-reviews"
             className={`p-6 sm:p-10 rounded-3xl border backdrop-blur-xl space-y-6 ${currentTheme.card}`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
+            <div className={`flex flex-wrap items-center justify-between gap-4 border-b ${currentTheme.divider} pb-5`}>
               <div className="space-y-1">
                 <p className={`text-[11px] font-bold uppercase tracking-widest ${currentTheme.accentText}`}>
                   Client Trust & Feedback
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="text-2xl sm:text-3xl font-black text-white">
+                  <h2 className={`text-2xl sm:text-3xl font-black ${currentTheme.heading}`}>
                     Reviews & Testimonials
                   </h2>
                   {avgRating && (
@@ -963,7 +971,7 @@ const PublicProfilePage = () => {
               </div>
               <button
                 onClick={() => setReviewModal(true)}
-                className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-emerald-400 text-xs font-bold border border-emerald-500/30 transition-all"
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold border transition-all ${currentTheme.pillBg}`}
               >
                 + Write a Review
               </button>
@@ -986,7 +994,7 @@ const PublicProfilePage = () => {
                 {testimonials.map((t, idx) => (
                   <div
                     key={t._id || idx}
-                    className="p-5 sm:p-6 rounded-2xl ${currentTheme.subCard} border space-y-3"
+                    className={`p-5 sm:p-6 rounded-2xl ${currentTheme.subCard} border space-y-3`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
@@ -1032,7 +1040,7 @@ const PublicProfilePage = () => {
                     <a
                       href={`tel:${profile.contactDetails.phone}`}
                       onClick={() => handleTrackClick('Phone Call', `tel:${profile.contactDetails.phone}`)}
-                      className="p-4 rounded-2xl ${currentTheme.subCard} border hover:border-emerald-500/40 flex items-center space-x-3 transition-all"
+                      className={`p-4 rounded-2xl ${currentTheme.subCard} border hover:border-emerald-500/40 flex items-center space-x-3 transition-all`}
                     >
                       <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
                       <div className="min-w-0">
@@ -1048,12 +1056,12 @@ const PublicProfilePage = () => {
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => handleTrackClick('WhatsApp Message', 'https://wa.me')}
-                      className="p-4 rounded-2xl ${currentTheme.subCard} border hover:border-emerald-500/40 flex items-center space-x-3 transition-all"
+                      className={`p-4 rounded-2xl ${currentTheme.subCard} border hover:border-emerald-500/40 flex items-center space-x-3 transition-all`}
                     >
                       <MessageSquare className="w-4 h-4 text-emerald-400 shrink-0" />
                       <div className="min-w-0">
                         <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">WhatsApp</p>
-                        <p className="text-emerald-300 font-semibold truncate">
+                        <p className={`${currentTheme.accentText} font-semibold truncate`}>
                           {profile.contactDetails?.whatsapp || profile.businessDetails?.whatsappNumber}
                         </p>
                       </div>
@@ -1064,7 +1072,7 @@ const PublicProfilePage = () => {
                     <a
                       href={`mailto:${profile.contactDetails.email}`}
                       onClick={() => handleTrackClick('Send Email', `mailto:${profile.contactDetails.email}`)}
-                      className="p-4 rounded-2xl ${currentTheme.subCard} border hover:border-cyan-500/40 flex items-center space-x-3 transition-all"
+                      className={`p-4 rounded-2xl ${currentTheme.subCard} border hover:border-cyan-500/40 flex items-center space-x-3 transition-all`}
                     >
                       <Mail className="w-4 h-4 text-cyan-400 shrink-0" />
                       <div className="min-w-0">
@@ -1097,7 +1105,7 @@ const PublicProfilePage = () => {
                           href={link.url.startsWith('http') ? link.url : `https://${link.url}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-4 py-2 rounded-xl ${currentTheme.pillBg} border text-xs font-bold flex items-center space-x-2 transition-all hover:scale-105"
+                          className={`px-4 py-2 rounded-xl ${currentTheme.pillBg} border text-xs font-bold flex items-center space-x-2 transition-all hover:scale-105`}
                           onClick={() => handleTrackClick(link.platform, link.url)}
                         >
                           {getSocialIcon(link.platform)}
@@ -1755,7 +1763,7 @@ const PublicProfilePage = () => {
       </div>
 
       {/* Sticky Mobile Action Rail */}
-      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-2xl border-t border-slate-800/80 px-4 py-3 shadow-[0_-10px_25px_rgba(0,0,0,0.7)] flex items-center justify-between gap-2 print-hide">
+      <div className={`sm:hidden fixed bottom-0 left-0 right-0 z-40 backdrop-blur-2xl border-t px-4 py-3 shadow-[0_-10px_25px_rgba(0,0,0,0.25)] flex items-center justify-between gap-2 print-hide ${currentTheme.headerBg}`}>
         {/* Direct Chat CTA */}
         <Link
           to={`/messages/${profile.username}`}
