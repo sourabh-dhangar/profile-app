@@ -7,6 +7,11 @@ import { useTheme } from '../context/ThemeContext';
 import BoostReelModal from '../components/BoostReelModal';
 import { PLAY_STORE_URL } from '../config/appLinks';
 import {
+  isAndroidBrowser as checkAndroidBrowser,
+  buildAndroidIntentUrl,
+  attemptAndroidAppRedirect,
+} from '../utils/appRedirect';
+import {
   Sparkles,
   MapPin,
   Mail,
@@ -43,6 +48,7 @@ import {
   Menu,
   Send,
   Rocket,
+  Smartphone,
 } from 'lucide-react';
 import InquiryModal from '../components/InquiryModal';
 import BookingModal from '../components/BookingModal';
@@ -198,6 +204,8 @@ const PublicProfilePage = () => {
   };
 
   useEffect(() => {
+    if (!username) return;
+    attemptAndroidAppRedirect(`p/${encodeURIComponent(username)}`, `profile_${username.toLowerCase()}`);
     fetchPublicProfile();
   }, [username]);
 
@@ -324,10 +332,10 @@ const PublicProfilePage = () => {
     .filter((f) => f && f.label && f.value)
     .map((f) => ({ icon: f.icon || '✨', label: f.label, value: f.value }));
   const allDomainSpecs = [...filledDomainSpecs, ...filledCustomSpecs];
-  const isAndroidBrowser = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+  const isAndroidBrowser = checkAndroidBrowser();
   const playStoreUrl = PLAY_STORE_URL;
   const openInAppUrl = isAndroidBrowser
-    ? `intent://p/${encodeURIComponent(profile.username)}#Intent;scheme=myprofile;package=com.sourabh.myprofile;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`
+    ? buildAndroidIntentUrl(`p/${encodeURIComponent(profile.username)}`, playStoreUrl)
     : playStoreUrl;
 
   const serviceItems = sections
@@ -356,6 +364,22 @@ const PublicProfilePage = () => {
 
   return (
     <div className={`min-h-screen ${currentTheme.pageBg} flex flex-col profile-page-content transition-colors duration-200`}>
+      {isAndroidBrowser && (
+        <div className="bg-emerald-500/15 border-b border-emerald-500/30 px-4 py-2 flex items-center justify-between gap-3 print-hide">
+          <div className="flex items-center space-x-2 min-w-0">
+            <Smartphone className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="text-xs font-semibold text-emerald-200 truncate">
+              View @{profile.username} in ProfileGO App
+            </span>
+          </div>
+          <a
+            href={openInAppUrl}
+            className="shrink-0 px-3 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-sm"
+          >
+            Open App
+          </a>
+        </div>
+      )}
       <ProfileHeader
         profile={profile}
         brandDisplayName={brandDisplayName}

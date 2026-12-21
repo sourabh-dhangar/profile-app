@@ -201,10 +201,11 @@ export default function ReelsScreen({
   const videoRef = useRef(null);
 
   React.useEffect(() => {
-    if (!initialReelId || !reels || reels.length === 0) return;
+    if (loading || !initialReelId || !reels || reels.length === 0) return;
     const targetIdx = reels.findIndex((r) => String(r._id || r.id) === String(initialReelId));
     if (targetIdx >= 0) {
       setCurrentIndex(targetIdx);
+      setIsPlaying(true);
       setTimeout(() => {
         try {
           flatListRef.current?.scrollToIndex({ index: targetIdx, animated: false });
@@ -212,7 +213,7 @@ export default function ReelsScreen({
       }, 150);
       onConsumeInitialReelId?.();
     }
-  }, [initialReelId, reels]);
+  }, [initialReelId, reels, loading]);
 
   const activeIndex = currentIndex >= 0 && currentIndex < reels.length ? currentIndex : 0;
   const isPhotoReel = Boolean(

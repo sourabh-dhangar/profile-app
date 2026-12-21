@@ -289,6 +289,9 @@ function MainApp() {
   const [loadingAdmin, setLoadingAdmin] = useState(false);
 
   const activeDeepLinkRef = useRef(false);
+  const desiredProfileUsernameRef = useRef(null);
+  const deepLinkReelIdRef = useRef(null);
+  const deepLinkReelObjRef = useRef(null);
   const expiredHandledRef = useRef(false);
 
   const handleExpiredSession = async () => {
@@ -404,13 +407,15 @@ function MainApp() {
 
     if (activeTab === 'profile' && isAuth) {
       const effectiveToken = authToken || currentUser?.token;
-      if (effectiveToken && profileUsername === currentUser?.profile?.username) {
+      if (effectiveToken && profileUsername === currentUser?.profile?.username && !activeDeepLinkRef.current) {
         loadMyProfile(effectiveToken);
-      } else if (profileUsername) {
+      } else if (profileUsername && !activeDeepLinkRef.current) {
         loadProfile(profileUsername);
         if (effectiveToken) {
           loadNotifications(effectiveToken);
         }
+      } else if (effectiveToken) {
+        loadNotifications(effectiveToken);
       }
     } else if (activeTab === 'reels') {
       loadReels();
@@ -488,25 +493,33 @@ function MainApp() {
         }
 
         if (queryReelId || (firstSeg === 'r' && pathParts[1])) {
-          const targetId = queryReelId || pathParts[1];
+          const targetId = String(queryReelId || pathParts[1]).trim();
+          if (!targetId) return;
           activeDeepLinkRef.current = true;
-          try {
-            const res = await fetchReelByIdApi(targetId);
-            if (res?.success && res.data?.reel) {
-              setReels((prev) => {
-                const exists = prev.some((r) => String(r._id || r.id) === String(targetId));
-                return exists ? prev : [res.data.reel, ...prev];
-              });
-            }
-          } catch (e) {}
+          deepLinkReelIdRef.current = targetId;
+          setReelsFeedTab('forYou');
           setDeepLinkReelId(targetId);
           setActiveTab('reels');
+          try {
+            const res = await fetchReelByIdApi(targetId);
+            if (res?.success && res.data?.reel && deepLinkReelIdRef.current === targetId) {
+              const targetReel = res.data.reel;
+              deepLinkReelObjRef.current = targetReel;
+              setReels((prev) => {
+                const rest = (prev || []).filter((r) => String(r._id || r.id) !== String(targetId));
+                return [targetReel, ...rest];
+              });
+              setDeepLinkReelId(targetId);
+            }
+          } catch (e) {}
           return;
         }
 
         if (firstSeg === 'p' && pathParts[1]) {
-          const targetUsername = decodeURIComponent(pathParts[1]).toLowerCase();
+          const targetUsername = decodeURIComponent(pathParts[1]).trim().toLowerCase();
+          if (!targetUsername) return;
           activeDeepLinkRef.current = true;
+          desiredProfileUsernameRef.current = targetUsername;
           setProfileUsername(targetUsername);
           setActiveTab('profile');
           loadProfile(targetUsername);
@@ -538,8 +551,10 @@ function MainApp() {
         }
 
         if (pathParts.length === 1 && firstSeg && !reservedRootPaths.has(firstSeg)) {
-          const targetUsername = decodeURIComponent(firstSeg).toLowerCase();
+          const targetUsername = decodeURIComponent(firstSeg).trim().toLowerCase();
+          if (!targetUsername) return;
           activeDeepLinkRef.current = true;
+          desiredProfileUsernameRef.current = targetUsername;
           setProfileUsername(targetUsername);
           setActiveTab('profile');
           loadProfile(targetUsername);
@@ -774,7 +789,10 @@ function MainApp() {
           followingCount: res.data.profile?.followingCount || 0,
           testimonials: res.data.profile?.testimonials || [],
         };
-        if (!activeDeepLinkRef.current) {
+        const shouldApplyOwnProfile =
+          !desiredProfileUsernameRef.current ||
+          desiredProfileUsernameRef.current === safeProfile.username;
+        if (shouldApplyOwnProfile) {
           setProfileData({
             ...res.data,
             profile: safeProfile,
@@ -809,6 +827,9 @@ function MainApp() {
     setLoadingProfile(true);
     try {
       const res = await fetchPublicProfile(username);
+      if (desiredProfileUsernameRef.current && desiredProfileUsernameRef.current !== username) {
+        return;
+      }
       if (res.success) {
         setProfileData(res.data);
         trackProfileView(username);
@@ -864,11 +885,9 @@ function MainApp() {
         }
       } else {
         const res = await fetchReels(1, 50, tag, search);
-        if (res.success && res.data?.reels?.length > 0) {
-          setReels(res.data.reels);
-        } else {
-          // Fallback high-aesthetic demo reels
-          setReels([
+        let nextReels = res.success && res.data?.reels?.length > 0
+          ? res.data.reels
+          : [
             {
               _id: 'reel-demo-1',
               caption: 'Speedrunning mobile UI/UX engineering with dark glassmorphism & fluid animations 🚀',
@@ -911,8 +930,23 @@ function MainApp() {
                   'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400',
               },
             },
-          ]);
+          ];
+
+        const targetId = deepLinkReelIdRef.current;
+        if (targetId && !tag && !search) {
+          const matchInFeed = nextReels.find((r) => String(r._id || r.id) === String(targetId));
+          const pinnedReel = matchInFeed || (
+            deepLinkReelObjRef.current && String(deepLinkReelObjRef.current._id || deepLinkReelObjRef.current.id) === String(targetId)
+              ? deepLinkReelObjRef.current
+              : null
+          );
+          if (pinnedReel) {
+            const rest = nextReels.filter((r) => String(r._id || r.id) !== String(targetId));
+            nextReels = [pinnedReel, ...rest];
+            setDeepLinkReelId(targetId);
+          }
         }
+        setReels(nextReels);
       }
     } catch (e) {
       console.log('Reels error:', e.message);
@@ -943,6 +977,10 @@ function MainApp() {
   };
 
   const handleSwitchReelsFeedTab = (tab, tag = '', search = '') => {
+    if (tab !== 'forYou' || tag || search) {
+      deepLinkReelIdRef.current = null;
+      deepLinkReelObjRef.current = null;
+    }
     setReelsFeedTab(tab);
     loadReels(tab, tag, search);
   };
@@ -1083,8 +1121,10 @@ function MainApp() {
   const handleAuthSuccess = async (authData) => {
     if (!authData) return;
     expiredHandledRef.current = false;
+    activeDeepLinkRef.current = false;
     const token = authData.token;
     const profile = authData.profile;
+    desiredProfileUsernameRef.current = profile?.username || null;
     const user = authData.user;
     const loggedUser = { token, user, profile };
 
@@ -1652,6 +1692,8 @@ function MainApp() {
   };
 
   const handleSelectCreator = (username) => {
+    activeDeepLinkRef.current = false;
+    desiredProfileUsernameRef.current = username;
     setProfileUsername(username);
     loadProfile(username);
     setActiveTab('profile');
@@ -1669,6 +1711,12 @@ function MainApp() {
       );
       setActiveTab('login');
       return;
+    }
+    if (tabId === 'profile' && isAuth && currentUser?.profile?.username && activeTab !== 'profile') {
+      activeDeepLinkRef.current = false;
+      desiredProfileUsernameRef.current = currentUser.profile.username;
+      setProfileUsername(currentUser.profile.username);
+      loadMyProfile(authToken || currentUser?.token);
     }
     setActiveTab(tabId);
   };
@@ -2014,6 +2062,8 @@ function MainApp() {
             onLogoPress={() => {
               const isAuth = Boolean(authToken || currentUser?.token);
               if (isAuth && currentUser?.profile?.username) {
+                activeDeepLinkRef.current = false;
+                desiredProfileUsernameRef.current = currentUser.profile.username;
                 setProfileUsername(currentUser.profile.username);
                 loadMyProfile(currentUser.token);
                 setActiveTab('profile');
@@ -2027,12 +2077,12 @@ function MainApp() {
 
         {/* Main Screen Body */}
         <View style={styles.bodyContainer}>
-          {isRestoringSession && activeTab !== 'reels' ? (
+          {isRestoringSession && activeTab !== 'reels' && !(activeTab === 'profile' && Boolean(profileUsername)) ? (
             <View style={styles.centerLoadingContainer}>
               <ActivityIndicator size="large" color={COLORS.primary} />
               <Text style={styles.restoringSessionText}>Syncing Digital Identity...</Text>
             </View>
-          ) : (!authToken && !currentUser?.token && activeTab !== 'login' && activeTab !== 'discover' && activeTab !== 'reels') ? (
+          ) : (!authToken && !currentUser?.token && activeTab !== 'login' && activeTab !== 'discover' && activeTab !== 'reels' && !(activeTab === 'profile' && Boolean(profileUsername))) ? (
             <LoginScreen
               authToken={authToken}
               currentUser={currentUser}
@@ -2093,6 +2143,8 @@ function MainApp() {
                   onLogout={handleLogout}
                   onBackToMyProfile={() => {
                     if (currentUser?.profile?.username) {
+                      activeDeepLinkRef.current = false;
+                      desiredProfileUsernameRef.current = currentUser.profile.username;
                       setProfileUsername(currentUser.profile.username);
                       loadMyProfile(currentUser.token);
                       showToast('Returned to Your Profile', 'info');
@@ -2133,7 +2185,10 @@ function MainApp() {
                   onCreateReel={handleCreateReel}
                   isAdmin={Boolean(currentUser?.user?.role === 'admin' || currentUser?.role === 'admin')}
                   initialReelId={deepLinkReelId}
-                  onConsumeInitialReelId={() => setDeepLinkReelId(null)}
+                  onConsumeInitialReelId={() => {
+                    setDeepLinkReelId(null);
+                    deepLinkReelIdRef.current = null;
+                  }}
                   userCoins={currentUser?.user?.coins ?? walletData?.coins ?? 25}
                   onOpenWallet={handleOpenWallet}
                   onRequestBoost={handleRequestBoost}
@@ -2223,6 +2278,7 @@ function MainApp() {
                   referralCount={currentUser?.user?.referralCount ?? walletData?.referralCount ?? 0}
                   onOpenWallet={handleOpenWallet}
                   onOpenBoostedPost={(reelId) => {
+                    deepLinkReelIdRef.current = reelId;
                     setDeepLinkReelId(reelId);
                     setActiveTab('reels');
                   }}
@@ -2257,6 +2313,7 @@ function MainApp() {
           loading={loadingWallet}
           onRefresh={() => loadWallet()}
           onOpenBoostedPost={(reelId) => {
+            deepLinkReelIdRef.current = reelId;
             setDeepLinkReelId(reelId);
             setActiveTab('reels');
           }}

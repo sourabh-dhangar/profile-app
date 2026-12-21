@@ -3,7 +3,7 @@
     "name": "ProfileGO",
     "slug": "myprofile",
     "scheme": "myprofile",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "com.sourabh.myprofile",
-      "versionCode": 10,
+      "versionCode": 11,
       "edgeToEdgeEnabled": true,
       "intentFilters": [
         {

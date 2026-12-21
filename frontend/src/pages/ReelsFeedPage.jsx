@@ -3,6 +3,11 @@ import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import api from '../api/client';
 import { PLAY_STORE_URL } from '../config/appLinks';
 import {
+  isAndroidBrowser as checkAndroidBrowser,
+  buildAndroidIntentUrl,
+  attemptAndroidAppRedirect,
+} from '../utils/appRedirect';
+import {
   Heart,
   Eye,
   Share2,
@@ -23,6 +28,7 @@ import {
   X,
   Rocket,
   Coins,
+  Smartphone,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
@@ -57,6 +63,9 @@ const ReelsFeedPage = () => {
   const toast = useToast();
 
   useEffect(() => {
+    const appPath = targetReelId ? `r/${encodeURIComponent(targetReelId)}` : 'reels';
+    const dedupeKey = targetReelId ? `reel_${targetReelId}` : 'reels_feed';
+    attemptAndroidAppRedirect(appPath, dedupeKey);
     fetchReelsFeed();
   }, [targetReelId]);
 
@@ -247,10 +256,17 @@ const ReelsFeedPage = () => {
   };
 
   const currentReel = reels[currentIndex];
-  const isAndroidBrowser = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+  const isAndroidBrowser = checkAndroidBrowser();
   const playStoreUrl = PLAY_STORE_URL;
-  const openReelInAppUrl = isAndroidBrowser && currentReel?._id
-    ? `intent://r/${encodeURIComponent(currentReel._id)}#Intent;scheme=myprofile;package=com.sourabh.myprofile;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`
+  const openReelInAppUrl = isAndroidBrowser
+    ? buildAndroidIntentUrl(
+        currentReel?._id
+          ? `r/${encodeURIComponent(currentReel._id)}`
+          : targetReelId
+          ? `r/${encodeURIComponent(targetReelId)}`
+          : 'reels',
+        playStoreUrl
+      )
     : playStoreUrl;
   const currentAuthorUserId = currentReel?.profileId?.userId?._id || currentReel?.profileId?.userId;
 
@@ -339,6 +355,22 @@ const ReelsFeedPage = () => {
 
   return (
     <div className="min-h-[85vh] flex flex-col items-center justify-center px-4 py-4 select-none">
+      {isAndroidBrowser && (
+        <div className="w-full max-w-[370px] mb-3 px-3.5 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-between gap-2">
+          <div className="flex items-center space-x-2 min-w-0">
+            <Smartphone className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="text-xs font-semibold text-emerald-200 truncate">
+              Watch this reel in ProfileGO App
+            </span>
+          </div>
+          <a
+            href={openReelInAppUrl}
+            className="shrink-0 px-3 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-sm"
+          >
+            Open App
+          </a>
+        </div>
+      )}
       {/* Header bar: Keyboard hints & Upload Reel CTA */}
       <div className="flex items-center justify-between w-full max-w-[370px] mb-3">
         <div className="hidden md:flex items-center space-x-2 text-[11px] text-slate-500 font-mono">
