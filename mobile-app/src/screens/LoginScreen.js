@@ -850,8 +850,8 @@ export default function LoginScreen({
                     style={styles.walletShareBtn}
                     onPress={async () => {
                       const link = referralLink || (userReferralCode
-                        ? `https://myprofile-official-web.vercel.app/login?ref=${encodeURIComponent(userReferralCode)}`
-                        : 'https://myprofile-official-web.vercel.app/login');
+                        ? `https://myprofile-official-web.vercel.app/ref/${encodeURIComponent(userReferralCode)}`
+                        : 'https://myprofile-official-web.vercel.app/download');
                       try {
                         await Share.share({
                           message: `Join ProfileGO & get 25 free coins! Use my referral code ${userReferralCode} when signing up: ${link}`,

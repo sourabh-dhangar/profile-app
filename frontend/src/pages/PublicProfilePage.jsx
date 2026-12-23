@@ -5,11 +5,12 @@ import { getProfileAvatar } from '../utils/avatar';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import BoostReelModal from '../components/BoostReelModal';
-import { PLAY_STORE_URL } from '../config/appLinks';
+import AppInstallPrompt from '../components/AppInstallPrompt';
 import {
   isAndroidBrowser as checkAndroidBrowser,
-  buildAndroidIntentUrl,
   attemptAndroidAppRedirect,
+  hasInstallFallbackParam,
+  clearInstallFallbackParam,
 } from '../utils/appRedirect';
 import {
   Sparkles,
@@ -187,10 +188,12 @@ const PublicProfilePage = () => {
     }
   };
 
+  const [showInstallModal, setShowInstallModal] = useState(() => hasInstallFallbackParam());
+
   const handleShareReel = (reel) => {
     const reelUrl = reel?._id
-      ? `${window.location.origin}/reels?reelId=${reel._id}`
-      : window.location.href;
+      ? `${window.location.origin}/r/${encodeURIComponent(reel._id)}`
+      : `${window.location.origin}/p/${encodeURIComponent(profile?.username || username)}`;
     if (navigator.share) {
       navigator.share({
         title: `${profile?.name}'s Reel`,
@@ -205,7 +208,14 @@ const PublicProfilePage = () => {
 
   useEffect(() => {
     if (!username) return;
-    attemptAndroidAppRedirect(`p/${encodeURIComponent(username)}`, `profile_${username.toLowerCase()}`);
+    attemptAndroidAppRedirect(
+      `p/${encodeURIComponent(username)}`,
+      `profile_${username.toLowerCase()}`,
+      { fallbackMode: 'web' }
+    );
+    if (hasInstallFallbackParam()) {
+      setShowInstallModal(true);
+    }
     fetchPublicProfile();
   }, [username]);
 
@@ -256,13 +266,17 @@ const PublicProfilePage = () => {
   };
 
   const handleShare = () => {
+    const shareUsername = profile?.username || username;
+    const shareUrl = shareUsername
+      ? `${window.location.origin}/p/${encodeURIComponent(shareUsername)}`
+      : window.location.href.split('?')[0];
     if (navigator.share) {
       navigator.share({
         title: `${profile?.name} - ProfileGO`,
-        url: window.location.href,
-      });
+        url: shareUrl,
+      }).catch(() => {});
     } else {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(shareUrl);
       alert('Profile link copied to clipboard!');
     }
   };
@@ -333,10 +347,7 @@ const PublicProfilePage = () => {
     .map((f) => ({ icon: f.icon || '✨', label: f.label, value: f.value }));
   const allDomainSpecs = [...filledDomainSpecs, ...filledCustomSpecs];
   const isAndroidBrowser = checkAndroidBrowser();
-  const playStoreUrl = PLAY_STORE_URL;
-  const openInAppUrl = isAndroidBrowser
-    ? buildAndroidIntentUrl(`p/${encodeURIComponent(profile.username)}`, playStoreUrl)
-    : playStoreUrl;
+  const profileAppPath = `p/${encodeURIComponent(profile.username)}`;
 
   const serviceItems = sections
     .filter((s) => s.type === 'services' || s.type === 'skills')
@@ -365,20 +376,28 @@ const PublicProfilePage = () => {
   return (
     <div className={`min-h-screen ${currentTheme.pageBg} flex flex-col profile-page-content transition-colors duration-200`}>
       {isAndroidBrowser && (
-        <div className="bg-emerald-500/15 border-b border-emerald-500/30 px-4 py-2 flex items-center justify-between gap-3 print-hide">
-          <div className="flex items-center space-x-2 min-w-0">
-            <Smartphone className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span className="text-xs font-semibold text-emerald-200 truncate">
-              View @{profile.username} in ProfileGO App
-            </span>
-          </div>
-          <a
-            href={openInAppUrl}
-            className="shrink-0 px-3 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-sm"
-          >
-            Open App
-          </a>
-        </div>
+        <AppInstallPrompt
+          mode="profile"
+          variant="banner"
+          appPath={profileAppPath}
+          title={`View @${profile.username} in ProfileGO App`}
+          subtitle="App not installed? Install from Google Play."
+          className="border-x-0 border-t-0 print-hide"
+        />
+      )}
+      {showInstallModal && (
+        <AppInstallPrompt
+          mode="profile"
+          variant="modal"
+          appPath={profileAppPath}
+          title={`Open @${profile.username} in ProfileGO`}
+          subtitle="Looks like the ProfileGO app isn't installed yet. Install it from Google Play for instant chat, reels, and saved contacts — or continue viewing on web."
+          dismissLabel="Continue viewing on web"
+          onDismiss={() => {
+            setShowInstallModal(false);
+            clearInstallFallbackParam();
+          }}
+        />
       )}
       <ProfileHeader
         profile={profile}

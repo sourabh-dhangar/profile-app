@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../api/client';
-import { PLAY_STORE_URL } from '../config/appLinks';
 import {
   isAndroidBrowser as checkAndroidBrowser,
-  buildAndroidIntentUrl,
   attemptAndroidAppRedirect,
 } from '../utils/appRedirect';
+import AppInstallPrompt from '../components/AppInstallPrompt';
 import {
   Heart,
   Eye,
@@ -72,9 +71,14 @@ const ReelsFeedPage = () => {
   const toast = useToast();
 
   useEffect(() => {
-    const appPath = targetReelId ? `r/${encodeURIComponent(targetReelId)}` : 'reels';
-    const dedupeKey = targetReelId ? `reel_${targetReelId}` : 'reels_feed';
-    attemptAndroidAppRedirect(appPath, dedupeKey);
+    if (targetReelId) {
+      // Shared reel links open in app if installed, or redirect directly to Google Play Store.
+      attemptAndroidAppRedirect(
+        `r/${encodeURIComponent(targetReelId)}`,
+        `reel_${targetReelId}`,
+        { fallbackMode: 'playstore' }
+      );
+    }
     fetchReelsFeed();
   }, [targetReelId]);
 
@@ -249,8 +253,8 @@ const ReelsFeedPage = () => {
 
   const handleShare = (reel) => {
     const reelUrl = reel?._id
-      ? `${window.location.origin}/reels?reelId=${reel._id}`
-      : `${window.location.origin}/p/${reel.profileId?.username || ''}`;
+      ? `${window.location.origin}/r/${encodeURIComponent(reel._id)}`
+      : `${window.location.origin}/p/${encodeURIComponent(reel.profileId?.username || '')}`;
     if (navigator.share) {
       navigator
         .share({
@@ -267,17 +271,11 @@ const ReelsFeedPage = () => {
 
   const currentReel = reels[currentIndex];
   const isAndroidBrowser = checkAndroidBrowser();
-  const playStoreUrl = PLAY_STORE_URL;
-  const openReelInAppUrl = isAndroidBrowser
-    ? buildAndroidIntentUrl(
-        currentReel?._id
-          ? `r/${encodeURIComponent(currentReel._id)}`
-          : targetReelId
-          ? `r/${encodeURIComponent(targetReelId)}`
-          : 'reels',
-        playStoreUrl
-      )
-    : playStoreUrl;
+  const reelAppPath = currentReel?._id
+    ? `r/${encodeURIComponent(currentReel._id)}`
+    : targetReelId
+    ? `r/${encodeURIComponent(targetReelId)}`
+    : 'reels';
   const currentAuthorUserId = currentReel?.profileId?.userId?._id || currentReel?.profileId?.userId;
 
   const isAuthor = Boolean(
@@ -366,20 +364,14 @@ const ReelsFeedPage = () => {
   return (
     <div className="min-h-[85vh] flex flex-col items-center justify-center px-4 py-4 select-none">
       {isAndroidBrowser && (
-        <div className="w-full max-w-[370px] mb-3 px-3.5 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-between gap-2">
-          <div className="flex items-center space-x-2 min-w-0">
-            <Smartphone className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span className="text-xs font-semibold text-emerald-200 truncate">
-              Watch this reel in ProfileGO App
-            </span>
-          </div>
-          <a
-            href={openReelInAppUrl}
-            className="shrink-0 px-3 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-sm"
-          >
-            Open App
-          </a>
-        </div>
+        <AppInstallPrompt
+          mode="reel"
+          variant="banner"
+          appPath={reelAppPath}
+          title="Watch this reel in ProfileGO App"
+          subtitle="App not installed? Install on Google Play."
+          className="max-w-[370px] mb-3 rounded-2xl"
+        />
       )}
       {/* Header bar: Keyboard hints & Upload Reel CTA */}
       <div className="flex items-center justify-between w-full max-w-[370px] mb-3">

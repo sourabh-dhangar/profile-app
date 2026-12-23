@@ -1169,8 +1169,8 @@ export default function ProfileScreen({
   const handleReelShare = async (reel) => {
     const reelId = reel?._id || reel?.id;
     const reelShareUrl = reelId
-      ? `https://myprofile-official-web.vercel.app/reels?reelId=${reelId}`
-      : `https://myprofile-official-web.vercel.app/p/${profile.username}`;
+      ? `https://myprofile-official-web.vercel.app/r/${encodeURIComponent(reelId)}`
+      : `https://myprofile-official-web.vercel.app/p/${encodeURIComponent(profile.username)}`;
     const shareMessage = `Check out this reel by @${profile.username} on ProfileGO: "${reel?.caption || 'Showcase'}"\n\n${reelShareUrl}`;
 
     try {

@@ -32,8 +32,8 @@ const CoinsWalletModal = () => {
   const referralCode = walletData?.referralCode || user?.referralCode || '';
   const referralLink = walletData?.referralLink || user?.referralLink || (
     referralCode
-      ? `${window.location.origin}/login?ref=${encodeURIComponent(referralCode)}`
-      : `${window.location.origin}/login`
+      ? `${window.location.origin}/ref/${encodeURIComponent(referralCode)}`
+      : `${window.location.origin}/download`
   );
   const referralCount = walletData?.referralCount ?? user?.referralCount ?? 0;
   const transactions = walletData?.transactions || [];

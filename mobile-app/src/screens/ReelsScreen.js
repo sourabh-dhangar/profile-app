@@ -521,8 +521,8 @@ export default function ReelsScreen({
       (reel?.videoUrl && reel.videoUrl.match(/\.(jpeg|jpg|png|webp|gif)/i))
     );
     const reelShareUrl = id
-      ? `https://myprofile-official-web.vercel.app/reels?reelId=${id}`
-      : `https://myprofile-official-web.vercel.app/p/${creator}`;
+      ? `https://myprofile-official-web.vercel.app/r/${encodeURIComponent(id)}`
+      : `https://myprofile-official-web.vercel.app/p/${encodeURIComponent(creator)}`;
     const shareMessage = `Check out this ${isPhoto ? 'photo reel' : 'reel'} by @${creator} on ProfileGO: "${reel?.caption || 'Showcase'}"\n\n${reelShareUrl}`;
 
     try {

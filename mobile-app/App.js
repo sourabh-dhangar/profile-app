@@ -471,8 +471,9 @@ function MainApp() {
   // Deep Link & Universal/App Link Handler (https://myprofile-official-web.vercel.app & myprofile://)
   useEffect(() => {
     const reservedRootPaths = new Set([
-      'login', 'register', 'dashboard', 'discover', 'reels',
-      'privacy', 'privacy-policy', 'admin', 'messages', 'api', 'assets', '.well-known',
+      'login', 'register', 'dashboard', 'discover', 'reels', 'r', 'ref',
+      'download', 'invite', 'privacy', 'privacy-policy', 'admin', 'messages',
+      'api', 'assets', '.well-known',
     ]);
 
     const handleIncomingUrl = async (rawUrl) => {
@@ -485,7 +486,7 @@ function MainApp() {
         const queryReelId = parsed.searchParams.get('reelId');
         const queryRefCode = parsed.searchParams.get('ref');
 
-        if (queryRefCode || (firstSeg === 'ref' && pathParts[1])) {
+        if (queryRefCode || ((firstSeg === 'ref' || firstSeg === 'invite') && pathParts[1])) {
           const refCode = decodeURIComponent(queryRefCode || pathParts[1]).trim().toUpperCase();
           if (refCode) {
             activeDeepLinkRef.current = true;

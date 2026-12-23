@@ -3,6 +3,11 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
 import WebsiteWizard from '../components/WebsiteWizard';
+import AppInstallPrompt from '../components/AppInstallPrompt';
+import {
+  attemptAndroidAppRedirect,
+  clearInstallFallbackParam,
+} from '../utils/appRedirect';
 import {
   Mail,
   Lock,
@@ -64,6 +69,7 @@ const LoginPage = () => {
   const [referralCode, setReferralCode] = useState(initialRef);
   const [referralInfo, setReferralInfo] = useState(null);
   const [checkingReferral, setCheckingReferral] = useState(false);
+  const [showInviteInstallCard, setShowInviteInstallCard] = useState(Boolean(initialRef));
 
   // UI states
   const [showPassword, setShowPassword] = useState(false);
@@ -98,7 +104,13 @@ const LoginPage = () => {
     if (initialRef) {
       setMode('register');
       setReferralCode(initialRef);
+      setShowInviteInstallCard(true);
       validateRefCode(initialRef);
+      attemptAndroidAppRedirect(
+        `ref/${encodeURIComponent(initialRef)}`,
+        `ref_${initialRef}`,
+        { fallbackMode: 'web', referrerParams: { ref: initialRef } }
+      );
     }
   }, [initialRef]);
 
@@ -458,7 +470,27 @@ const LoginPage = () => {
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center px-4 py-12">
-      <div className={`w-full ${mode === 'register' ? 'max-w-lg' : 'max-w-md'} glass-panel p-6 sm:p-9 rounded-3xl shadow-2xl border border-slate-800`}>
+      <div className={`w-full ${mode === 'register' ? 'max-w-lg' : 'max-w-md'} space-y-4`}>
+        {initialRef && showInviteInstallCard && (
+          <AppInstallPrompt
+            mode="invite"
+            variant="card"
+            appPath={`ref/${encodeURIComponent(initialRef)}`}
+            referrerCode={initialRef}
+            title="You're invited to ProfileGO"
+            subtitle={
+              referralInfo?.referrerName
+                ? `${referralInfo.referrerName} invited you! Install the app from Google Play and use the referral code below to claim 25 free coins.`
+                : 'Open this invite in the ProfileGO app, or install it from Google Play and apply the referral code below for 25 free coins.'
+            }
+            dismissLabel="Continue signup on web"
+            onDismiss={() => {
+              setShowInviteInstallCard(false);
+              clearInstallFallbackParam();
+            }}
+          />
+        )}
+        <div className="w-full glass-panel p-6 sm:p-9 rounded-3xl shadow-2xl border border-slate-800">
         
         {/* Header Icon & Title */}
         <div className="text-center mb-6">
@@ -989,6 +1021,7 @@ const LoginPage = () => {
           </form>
         )}
 
+        </div>
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ const DiscoveryPage = lazy(() => import('./pages/DiscoveryPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const AppDownloadRedirectPage = lazy(() => import('./pages/AppDownloadRedirectPage'));
 
 const PageLoader = () => (
   <div className="min-h-[60vh] flex items-center justify-center">
@@ -53,6 +54,8 @@ const PLATFORM_ROUTES = new Set([
   'reels',
   'r',
   'discover',
+  'download',
+  'invite',
   'privacy',
   'admin',
 ]);
@@ -77,6 +80,9 @@ function AppShell() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/ref/:referralCode" element={<LoginPage />} />
+          <Route path="/invite" element={<AppDownloadRedirectPage />} />
+          <Route path="/invite/:referralCode" element={<LoginPage />} />
+          <Route path="/download" element={<AppDownloadRedirectPage />} />
           <Route
             path="/dashboard"
             element={

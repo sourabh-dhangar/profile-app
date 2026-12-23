@@ -58,6 +58,16 @@
               "scheme": "https",
               "host": "myprofile-official-web.vercel.app",
               "pathPrefix": "/discover"
+            },
+            {
+              "scheme": "https",
+              "host": "myprofile-official-web.vercel.app",
+              "pathPrefix": "/download"
+            },
+            {
+              "scheme": "https",
+              "host": "myprofile-official-web.vercel.app",
+              "pathPrefix": "/invite"
             }
           ],
           "category": [

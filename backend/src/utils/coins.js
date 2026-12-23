@@ -36,7 +36,10 @@ function buildReferralLink(referralCode) {
   const baseUrl = (config.frontendUrl && !config.frontendUrl.includes('localhost'))
     ? config.frontendUrl.replace(/\/+$/, '')
     : 'https://myprofile-official-web.vercel.app';
-  return `${baseUrl}/login?ref=${encodeURIComponent(referralCode || '')}`;
+  const cleanCode = String(referralCode || '').trim();
+  return cleanCode
+    ? `${baseUrl}/ref/${encodeURIComponent(cleanCode)}`
+    : `${baseUrl}/download`;
 }
 
 /**
