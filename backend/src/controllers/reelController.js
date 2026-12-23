@@ -468,7 +468,10 @@ const shareReel = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Reel not found' });
     }
 
-    const shareUrl = `https://myprofile-official-web.vercel.app/r/${reel._id}`;
+    const baseUrl = (config.frontendUrl && !config.frontendUrl.includes('localhost'))
+      ? config.frontendUrl.replace(/\/+$/, '')
+      : 'https://profilego.in';
+    const shareUrl = `${baseUrl}/r/${reel._id}`;
     res.status(200).json({
       success: true,
       message: 'Reel shared successfully',

@@ -33,8 +33,8 @@ export default function CoinsWalletModal({
   const [copied, setCopied] = useState(false);
   const boostsAvailable = Math.floor((coins || 0) / 25);
   const shareUrl = referralLink || (referralCode
-    ? `https://myprofile-official-web.vercel.app/ref/${encodeURIComponent(referralCode)}`
-    : 'https://myprofile-official-web.vercel.app/download');
+    ? `https://profilego.in/ref/${encodeURIComponent(referralCode)}`
+    : 'https://profilego.in/download');
 
   const handleCopyCode = async () => {
     if (!referralCode) return;

@@ -64,7 +64,7 @@ export default function MobileEssentialsEditor({
         {profile?.name || 'My Website'}
       </Text>
       <Text style={styles.siteUrl} numberOfLines={1}>
-        myprofile-official-web.vercel.app/p/{profile?.username || 'you'}
+        profilego.in/p/{profile?.username || 'you'}
       </Text>
 
       {/* Primary One-Tap Website Actions */}

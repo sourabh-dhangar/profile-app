@@ -24,51 +24,43 @@
           "action": "VIEW",
           "autoVerify": true,
           "data": [
-            {
-              "scheme": "https",
-              "host": "myprofile-official-web.vercel.app",
-              "pathPrefix": "/p"
-            },
-            {
-              "scheme": "https",
-              "host": "myprofile-official-web.vercel.app",
-              "pathPrefix": "/reels"
-            },
-            {
-              "scheme": "https",
-              "host": "myprofile-official-web.vercel.app",
-              "pathPrefix": "/r"
-            },
-            {
-              "scheme": "https",
-              "host": "myprofile-official-web.vercel.app",
-              "pathPrefix": "/ref"
-            },
-            {
-              "scheme": "https",
-              "host": "myprofile-official-web.vercel.app",
-              "pathPrefix": "/login"
-            },
-            {
-              "scheme": "https",
-              "host": "myprofile-official-web.vercel.app",
-              "pathPrefix": "/messages"
-            },
-            {
-              "scheme": "https",
-              "host": "myprofile-official-web.vercel.app",
-              "pathPrefix": "/discover"
-            },
-            {
-              "scheme": "https",
-              "host": "myprofile-official-web.vercel.app",
-              "pathPrefix": "/download"
-            },
-            {
-              "scheme": "https",
-              "host": "myprofile-official-web.vercel.app",
-              "pathPrefix": "/invite"
-            }
+            { "scheme": "https", "host": "profilego.in", "pathPrefix": "/p" },
+            { "scheme": "https", "host": "profilego.in", "pathPrefix": "/reels" },
+            { "scheme": "https", "host": "profilego.in", "pathPrefix": "/r" },
+            { "scheme": "https", "host": "profilego.in", "pathPrefix": "/ref" },
+            { "scheme": "https", "host": "profilego.in", "pathPrefix": "/login" },
+            { "scheme": "https", "host": "profilego.in", "pathPrefix": "/messages" },
+            { "scheme": "https", "host": "profilego.in", "pathPrefix": "/discover" },
+            { "scheme": "https", "host": "profilego.in", "pathPrefix": "/download" },
+            { "scheme": "https", "host": "profilego.in", "pathPrefix": "/invite" },
+            { "scheme": "https", "host": "www.profilego.in", "pathPrefix": "/p" },
+            { "scheme": "https", "host": "www.profilego.in", "pathPrefix": "/reels" },
+            { "scheme": "https", "host": "www.profilego.in", "pathPrefix": "/r" },
+            { "scheme": "https", "host": "www.profilego.in", "pathPrefix": "/ref" },
+            { "scheme": "https", "host": "www.profilego.in", "pathPrefix": "/login" },
+            { "scheme": "https", "host": "www.profilego.in", "pathPrefix": "/messages" },
+            { "scheme": "https", "host": "www.profilego.in", "pathPrefix": "/discover" },
+            { "scheme": "https", "host": "www.profilego.in", "pathPrefix": "/download" },
+            { "scheme": "https", "host": "www.profilego.in", "pathPrefix": "/invite" }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "myprofile-official-web.vercel.app", "pathPrefix": "/p" },
+            { "scheme": "https", "host": "myprofile-official-web.vercel.app", "pathPrefix": "/reels" },
+            { "scheme": "https", "host": "myprofile-official-web.vercel.app", "pathPrefix": "/r" },
+            { "scheme": "https", "host": "myprofile-official-web.vercel.app", "pathPrefix": "/ref" },
+            { "scheme": "https", "host": "myprofile-official-web.vercel.app", "pathPrefix": "/login" },
+            { "scheme": "https", "host": "myprofile-official-web.vercel.app", "pathPrefix": "/messages" },
+            { "scheme": "https", "host": "myprofile-official-web.vercel.app", "pathPrefix": "/discover" },
+            { "scheme": "https", "host": "myprofile-official-web.vercel.app", "pathPrefix": "/download" },
+            { "scheme": "https", "host": "myprofile-official-web.vercel.app", "pathPrefix": "/invite" }
           ],
           "category": [
             "BROWSABLE",

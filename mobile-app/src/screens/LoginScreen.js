@@ -589,8 +589,8 @@ export default function LoginScreen({
 
     const handleShareProfile = async () => {
       const shareUrl = profileUsername
-        ? `https://myprofile-official-web.vercel.app/p/${profileUsername}`
-        : 'https://myprofile-official-web.vercel.app';
+        ? `https://profilego.in/p/${profileUsername}`
+        : 'https://profilego.in';
       try {
         await Share.share({
           message: `Check out ${profileName}'s profile on ProfileGO: ${shareUrl}`,
@@ -850,8 +850,8 @@ export default function LoginScreen({
                     style={styles.walletShareBtn}
                     onPress={async () => {
                       const link = referralLink || (userReferralCode
-                        ? `https://myprofile-official-web.vercel.app/ref/${encodeURIComponent(userReferralCode)}`
-                        : 'https://myprofile-official-web.vercel.app/download');
+                        ? `https://profilego.in/ref/${encodeURIComponent(userReferralCode)}`
+                        : 'https://profilego.in/download');
                       try {
                         await Share.share({
                           message: `Join ProfileGO & get 25 free coins! Use my referral code ${userReferralCode} when signing up: ${link}`,
@@ -1040,7 +1040,7 @@ export default function LoginScreen({
               <View style={[styles.settingsCard, isLight && { backgroundColor: colors.surfaceSolid, borderColor: colors.surfaceBorder }]}>
                 <TouchableOpacity
                   style={styles.settingsRowBtn}
-                  onPress={() => Linking.openURL('https://myprofile-official-web.vercel.app/privacy')}
+                  onPress={() => Linking.openURL('https://profilego.in/privacy')}
                   activeOpacity={0.8}
                 >
                   <View style={styles.settingsRowLeft}>
@@ -1731,7 +1731,7 @@ export default function LoginScreen({
           By continuing, you agree to ProfileGO&apos;s{' '}
           <Text
             style={styles.privacyLink}
-            onPress={() => Linking.openURL('https://myprofile-official-web.vercel.app/privacy')}
+            onPress={() => Linking.openURL('https://profilego.in/privacy')}
           >
             Privacy Policy & Data Safety
           </Text>

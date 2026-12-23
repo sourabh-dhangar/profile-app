@@ -5,7 +5,10 @@ import AppInstallPrompt from '../components/AppInstallPrompt';
 import { useTheme } from '../context/ThemeContext';
 import { attemptAndroidAppRedirect } from '../utils/appRedirect';
 
-const SMART_DOWNLOAD_URL = 'https://myprofile-official-web.vercel.app/download';
+const SMART_DOWNLOAD_URL =
+  typeof window !== 'undefined' && window.location?.origin
+    ? `${window.location.origin}/download`
+    : 'https://profilego.in/download';
 
 const AppDownloadRedirectPage = () => {
   const { isLight } = useTheme();

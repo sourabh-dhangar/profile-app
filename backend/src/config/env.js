@@ -3,8 +3,8 @@ const dotenv = require('dotenv');
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
-const FRONTEND_PRODUCTION_URL = 'https://myprofile-official-web.vercel.app';
-const API_PRODUCTION_URL = 'https://myprofile-official-api.vercel.app';
+const FRONTEND_PRODUCTION_URL = 'https://profilego.in';
+const API_PRODUCTION_URL = 'https://api.profilego.in';
 
 let frontendUrl = process.env.FRONTEND_URL;
 if (!frontendUrl || (isProduction && frontendUrl.includes('localhost'))) {

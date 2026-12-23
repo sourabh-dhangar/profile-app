@@ -112,7 +112,7 @@ const PrivacyPolicyPage = () => {
           <div className="mt-2 text-xs text-slate-400 space-y-1">
             <p><strong className="text-white">Developer:</strong> Sourabh Kumar Dhangar</p>
             <p><strong className="text-white">Email:</strong> <a href="mailto:sourabhskd187@gmail.com" className="text-emerald-400">sourabhskd187@gmail.com</a></p>
-            <p><strong className="text-white">Website:</strong> <a href="https://myprofile-official-web.vercel.app" className="text-emerald-400">https://myprofile-official-web.vercel.app</a></p>
+            <p><strong className="text-white">Website:</strong> <a href="https://profilego.in" className="text-emerald-400">https://profilego.in</a></p>
           </div>
         </section>
       </div>

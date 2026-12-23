@@ -24,6 +24,7 @@ import { normalizeMediaUrl, getGoogleDriveFileId } from '../utils/media';
 import ReelCreatorModal from '../components/ReelCreatorModal';
 import SafeVideoPlayer from '../components/SafeVideoPlayer';
 import {
+  API_BASE_URL,
   fetchReelComments,
   addReelComment,
   deleteReelComment,
@@ -395,7 +396,7 @@ export default function ReelsScreen({
 
   const handlePlayReelVideo = (targetReel = null) => {
     const reel = targetReel || currentReel;
-    const streamUrl = reel?.streamUrl || (reel?._id ? `https://myprofile-official-api.vercel.app/api/v1/reels/${reel._id}/stream` : null);
+    const streamUrl = reel?.streamUrl || (reel?._id ? `${API_BASE_URL}/reels/${reel._id}/stream` : null);
     const targetUrl = streamUrl || normalizeMediaUrl(reel?.videoUrl || reel?.mediaUrl, 'video');
 
     if (targetUrl) {
@@ -521,8 +522,8 @@ export default function ReelsScreen({
       (reel?.videoUrl && reel.videoUrl.match(/\.(jpeg|jpg|png|webp|gif)/i))
     );
     const reelShareUrl = id
-      ? `https://myprofile-official-web.vercel.app/r/${encodeURIComponent(id)}`
-      : `https://myprofile-official-web.vercel.app/p/${encodeURIComponent(creator)}`;
+      ? `https://profilego.in/r/${encodeURIComponent(id)}`
+      : `https://profilego.in/p/${encodeURIComponent(creator)}`;
     const shareMessage = `Check out this ${isPhoto ? 'photo reel' : 'reel'} by @${creator} on ProfileGO: "${reel?.caption || 'Showcase'}"\n\n${reelShareUrl}`;
 
     try {
@@ -1182,7 +1183,7 @@ export default function ReelsScreen({
               <SafeVideoPlayer
                 videoUri={
                   currentReel?.streamUrl ||
-                  (currentReel?._id ? `https://myprofile-official-api.vercel.app/api/v1/reels/${currentReel._id}/stream` : null) ||
+                  (currentReel?._id ? `${API_BASE_URL}/reels/${currentReel._id}/stream` : null) ||
                   normalizeMediaUrl(currentReel?.videoUrl || currentReel?.mediaUrl, 'video')
                 }
                 coverUri={normalizeMediaUrl(currentReel?.thumbnailUrl || currentReel?.mediaUrl || currentReel?.videoUrl, 'image')}

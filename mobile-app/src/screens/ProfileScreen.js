@@ -15,7 +15,7 @@ import {
   Platform,
 } from 'react-native';
 import { COLORS, THEME_ACCENTS, useAppTheme } from '../theme';
-import { getVCardUrl, fetchProfileQR, getQRCodeUrl } from '../services/api';
+import { API_BASE_URL, getVCardUrl, fetchProfileQR, getQRCodeUrl } from '../services/api';
 import { normalizeMediaUrl } from '../utils/media';
 import SafeVideoPlayer from '../components/SafeVideoPlayer';
 import * as ImagePicker from 'expo-image-picker';
@@ -289,7 +289,7 @@ export default function ProfileScreen({
     }
   }, [profile?.username, profile?.qrCodeDataUrl, profile?.qrCodeUrl]);
 
-  const profileDirectUrl = `https://myprofile-official-web.vercel.app/p/${profile?.username || 'user'}`;
+  const profileDirectUrl = `https://profilego.in/p/${profile?.username || 'user'}`;
 
   const resilientQrUrl =
     fetchedQrCode ||
@@ -473,7 +473,7 @@ export default function ProfileScreen({
   };
 
   const handleShare = async () => {
-    const url = `https://myprofile-official-web.vercel.app/p/${profile.username}`;
+    const url = `https://profilego.in/p/${profile.username}`;
     try {
       await Share.share({
         title: `${profile.name || 'User'} on ProfileGO`,
@@ -1169,8 +1169,8 @@ export default function ProfileScreen({
   const handleReelShare = async (reel) => {
     const reelId = reel?._id || reel?.id;
     const reelShareUrl = reelId
-      ? `https://myprofile-official-web.vercel.app/r/${encodeURIComponent(reelId)}`
-      : `https://myprofile-official-web.vercel.app/p/${encodeURIComponent(profile.username)}`;
+      ? `https://profilego.in/r/${encodeURIComponent(reelId)}`
+      : `https://profilego.in/p/${encodeURIComponent(profile.username)}`;
     const shareMessage = `Check out this reel by @${profile.username} on ProfileGO: "${reel?.caption || 'Showcase'}"\n\n${reelShareUrl}`;
 
     try {
@@ -4342,7 +4342,7 @@ export default function ProfileScreen({
               {Platform.OS === 'web' ? (
                 <video
                   key={activeViewingReel?._id}
-                  src={activeViewingReel?.streamUrl || (activeViewingReel?._id ? `https://myprofile-official-api.vercel.app/api/v1/reels/${activeViewingReel._id}/stream` : null) || activeViewingReel?.videoUrl}
+                  src={activeViewingReel?.streamUrl || (activeViewingReel?._id ? `${API_BASE_URL}/reels/${activeViewingReel._id}/stream` : null) || activeViewingReel?.videoUrl}
                   poster={activeViewingReel?.thumbnailUrl}
                   autoPlay={viewingReelPlaying}
                   loop
@@ -4369,7 +4369,7 @@ export default function ProfileScreen({
                   videoUri={
                     activeViewingReel?.streamUrl ||
                     (activeViewingReel?._id
-                      ? `https://myprofile-official-api.vercel.app/api/v1/reels/${activeViewingReel._id}/stream`
+                      ? `${API_BASE_URL}/reels/${activeViewingReel._id}/stream`
                       : null) ||
                     activeViewingReel?.videoUrl
                   }

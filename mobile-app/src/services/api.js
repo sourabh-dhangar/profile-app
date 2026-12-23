@@ -1,5 +1,5 @@
-// Configurable API URL: Supports EXPO_PUBLIC_API_URL or defaults to localhost/live Vercel API
-export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://myprofile-official-api.vercel.app/api/v1';
+// Configurable API URL: Supports EXPO_PUBLIC_API_URL or defaults to live ProfileGO VPS API
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://api.profilego.in/api/v1';
 
 const fetchWithTimeout = async (url, options = {}, timeoutMs = 15000) => {
   const controller = new AbortController();
@@ -356,7 +356,7 @@ export const shareReelApi = async (reelId, token = null) => {
     return {
       success: true,
       data: {
-        shareUrl: `https://myprofile-official-web.vercel.app/r/${reelId}`,
+        shareUrl: `https://profilego.in/r/${reelId}`,
       },
     };
   }

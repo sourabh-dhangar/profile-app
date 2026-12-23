@@ -468,7 +468,7 @@ function MainApp() {
     return () => clearInterval(timer);
   }, [authToken, currentUser]);
 
-  // Deep Link & Universal/App Link Handler (https://myprofile-official-web.vercel.app & myprofile://)
+  // Deep Link & Universal/App Link Handler (https://profilego.in, legacy vercel.app & myprofile://)
   useEffect(() => {
     const reservedRootPaths = new Set([
       'login', 'register', 'dashboard', 'discover', 'reels', 'r', 'ref',
@@ -479,7 +479,7 @@ function MainApp() {
     const handleIncomingUrl = async (rawUrl) => {
       if (!rawUrl || typeof rawUrl !== 'string') return;
       try {
-        const cleaned = rawUrl.replace(/^myprofile:\/\//i, 'https://myprofile-official-web.vercel.app/');
+        const cleaned = rawUrl.replace(/^myprofile:\/\//i, 'https://profilego.in/');
         const parsed = new URL(cleaned);
         const pathParts = parsed.pathname.split('/').filter(Boolean);
         const firstSeg = (pathParts[0] || '').toLowerCase();

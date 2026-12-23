@@ -177,7 +177,7 @@ export default function ProfileWebsiteView({
     : [];
   const websiteLink =
     socialLinks.find((s) => s.platform === 'website')?.url ||
-    `https://myprofile-official-web.vercel.app/p/${profile.username}`;
+    `https://profilego.in/p/${profile.username}`;
 
   const customHighlights = Array.isArray(bd.highlights)
     ? bd.highlights.filter((h) => h && (h.title?.trim() || h.subtitle?.trim())).slice(0, 4)

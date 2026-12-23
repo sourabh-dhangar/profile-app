@@ -22,6 +22,9 @@ const coinRoutes = require('./routes/coins');
 
 const app = express();
 
+// Trust first reverse proxy (Nginx on Hostinger VPS / Vercel) so rate limits see real client IPs
+app.set('trust proxy', 1);
+
 // Security headers
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -85,7 +88,7 @@ app.get('/', (req, res) => {
   <div class="card">
     <div class="status-badge"><span class="pulse"></span> Production Gateway Live</div>
     <h1>ProfileGO REST API v2.0</h1>
-    <p class="desc">Backend services are fully operational on Vercel Serverless with Cloud MongoDB connectivity, high-speed rate limiting, and zero-knowledge privacy.</p>
+    <p class="desc">Backend services are fully operational on ProfileGO Cloud VPS with Cloud MongoDB connectivity, high-speed rate limiting, and zero-knowledge privacy.</p>
     
     <div class="stats">
       <div>
@@ -103,7 +106,7 @@ app.get('/', (req, res) => {
     </div>
 
     <div class="btn-group">
-      <a href="https://myprofile-official-web.vercel.app" class="btn btn-primary">🌐 Open Web Application (Frontend)</a>
+      <a href="${config.frontendUrl}" class="btn btn-primary">🌐 Open Web Application (Frontend)</a>
       <a href="https://expo.dev/artifacts/eas/NjnLkCez5bqVeS3Yfy9lvzQRjsKU_FM7Ljz_bEPm558.apk" class="btn btn-secondary">📱 Download Android APK</a>
       <a href="/api/v1/reels/feed" class="btn btn-secondary">🎥 View Public Reels Feed JSON</a>
     </div>
@@ -128,7 +131,7 @@ app.get('/', (req, res) => {
     version: '2.0.0',
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
-    frontendUrl: 'https://myprofile-official-web.vercel.app',
+    frontendUrl: config.frontendUrl,
     apkUrl: 'https://expo.dev/artifacts/eas/NjnLkCez5bqVeS3Yfy9lvzQRjsKU_FM7Ljz_bEPm558.apk',
     endpoints: {
       health: '/health',
