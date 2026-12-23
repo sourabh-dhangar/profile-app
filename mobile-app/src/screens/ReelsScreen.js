@@ -163,6 +163,8 @@ export default function ReelsScreen({
   userCoins = 25,
   onOpenWallet,
   onRequestBoost,
+  unreadNotificationsCount = 0,
+  onOpenNotifications,
 }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -640,6 +642,26 @@ export default function ReelsScreen({
       {/* Empty State for current feed */}
       {reels.length === 0 ? (
         <View style={styles.emptyFeedBox}>
+          {(currentUser || authToken) && onOpenNotifications && (
+            <TouchableOpacity
+              style={[
+                styles.emptyBellBtn,
+                unreadNotificationsCount > 0 && styles.topBellBtnActive,
+              ]}
+              onPress={onOpenNotifications}
+              activeOpacity={0.8}
+              accessibilityLabel={`Notifications${unreadNotificationsCount > 0 ? `, ${unreadNotificationsCount} unread` : ''}`}
+            >
+              <Text style={styles.topBellIcon}>🔔</Text>
+              {unreadNotificationsCount > 0 && (
+                <View style={styles.topBellBadge}>
+                  <Text style={styles.topBellBadgeText}>
+                    {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          )}
           <Text style={styles.emptyIcon}>
             {activeFeedTab === 'following' ? '👥' : '🎬'}
           </Text>
@@ -789,7 +811,7 @@ export default function ReelsScreen({
                     {/* Top Bar on Reel - Positioned smoothly below floating controls */}
                     <View style={[styles.topBar, { top: (activeFeedTab === 'forYou' ? 95 : 56) + ANDROID_STATUS_BAR }]} pointerEvents="box-none">
                       <View style={styles.counterPill}>
-                        <Text style={styles.counterText}>
+                        <Text style={styles.counterText} numberOfLines={1}>
                           {userIsAdmin
                             ? `#${index + 1} of ${reels.length} • 👑 Admin`
                             : activeFeedTab === 'following'
@@ -800,7 +822,28 @@ export default function ReelsScreen({
                         </Text>
                       </View>
 
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <View style={styles.topBarRight}>
+                        {(currentUser || authToken) && onOpenNotifications && (
+                          <TouchableOpacity
+                            style={[
+                              styles.topBellBtn,
+                              unreadNotificationsCount > 0 && styles.topBellBtnActive,
+                            ]}
+                            onPress={onOpenNotifications}
+                            activeOpacity={0.8}
+                            accessibilityLabel={`Notifications${unreadNotificationsCount > 0 ? `, ${unreadNotificationsCount} unread` : ''}`}
+                          >
+                            <Text style={styles.topBellIcon}>🔔</Text>
+                            {unreadNotificationsCount > 0 && (
+                              <View style={styles.topBellBadge}>
+                                <Text style={styles.topBellBadgeText}>
+                                  {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                                </Text>
+                              </View>
+                            )}
+                          </TouchableOpacity>
+                        )}
+
                         <TouchableOpacity
                           style={styles.topCoinPill}
                           onPress={() => {
@@ -1579,6 +1622,65 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
+    flexShrink: 1,
+    marginRight: 6,
+  },
+  topBarRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flexShrink: 0,
+  },
+  topBellBtn: {
+    position: 'relative',
+    width: 30,
+    height: 28,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  topBellBtnActive: {
+    borderColor: 'rgba(56, 189, 248, 0.6)',
+    backgroundColor: 'rgba(56, 189, 248, 0.2)',
+  },
+  emptyBellBtn: {
+    position: 'absolute',
+    top: 64 + ANDROID_STATUS_BAR,
+    right: 14,
+    width: 32,
+    height: 30,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    zIndex: 30,
+  },
+  topBellIcon: {
+    fontSize: 13,
+  },
+  topBellBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#ef4444',
+    borderWidth: 1.5,
+    borderColor: '#020617',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  topBellBadgeText: {
+    color: '#ffffff',
+    fontSize: 8.5,
+    fontWeight: '900',
   },
   counterText: {
     color: '#ffffff',

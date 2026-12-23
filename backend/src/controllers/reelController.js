@@ -79,8 +79,18 @@ const calculateReelScore = (reel) => {
   return creatorBoost + pinBoost + activeBoostPoints + freshnessBoost + decayedEngagement + testPenalty;
 };
 
+const shuffleArray = (items = []) => {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
 /**
- * Get Public Reels Feed with Instagram Discovery Algorithm
+ * Get Public Reels Feed (currently randomized for everyone)
+ * Note: Once reel volume grows, switch sorting to interest-based / algorithmicScore ranking.
  * GET /api/v1/reels/feed?page=1&limit=50
  */
 const getFeed = async (req, res, next) => {
@@ -127,32 +137,27 @@ const getFeed = async (req, res, next) => {
 
     const total = validCandidates.length;
 
-    // Apply Instagram Discovery & Ranking Algorithm
-    const scoredReels = validCandidates
-      .map((r) => {
-        const obj = r.toObject ? r.toObject() : { ...r };
-        obj.streamUrl = `${config.publicUrl}/api/v1/reels/${obj._id}/stream`;
-        obj.videoUrl = normalizeMediaUrl(obj.videoUrl, obj.mediaType || 'video');
-        obj.mediaUrl = normalizeMediaUrl(obj.mediaUrl || obj.videoUrl, obj.mediaType || 'video');
-        obj.thumbnailUrl = normalizeMediaUrl(obj.thumbnailUrl, 'thumbnail');
-        attachBoostMeta(obj);
-        obj.algorithmicScore = calculateReelScore(obj);
-        return obj;
-      })
-      .sort((a, b) => {
-        if (b.algorithmicScore !== a.algorithmicScore) {
-          return b.algorithmicScore - a.algorithmicScore;
-        }
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      });
+    // Randomize reels for everyone on each feed load
+    // (When reel volume grows, replace shuffle with interest-based ranking using algorithmicScore)
+    const formattedReels = validCandidates.map((r) => {
+      const obj = r.toObject ? r.toObject() : { ...r };
+      obj.streamUrl = `${config.publicUrl}/api/v1/reels/${obj._id}/stream`;
+      obj.videoUrl = normalizeMediaUrl(obj.videoUrl, obj.mediaType || 'video');
+      obj.mediaUrl = normalizeMediaUrl(obj.mediaUrl || obj.videoUrl, obj.mediaType || 'video');
+      obj.thumbnailUrl = normalizeMediaUrl(obj.thumbnailUrl, 'thumbnail');
+      attachBoostMeta(obj);
+      obj.algorithmicScore = calculateReelScore(obj);
+      return obj;
+    });
 
-    const paginatedReels = scoredReels.slice(skip, skip + limit);
+    const randomizedReels = shuffleArray(formattedReels);
+    const paginatedReels = randomizedReels.slice(skip, skip + limit);
 
     res.status(200).json({
       success: true,
       data: {
         reels: paginatedReels,
-        algorithm: 'instagram_discovery_v2',
+        algorithm: 'random_discovery_v1',
         pagination: {
           page,
           limit,

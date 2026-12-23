@@ -7,7 +7,6 @@ import Toast from './src/components/Toast';
 import CoinsWalletModal from './src/components/CoinsWalletModal';
 import BoostReelModal from './src/components/BoostReelModal';
 import NotificationCenterModal from './src/components/NotificationCenterModal';
-import NotificationPopupBanner from './src/components/NotificationPopupBanner';
 
 import ProfileScreen from './src/screens/ProfileScreen';
 import ReelsScreen from './src/screens/ReelsScreen';
@@ -114,6 +113,15 @@ const DEFAULT_PROFILE_DATA = {
   ],
 };
 
+const shuffleReels = (items = []) => {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
 const DEFAULT_REELS = [
   {
     _id: 'reel-demo-1',
@@ -217,7 +225,7 @@ function MainApp() {
   const [loadingProfile, setLoadingProfile] = useState(false);
 
   // Reels & Social State
-  const [reels, setReels] = useState(DEFAULT_REELS);
+  const [reels, setReels] = useState(() => shuffleReels(DEFAULT_REELS));
   const [loadingReels, setLoadingReels] = useState(false);
   const [reelsFeedTab, setReelsFeedTab] = useState('forYou'); // 'forYou' | 'following'
   const [isFollowingCurrentProfile, setIsFollowingCurrentProfile] = useState(false);
@@ -275,12 +283,8 @@ function MainApp() {
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const [notificationCenterVisible, setNotificationCenterVisible] = useState(false);
-  const [popupNotification, setPopupNotification] = useState(null);
-  const [popupVisible, setPopupVisible] = useState(false);
 
   const expoPushTokenRef = useRef(null);
-  const lastSeenNotifIdRef = useRef(null);
-  const popupTimerRef = useRef(null);
 
   // Super Admin Governance State
   const [adminUsers, setAdminUsers] = useState([]);
@@ -931,6 +935,9 @@ function MainApp() {
               },
             },
           ];
+
+        // Always show random reels for everyone (until interest-based ranking is enabled at scale)
+        nextReels = shuffleReels(nextReels);
 
         const targetId = deepLinkReelIdRef.current;
         if (targetId && !tag && !search) {
@@ -1667,7 +1674,6 @@ function MainApp() {
       unregisterPushTokenApi(effectiveToken, expoPushTokenRef.current).catch(() => {});
     }
     expoPushTokenRef.current = null;
-    lastSeenNotifIdRef.current = null;
     updateAppBadgeCount(0);
     await clearAuthSession();
     setAuthToken(null);
@@ -1675,7 +1681,6 @@ function MainApp() {
     setNotifications([]);
     setUnreadNotificationsCount(0);
     setNotificationCenterVisible(false);
-    setPopupVisible(false);
     setOtpStep(1);
     setOtpInput('');
     setAuthMsg('');
@@ -1762,18 +1767,7 @@ function MainApp() {
     }
   };
 
-  const triggerPopupNotification = (notif) => {
-    if (!notif) return;
-    setPopupNotification(notif);
-    setPopupVisible(true);
-    if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
-    popupTimerRef.current = setTimeout(() => {
-      setPopupVisible(false);
-    }, 5000);
-  };
-
   const handleNotificationTap = (notifOrData) => {
-    setPopupVisible(false);
     const notifId = notifOrData?._id || notifOrData?.notificationId;
     if (notifId && !notifOrData?.read) {
       handleMarkNotificationRead(notifId);
@@ -1817,14 +1811,6 @@ function MainApp() {
         setNotifications(list);
         setUnreadNotificationsCount(unread);
         updateAppBadgeCount(unread);
-
-        const newest = list[0];
-        if (newest?._id) {
-          if (lastSeenNotifIdRef.current && lastSeenNotifIdRef.current !== newest._id && !newest.read) {
-            triggerPopupNotification(newest);
-          }
-          lastSeenNotifIdRef.current = newest._id;
-        }
       }
     } catch (err) {
       console.log('Error loading notifications:', err.message);
@@ -1850,25 +1836,18 @@ function MainApp() {
     };
     setupPushAndLoad();
 
-    // Foreground push received
-    const receivedSub = Notifications.addNotificationReceivedListener((event) => {
-      const content = event?.request?.content;
-      const data = content?.data || {};
-      triggerPopupNotification({
-        _id: data.notificationId || `push-${Date.now()}`,
-        type: data.type || 'system',
-        title: content?.title || 'New Notification',
-        message: content?.body || '',
-        metadata: data,
-        read: false,
-      });
+    // Foreground push received: silently refresh unread badge count (no auto popup)
+    const receivedSub = Notifications.addNotificationReceivedListener(() => {
       loadNotifications(effectiveToken, { silent: true });
     });
 
-    // User tapped notification from tray/lock-screen (background or killed)
+    // User actively tapped a notification from the OS tray/lock-screen
     const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
       const content = response?.notification?.request?.content;
       const data = content?.data || {};
+      if (typeof Notifications.clearLastNotificationResponseAsync === 'function') {
+        Notifications.clearLastNotificationResponseAsync().catch(() => {});
+      }
       loadNotifications(effectiveToken, { silent: true });
       handleNotificationTap({
         ...data,
@@ -1877,20 +1856,10 @@ function MainApp() {
       });
     });
 
-    // Cold-start: check if app was launched by tapping a notification while killed
-    Notifications.getLastNotificationResponseAsync()
-      .then((response) => {
-        if (isMounted && response?.notification) {
-          const content = response.notification.request.content;
-          const data = content?.data || {};
-          handleNotificationTap({
-            ...data,
-            title: content?.title,
-            message: content?.body,
-          });
-        }
-      })
-      .catch(() => {});
+    // Clear any stale last notification response so opening the app never auto-opens Notification Center
+    if (typeof Notifications.clearLastNotificationResponseAsync === 'function') {
+      Notifications.clearLastNotificationResponseAsync().catch(() => {});
+    }
 
     // Refresh immediately when app returns to foreground + poll every 20s while active
     const appStateSub = AppState.addEventListener('change', (nextState) => {
@@ -2027,14 +1996,6 @@ function MainApp() {
           message={toast.message}
           type={toast.type}
           visible={toast.visible}
-        />
-
-        {/* In-App Real-Time Notification Pop-up Banner */}
-        <NotificationPopupBanner
-          notification={popupNotification}
-          visible={popupVisible}
-          onPress={handleNotificationTap}
-          onDismiss={() => setPopupVisible(false)}
         />
 
         <View
@@ -2192,6 +2153,11 @@ function MainApp() {
                   userCoins={currentUser?.user?.coins ?? walletData?.coins ?? 25}
                   onOpenWallet={handleOpenWallet}
                   onRequestBoost={handleRequestBoost}
+                  unreadNotificationsCount={unreadNotificationsCount}
+                  onOpenNotifications={() => {
+                    loadNotifications();
+                    setNotificationCenterVisible(true);
+                  }}
                 />
               )}
 

@@ -35,6 +35,15 @@ import { useToast } from '../components/Toast';
 import BoostReelModal from '../components/BoostReelModal';
 import { optimizeCloudinaryVideoUrl, getCloudinaryThumbnail } from '../utils/cloudinary';
 
+const shuffleReels = (items = []) => {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
 const ReelsFeedPage = () => {
   const { reelId: paramReelId } = useParams();
   const [searchParams] = useSearchParams();
@@ -119,7 +128,8 @@ const ReelsFeedPage = () => {
     try {
       const res = await api.get('/reels/feed?limit=50');
       if (res.data.success) {
-        let fetched = res.data.data.reels || [];
+        // Always show random reels for everyone (until interest-based ranking is enabled at scale)
+        let fetched = shuffleReels(res.data.data.reels || []);
         let startIndex = 0;
 
         if (targetReelId) {
